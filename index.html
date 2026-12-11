@@ -1526,6 +1526,31 @@ const IDEA_SEED = [
   {id:'i30',idea:'cafe I recently went to',form:'carousel',platform:'',posted:false,status:''},
 ];
 
+/* Launch plan 9-22 Dec 2026 (from "enji's Creator Launch Plan").
+   Added once to the Project tracker; deleting them later won't bring them back. */
+const LAUNCH_PLAN_ID = 'launch_plan_dec2026';
+const LAUNCH_PLAN = [
+  {id:'lp26_01',platform:'instagram & tiktok',title:'EP.01: a realistic workday as a 9-5 worker in Jakarta',form:'short videos',scheduledDate:'2026-12-09T19:00',desc:'Day in my life. Finish profile first (handle, name, bio, photo). Say who you are in the first 3s. Office shots no wider than the desk.',status:'ideation'},
+  {id:'lp26_02',platform:'instagram & tiktok',title:"What I'm buying at the 12.12 sale for work",form:'short videos',scheduledDate:'2026-12-11T19:00',desc:'Office fits + UGC practice. Post before the sale. Hands-on, honest, product in use (bag, top, tumbler).',status:'ideation'},
+  {id:'lp26_03',platform:'instagram',title:'How much my Japan trip actually cost, in rupiah',form:'carousel',scheduledDate:'2026-12-12T19:00',desc:'IG carousel. Fill in real costs. First slide = the total.',status:'ideation'},
+  {id:'lp26_04',platform:'instagram & tiktok',title:"Kyoto cafes I'd fly back for",form:'short videos',scheduledDate:'2026-12-13T19:00',desc:'Weekend escapes. Price and location on screen.',status:'ideation'},
+  {id:'lp26_05',platform:'instagram & tiktok',title:'EP.02: Monday as a corporate worker, expectation vs reality',form:'short videos',scheduledDate:'2026-12-14T19:00',desc:'Day in my life. Short (15-20s) and funny.',status:'ideation'},
+  {id:'lp26_06',platform:'instagram & tiktok',title:"After-work cafe in Jakarta that's open late, rated",form:'short videos',scheduledDate:'2026-12-16T19:00',desc:'After-5 cafes. Pick one away from your office area. Show the drink price.',status:'ideation'},
+  {id:'lp26_07',platform:'instagram & tiktok',title:'5 office outfits for the last work week of the year',form:'short videos',scheduledDate:'2026-12-18T19:00',desc:'Office fits. Film all 5 in one go on Sun 13 Dec.',status:'ideation'},
+  {id:'lp26_08',platform:'instagram',title:'My 5-day Osaka-Kyoto-Nagoya itinerary',form:'carousel',scheduledDate:'2026-12-19T19:00',desc:'IG carousel. Ask in the caption where people want to go next year.',status:'ideation'},
+  {id:'lp26_09',platform:'instagram & tiktok',title:'Tokoname: the Japan town nobody puts on their itinerary',form:'short videos',scheduledDate:'2026-12-20T19:00',desc:'Weekend escapes. Your strongest trip video. Open on the best shot.',status:'ideation'},
+  {id:'lp26_10',platform:'instagram & tiktok',title:'EP.03: year-end at the office (deadlines, closing, Christmas lunch)',form:'short videos',scheduledDate:'2026-12-21T19:00',desc:'Day in my life. Film the week before, post a day or more later.',status:'ideation'},
+  {id:'lp26_11',platform:'instagram & tiktok',title:'(Optional) Hari Ibu: calling my mom on my lunch break',form:'short videos',scheduledDate:'2026-12-22T19:00',desc:'Only if you have the energy. A reply-to-comment video also works.',status:'ideation'},
+];
+let csImports = [];
+function applyLaunchPlan(){
+  if(csImports.includes(LAUNCH_PLAN_ID)) return false;
+  const have = new Set(projects.map(p=>p.id));
+  LAUNCH_PLAN.forEach(p=>{ if(!have.has(p.id)) projects.push({...p}) });
+  csImports.push(LAUNCH_PLAN_ID);
+  return true;
+}
+
 let projects = [], ideas = [], ideaBank = [], projFilter = 'in-progress', ideaFilter = 'ideas', ideaQuery = '', bankPlatFilter = 'all', ideaPage = 1;
 const IDEAS_PER_PAGE = 8;
 
@@ -1595,17 +1620,21 @@ async function loadCS(){
       projects = d.projects||PROJ_SEED.slice();
       ideas = d.ideas||IDEA_SEED.slice();
       ideaBank = d.ideaBank||[];
+      csImports = Array.isArray(d.imports) ? d.imports : [];
+      if(applyLaunchPlan()) await saveCS(true);
       return;
     }catch(e){}
   }
   projects = PROJ_SEED.slice();
   ideas = IDEA_SEED.slice();
   ideaBank = [];
+  csImports = [];
+  applyLaunchPlan();
   await saveCS(true);
 }
 
 async function saveCS(silent){
-  const payload = {projects, ideas, ideaBank};
+  const payload = {projects, ideas, ideaBank, imports: csImports};
   try{
     localStorage.setItem(CS_CACHE_KEY, JSON.stringify(payload));
     await store.set('cs_data', passHash, payload);
@@ -3549,7 +3578,8 @@ async function migrateOldData(){
     const c = await pull('cs_data');
     if(c){ const d = typeof c==='string'?JSON.parse(c):c;
       if(d){ projects = d.projects||projects; ideas = d.ideas||ideas;
-        ideaBank = d.ideaBank||ideaBank; await saveCS(true); found = true } }
+        ideaBank = d.ideaBank||ideaBank; csImports = Array.isArray(d.imports)?d.imports:csImports;
+        applyLaunchPlan(); await saveCS(true); found = true } }
     const t = await pull('todo_data');
     if(t){ const arr = typeof t==='string'?JSON.parse(t):t;
       if(Array.isArray(arr)&&arr.length){ todos = arr; await saveTodo(true); found = true } }
