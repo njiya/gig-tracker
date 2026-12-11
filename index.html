@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#0068D6">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=Homemade+Apple&family=Bricolage+Grotesque:wght@700&family=DM+Mono:wght@500&family=Pixelify+Sans:wght@500&family=VT323&family=Pinyon+Script&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 /* =====================================================================
@@ -232,6 +233,62 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   .nbanner.show{transform:none}
   .toast-dock{bottom:calc(80px + env(safe-area-inset-bottom))!important}
 }
+
+/* ======== BRAND GUIDE ======== */
+@font-face{font-family:'Bootzy TM';src:local('Bootzy TM'),local('BootzyTM'),local('Bootzy')}
+@font-face{font-family:'Blurry';src:local('Blurry')}
+.br-grid{display:grid;gap:16px}
+@media(min-width:1000px){.br-grid.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.br-card{background:var(--surface);border:var(--card-border);border-radius:var(--r-xl);box-shadow:var(--card-shadow);padding:20px}
+.br-card h2{font-size:17px;font-weight:600;margin:0 0 4px;color:var(--label)}
+.br-card .br-sub{font-size:13px;color:var(--label-2);margin:0 0 14px}
+.br-hero{background:#C4DAFF;color:#2E3440;border-radius:var(--r-xl);padding:24px;display:grid;gap:18px;margin-bottom:16px}
+@media(min-width:900px){.br-hero{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
+.br-hero h2{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(34px,5vw,52px);line-height:1;margin:0;letter-spacing:-.01em}
+.br-hero .hand{font-family:'Homemade Apple',cursive;font-size:16px;margin:12px 0 0;color:#3b4a78}
+.br-facts{display:grid;gap:6px;font-size:14px}
+.br-facts b{display:inline-block;min-width:6.5em;font-weight:600}
+.br-phones{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
+.br-ph{flex:0 0 auto;width:132px;aspect-ratio:9/16;border-radius:18px;border:5px solid #1c2130;position:relative;overflow:hidden;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+.br-ph .tt{position:absolute;left:10px;right:10px;top:22%;font-family:'Instrument Serif',serif;font-size:30px;line-height:.92}
+.br-ph .tt small{display:block;font-family:'Homemade Apple',cursive;font-size:10px;color:#F6FFAD;margin-top:10px}
+.br-ph .cp{position:absolute;left:6px;right:6px;top:44%;text-align:center}
+.br-ph .cp b{display:block;font-family:'Instrument Serif',serif;font-weight:400;font-size:24px;line-height:1}
+.br-ph .cp span{font-family:'Instrument Sans',sans-serif;font-size:11px;font-weight:500}
+.br-ph .lb{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:9px;opacity:.85}
+.br-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.br-sw button{all:unset;cursor:pointer;border:var(--card-border);border-radius:var(--r-lg);overflow:hidden;background:var(--surface);display:block}
+.br-sw button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.br-sw .chip{height:72px;display:flex;align-items:flex-end;padding:8px 10px;font-size:12px;font-weight:600;color:#2E3440}
+.br-sw .meta{padding:8px 10px;font-size:12px;color:var(--label-2)}
+.br-sw .meta b{display:block;color:var(--label);font-size:13px}
+.br-mix{display:flex;height:14px;border-radius:999px;overflow:hidden;margin-top:12px;border:var(--card-border)}
+.br-fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.br-font{border:var(--card-border);border-radius:var(--r-lg);overflow:hidden}
+.br-font .pv{background:linear-gradient(160deg,#b89a82,#5f6f93);color:#fff;padding:14px;min-height:86px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:30px;line-height:1.05;overflow-wrap:anywhere;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.br-font .in{padding:8px 12px;font-size:12px;color:var(--label-2)}
+.br-font .in b{color:var(--label);font-size:13px;display:flex;justify-content:space-between;gap:6px}
+.br-font .tag{font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:#FFF3C4;color:#2E3440;white-space:nowrap}
+.br-font.pick{box-shadow:0 0 0 2px #8ea6d6}
+.br-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.br-ctl input{font:14px Inter,sans-serif;padding:7px 10px;border:var(--card-border);border-radius:var(--r-md);width:min(260px,100%);background:var(--surface);color:var(--label)}
+.br-list{margin:0;padding-left:18px;font-size:14px;line-height:1.55}
+.br-list li{margin-bottom:4px}
+.br-dd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-size:13px}
+.br-dd h3{font-size:14px;margin:0 0 6px}
+.br-dd .y h3{color:var(--success-dark)}.br-dd .n h3{color:var(--error-red)}
+.br-dd ul{margin:0;padding-left:16px}
+.br-table{width:100%;border-collapse:collapse;font-size:13px}
+.br-table th,.br-table td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--hairline);vertical-align:top}
+.br-table th{color:var(--label-2);font-weight:600;font-size:12px}
+.br-table td:first-child{font-family:'Instrument Serif',serif;font-size:17px;white-space:nowrap}
+.br-profile{text-align:center;border:var(--card-border);border-radius:var(--r-xl);padding:16px}
+.br-profile .av{width:64px;height:64px;border-radius:50%;background:#C4DAFF;margin:0 auto 8px}
+.br-profile .h{font-weight:700}
+.br-profile .d{color:var(--label-2);font-size:13px}
+.br-profile .bio{font-size:13px;margin-top:8px}
+.br-hl{display:flex;justify-content:center;gap:10px;margin-top:12px;font-size:11px;color:var(--label-2)}
+.br-hl i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-style:normal;font-family:'Instrument Serif',serif;font-size:16px;color:#2E3440;border:1px solid var(--hairline);margin:0 auto 3px}
 
 /* ======== 5. PAGE HEADER ======== */
 .page-header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;margin:0 0 20px}
@@ -947,6 +1004,9 @@ label > i.fa-solid,label > i.fa-brands,label > i.fa-regular{display:none}
       <button class="sb-item" id="tab-bank" onclick="switchTab('bank')" title="Idea Bank">
         <i class="fa-solid fa-lightbulb"></i><span class="sb-label">Idea Bank</span>
       </button>
+      <button class="sb-item" id="tab-brand" onclick="switchTab('brand')" title="Brand Guide">
+        <i class="fa-solid fa-palette"></i><span class="sb-label">Brand</span>
+      </button>
     </nav>
     <div class="rail-bottom">
       <button class="rail-bell" id="notifBtn" title="Notifications" aria-label="Notifications">
@@ -1204,6 +1264,101 @@ label > i.fa-solid,label > i.fa-brands,label > i.fa-regular{display:none}
 
     <div class="bank-grid" id="bank-grid"></div>
   </div><!-- /bank-panel -->
+
+  <div id="brand-panel" class="page-wrap" style="display:none">
+    <div class="page-header">
+      <div>
+        <h1><i class="fa-solid fa-palette"></i> Brand Guide</h1>
+        <p>Your look for TikTok and IG Reels. Keep this open while you edit in CapCut.</p>
+      </div>
+    </div>
+
+    <div class="br-hero">
+      <div>
+        <h2>jakarta 9–5,<br>and everything after 5</h2>
+        <p class="hand">enji · day in my life</p>
+        <div class="br-facts" style="margin-top:16px">
+          <div><b>Handle</b>@enjiafterfive</div>
+          <div><b>Format</b>Numbered "day in my life" episodes, 45–60s. Spin-offs 15–25s</div>
+          <div><b>Pillars</b>Day in my life · after-5 cafes · office fits · weekend escapes</div>
+          <div><b>Posting</b>Mon, Wed, Fri, Sun on TikTok + Reels, 1 IG carousel on Sat</div>
+        </div>
+      </div>
+      <div class="br-phones" aria-label="Video frame examples">
+        <div class="br-ph" style="background:linear-gradient(#f3d7c2,#b88f78)"><div class="tt">day in<br>my life<small>ep. 01 · jakarta 9–5</small></div><div class="lb">title card · first second</div></div>
+        <div class="br-ph" style="background:linear-gradient(#9fb6d9,#c9a27e)"><div class="cp"><b>09.00</b><span>lock in ☕</span></div><div class="lb">caption · every 2–4s</div></div>
+        <div class="br-ph" style="background:linear-gradient(#1d2547,#4b3d6b)"><div class="cp"><b>19.30</b><span>pulang</span><div style="font-family:'Homemade Apple',cursive;font-size:11px;color:#FFDDDD;margin-top:14px">bubye, besok lagi ya ☁️</div></div><div class="lb">end card</div></div>
+      </div>
+    </div>
+
+    <div class="br-grid two">
+      <div class="br-card">
+        <h2>Colours</h2>
+        <p class="br-sub">Five colours only. Tap a swatch to copy its hex code.</p>
+        <div class="br-sw" id="br-swatches"></div>
+        <div class="br-mix" aria-label="Rough proportions"><span style="flex:40;background:#C4DAFF"></span><span style="flex:25;background:#fff"></span><span style="flex:18;background:#FFF3C4"></span><span style="flex:10;background:#2E3440"></span><span style="flex:7;background:#FFDDDD"></span></div>
+        <p class="br-sub" style="margin:6px 0 0">Mostly periwinkle and white, a little yellow, a touch of pink.</p>
+      </div>
+
+      <div class="br-card">
+        <h2>Profile</h2>
+        <p class="br-sub">Same photo, handle and bio on TikTok and Instagram.</p>
+        <div class="br-profile">
+          <div class="av"></div>
+          <div class="h">@enjiafterfive</div>
+          <div class="d">enji · jakarta 9–5</div>
+          <div class="bio">jakarta 9–5 ☁️ cafes after 5 · fits · weekend escapes</div>
+          <div class="br-hl">
+            <div><i style="background:#C4DAFF">c</i>cafes</div>
+            <div><i style="background:#FFF3C4">f</i>fits</div>
+            <div><i style="background:#FFDDDD">t</i>trips</div>
+            <div><i style="background:#fff">@</i>collab</div>
+          </div>
+        </div>
+        <ul class="br-list" style="margin-top:12px">
+          <li>Backup handles: @enji.ninetofive, @harinya.enji, @enji.jkt</li>
+          <li>Photo: face, shoulders up, natural light, plain periwinkle or white background</li>
+          <li>Add "📩 collab: your email" to the bio when you start pitching UGC</li>
+          <li>Pin your best EP, best cafe and best fit after your first 3 posts</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="br-card" style="margin-top:16px">
+      <h2>Fonts</h2>
+      <p class="br-sub">Highlighted = the suggested set: Instrument Serif for titles, Homemade Apple for accents, Instrument Sans for captions. Bootzy TM and Blurry only show here if they're installed on this device.</p>
+      <div class="br-ctl"><label for="br-ftxt" style="font-size:13px;font-weight:600">Preview</label><input id="br-ftxt" value="day in my life" maxlength="40" autocomplete="off"></div>
+      <div class="br-fonts" id="br-fonts"></div>
+    </div>
+
+    <div class="br-grid two" style="margin-top:16px">
+      <div class="br-card">
+        <h2>Caption rules</h2>
+        <ol class="br-list">
+          <li>24-hour time: <b>07.45</b>, not 7:45 AM</li>
+          <li>2 to 6 words, all lowercase</li>
+          <li>Mix English with Bahasa santai: "macet as usual", "jam 5. bebas."</li>
+          <li>Same spot every time: centre, a little below the middle</li>
+          <li>New clip every 2 to 4 seconds. Text over talking for now</li>
+          <li>End on a night shot and "bubye, besok lagi ya ☁️"</li>
+        </ol>
+      </div>
+      <div class="br-card">
+        <h2>Keep the office private</h2>
+        <p class="br-sub">At work, never film anything wider than your desk top. Post workday clips a day or more later.</p>
+        <div class="br-dd">
+          <div class="y"><h3>✓ Do</h3><ul><li>Desk-top close-ups</li><li>Hands POV: typing, lunch</li><li>Home mirror fit checks</li><li>Cafe tables</li></ul></div>
+          <div class="n"><h3>✕ Don't</h3><ul><li>Building or lobby</li><li>Lanyard, badge, logo</li><li>Wide office floor, colleagues</li><li>Readable screens, your daily station</li></ul></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="br-card" style="margin-top:16px">
+      <h2>EP shot list</h2>
+      <p class="br-sub">The template for every day-in-my-life episode.</p>
+      <div style="overflow-x:auto"><table class="br-table"><thead><tr><th>Time</th><th>Shot</th><th>Caption</th></tr></thead><tbody id="br-shots"></tbody></table></div>
+    </div>
+  </div><!-- /brand-panel -->
 
   <!-- ===== TO-DO PANEL ===== -->
   <div id="todo-panel" class="page-wrap">
@@ -1655,12 +1810,75 @@ function flash(msg){
 document.getElementById('toastClose').onclick = ()=>document.getElementById('toast').classList.remove('show');
 
 /* ================================================================
+   BRAND GUIDE
+================================================================ */
+const BR_COLORS = [
+  ['Periwinkle','#C4DAFF','Main','Title cards, covers, profile photo'],
+  ['Butter yellow','#FFF3C4','Accent','Episode numbers, key captions (#F6FFAD on video)'],
+  ['Pastel pink','#FFDDDD','Pop','Stickers and small highlights only'],
+  ['White','#FFFFFF','Base','Captions on video, carousel backgrounds'],
+  ['Ink','#2E3440','Text','Text on light backgrounds'],
+];
+const BR_FONTS = [
+  ['Instrument Serif','normal',400,'Title',1],
+  ['Bootzy TM','normal',400,'Title',0],
+  ['Bricolage Grotesque','normal',700,'Title',0],
+  ['Blurry','normal',400,'Title',0],
+  ['Homemade Apple','normal',400,'Accent',1],
+  ['Pinyon Script','normal',400,'Accent',0],
+  ['Instrument Serif','italic',400,'Accent',0],
+  ['Instrument Sans','normal',500,'Caption',1],
+  ['DM Mono','normal',500,'Timestamps',0],
+  ['Pixelify Sans','normal',500,'Fun',0],
+  ['VT323','normal',400,'Fun',0],
+];
+const BR_SHOTS = [
+  ['0–1s','Title card over a mirror or coffee shot','day in my life · ep. 01 · jakarta 9–5'],
+  ['06.30','Alarm, curtains, getting up','bangun (barely)'],
+  ['07.00','Outfit mirror check, no lanyard','fit check'],
+  ['07.40','Commute POV, no station signs','macet as usual'],
+  ['08.30','Coffee in hand, close-up','coffee first'],
+  ['09.00','Keyboard and coffee, no screen','lock in'],
+  ['12.00','Lunch close-up','lunch, finally'],
+  ['17.00','Bag zipped, walking out, sky','jam 5. bebas.'],
+  ['17.40','Cafe arrival, order, first sip','after-5 cafe'],
+  ['19.30','Heading home at night','pulang'],
+  ['End','Wave or night window','bubye, besok lagi ya ☁️'],
+];
+let brandDrawn = false;
+function renderBrandFonts(){
+  const t = esc(document.getElementById('br-ftxt').value || 'day in my life');
+  document.getElementById('br-fonts').innerHTML = BR_FONTS.map(f=>{
+    const st = `font-family:'${f[0]}',sans-serif;font-style:${f[1]};font-weight:${f[2]}`;
+    return `<div class="br-font${f[4]?' pick':''}"><div class="pv" style="${st}">${t}</div>
+      <div class="in"><b><span>${esc(f[0])}${f[1]==='italic'?' Italic':''}</span><span class="tag">${f[3]}</span></b>${f[4]?'Suggested':''}</div></div>`;
+  }).join('');
+}
+function renderBrand(){
+  if(brandDrawn) return;
+  brandDrawn = true;
+  document.getElementById('br-swatches').innerHTML = BR_COLORS.map(c=>
+    `<button type="button" data-hex="${c[1]}" title="Copy ${c[1]}"><div class="chip" style="background:${c[1]};${c[0]==='Ink'?'color:#fff':''}">${c[2]}</div>
+      <div class="meta"><b>${esc(c[0])}</b>${c[1]}<br>${esc(c[3])}</div></button>`).join('');
+  document.getElementById('br-swatches').addEventListener('click',e=>{
+    const b = e.target.closest('[data-hex]'); if(!b) return;
+    const hex = b.dataset.hex;
+    (navigator.clipboard ? navigator.clipboard.writeText(hex) : Promise.reject())
+      .then(()=>flash('Copied '+hex)).catch(()=>flash(hex));
+  });
+  document.getElementById('br-shots').innerHTML = BR_SHOTS.map(r=>
+    `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+  document.getElementById('br-ftxt').addEventListener('input', renderBrandFonts);
+  renderBrandFonts();
+}
+
+/* ================================================================
    TAB SWITCHING
 ================================================================ */
 let activeTab = 'todo';
 function switchTab(tab){
   activeTab = tab;
-  [['todo','tab-todo'],['gigs','tab-gigs'],['content','tab-content'],['bank','tab-bank']]
+  [['todo','tab-todo'],['gigs','tab-gigs'],['content','tab-content'],['bank','tab-bank'],['brand','tab-brand']]
     .forEach(([id,el])=>{
       const b = document.getElementById(el);
       if(b) b.classList.toggle('active', tab===id);
@@ -1668,11 +1886,13 @@ function switchTab(tab){
   document.getElementById('gigs-panel').style.display = tab==='gigs' ? '' : 'none';
   document.getElementById('cs-panel').style.display = tab==='content' ? '' : 'none';
   document.getElementById('bank-panel').style.display = tab==='bank' ? '' : 'none';
+  document.getElementById('brand-panel').style.display = tab==='brand' ? '' : 'none';
   document.getElementById('todo-panel').style.display = tab==='todo' ? '' : 'none';
   document.getElementById('addFab').style.display = tab==='gigs' ? '' : 'none';
   try{ localStorage.setItem('sidegig_tab', tab) }catch(e){}
   if(tab==='content') renderCS();
   if(tab==='bank') renderBank();
+  if(tab==='brand') renderBrand();
   if(tab==='todo') renderTodo();
   if(window.closeRailPops) closeRailPops();
 }
