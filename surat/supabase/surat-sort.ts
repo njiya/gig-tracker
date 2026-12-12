@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
     const supa = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
     });
-    const { data: ok } = await supa.rpc("is_tracker_member");
+    const { data: ok } = await supa.rpc("dompet_is_member");
     if (!ok) return json({ error: "not allowed" }, 403);
 
     const body = await req.json();

@@ -938,7 +938,7 @@ async function start(){
   if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (DEMO) { S.set = fixSettings(load('settings', null) || Object.assign({}, DEFAULTS, {accounts: Demo.accounts})); S.set.accounts = Demo.accounts; render(); return syncAll(); }
   if (!CFG.supabaseUrl) throw new Error('config.js is missing');
-  S.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
+  S.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'surat-auth'}});
   const {data: {session}} = await S.sb.auth.getSession();
   if (!session) {
     $('#app').innerHTML = `<div class="authbox"><div class="authcard"><div class="logo"><i class="fa-solid fa-envelope-open-text"></i></div><h1>Mail</h1><p>All your Gmail inboxes in one place, sorted for you.</p><button class="btn" id="signin"><i class="fa-brands fa-google"></i>Sign in with Google</button><div class="sub" style="margin-top:14px"><a class="linkbtn" href="?demo">Try the demo first</a> · <a class="linkbtn" href="../">Back to the tracker</a></div></div></div>`;
@@ -948,9 +948,9 @@ async function start(){
   S.user = session.user;
   // Ask the tracker's allowlist. If the check itself can't run (old function, no permission), carry on:
   // the database rules on surat_docs still keep everyone else out.
-  const {data: ok, error: mErr} = await S.sb.rpc('is_tracker_member');
+  const {data: ok, error: mErr} = await S.sb.rpc(CFG.memberCheck || 'is_tracker_member');
   if (mErr) console.warn('is_tracker_member check failed:', mErr.message);
-  if (!mErr && ok === false) { $('#app').innerHTML = `<div class="authbox"><div class="authcard"><div class="logo"><i class="fa-solid fa-lock"></i></div><h1>Not on the list</h1><p>${esc(S.user.email)} isn’t in the tracker’s members list. Add it to <b>tracker_members</b> in Supabase, then reload.</p><button class="btn ghost" id="so">Sign out</button></div></div>`; $('#so').onclick = () => S.sb.auth.signOut().then(() => location.reload()); return; }
+  if (!mErr && ok === false) { $('#app').innerHTML = `<div class="authbox"><div class="authcard"><div class="logo"><i class="fa-solid fa-lock"></i></div><h1>Not on the list</h1><p>${esc(S.user.email)} isn’t on the members list. Add it to <b>${esc(CFG.memberCheck === 'dompet_is_member' ? 'dompet_members' : 'tracker_members')}</b> in Supabase, then reload.</p><button class="btn ghost" id="so">Sign out</button></div></div>`; $('#so').onclick = () => S.sb.auth.signOut().then(() => location.reload()); return; }
   S.set = fixSettings(load('settings', null)); render();
   const {data, error} = await S.sb.from('surat_docs').select('data').eq('id', 'settings').maybeSingle();
   if (error) toast('⚠ Couldn’t load settings: ' + error.message + (/surat_docs/.test(error.message) ? ' (run surat-setup.sql)' : ''));

@@ -1,6 +1,6 @@
 # Surat — all your Gmail in one place
 
-Surat means "letter". It lives inside the tracker at `/surat/` (the **Mail** button in the sidebar) and uses the tracker's Supabase project, Google sign-in and `tracker_members` allowlist. If you're signed in to the tracker, you're signed in to Surat.
+Surat means "letter". It lives inside the tracker at `/surat/` (the **Mail** button in the sidebar) but uses the **Beres/Dompet** Supabase project (`fcbyowagogzdjdydpxlx`): its Google sign-in, its `dompet_members` allowlist and its Gemini key. You sign in once on the Mail page.
 
 ## What it does
 
@@ -28,10 +28,10 @@ Because nothing runs on a server, Surat sorts and labels new mail when you open 
 ## Setup (about 15 minutes)
 
 ### 1. Create the settings table
-Supabase (the tracker's project) → **SQL Editor** → New query → paste **`supabase/surat-setup.sql`** → Run.
+Supabase (the Beres/Dompet project) → **SQL Editor** → New query → paste **`supabase/surat-setup.sql`** → Run.
 
 ### 2. Turn on the Gmail API in Google Cloud
-Use the same Google Cloud project as the tracker's Google sign-in.
+Use the same Google Cloud project as the Beres/Dompet Google sign-in.
 1. **APIs & Services → Library** → search **Gmail API** → **Enable**.
 2. **Google Auth Platform → Data access** → **Add or remove scopes** → tick `.../auth/gmail.modify` → Update → Save.
 3. **Google Auth Platform → Audience**: leave the app in **Testing**, and under **Test users** add **every Gmail address** you want to link. Google only lets listed test users link a Gmail account to an app it hasn't reviewed.
@@ -43,7 +43,7 @@ When you link an account Google will say the app isn't verified. That's expected
 Supabase → **Authentication → URL Configuration → Redirect URLs** → add `https://njiya.github.io/gig-tracker/surat/**` (skip if a wider `https://njiya.github.io/**` is already there).
 
 ### 4. AI sorting (optional)
-Get a free key at Google AI Studio, then Supabase → **Edge Functions → Secrets** → add `GEMINI_API_KEY`.
+The Beres/Dompet project already has the `GEMINI_API_KEY` secret from Dompet's receipt scanner.
 **Edge Functions → Deploy a new function → Via Editor** → name it `surat-sort` → paste **`supabase/surat-sort.ts`** → Deploy. Then switch on **Settings → Sort with AI**.
 
 GitHub Pages publishes the page itself on every push to `main`; nothing to do there.
