@@ -1,6 +1,6 @@
 // Surat service worker: keeps the app shell for offline opening. Mail itself is never cached here.
-const CACHE = 'surat-app-v1';
-const CORE = ['./', 'index.html', 'config.js', 'catkit.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const CACHE = 'surat-app-v2';
+const CORE = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('surat-') && k !== CACHE) await caches.delete(k);

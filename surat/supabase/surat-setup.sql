@@ -15,3 +15,6 @@ create policy "surat own rows" on public.surat_docs
   for all to authenticated
   using (user_id = auth.uid() and public.is_tracker_member())
   with check (user_id = auth.uid() and public.is_tracker_member());
+
+-- Lets the signed-in app ask "am I a member?"
+grant execute on function public.is_tracker_member() to authenticated;

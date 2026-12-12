@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Surat">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f5f1e8">
+<meta name="theme-color" content="#F5F5F7">
 <title>Surat — Mail</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -25,179 +25,227 @@
 })();
 </script>
 <script src="config.js"></script>
-<script src="catkit.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
-:root{--bg:#f5f1e8;--card:#fffdf8;--text:#0f1f4d;--muted:#66729c;--line:#e9e3d6;--accent:#1238a0;--fill:#1238a0;--accent-soft:#e2e8fa;--chip:#efe9dc;--red:#d1453b;--amber:#d98a0b;--green:#1d8a5a;
-  --edge:rgba(13,53,147,.16);--shadow:0 0 0 1.5px var(--edge),0 3px 0 rgba(13,53,147,.09);--ink-line:#0d3593;--ink-paper:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#0a1230;--card:#111b40;--text:#e9eeff;--muted:#93a0cf;--line:#223062;--chip:#1a2552;--accent:#8fa8ff;--fill:#3a5fe0;--accent-soft:#1d2c63;--red:#ff7b72;--amber:#fbbf24;--green:#4ade80;
-  --edge:rgba(160,182,255,.18);--shadow:0 0 0 1.5px var(--edge)}}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
-button{font:inherit;color:inherit;cursor:pointer}
-input,select,textarea{font:inherit;font-size:16px;color:var(--text)}
-.rnd,h1,.brand,.authcard h1{font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI Rounded",system-ui,sans-serif}
-.muted{color:var(--muted)}
-h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.01em}
-.sub{color:var(--muted);font-size:13.5px;margin-top:1px}
-.iconbtn{border:0;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--edge);color:var(--accent);min-width:36px;height:36px;border-radius:11px;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 9px;text-decoration:none}
+/* Surat uses the tracker's "Sonoma Light" look: same tokens, rail, buttons, fields and modals. */
+:root{--accent:#0068D6;--accent-hover:#0057B3;--accent-tint:#EEF5FF;--focus-ring:0 0 0 3px rgba(0,104,214,.25);
+  --window:#F5F5F7;--surface:#FFFFFF;--fill:rgba(0,0,0,.06);--fill-strong:rgba(0,0,0,.1);--hairline:rgba(0,0,0,.08);
+  --card-border:1px solid rgba(0,0,0,.06);--card-shadow:0 1px 3px rgba(0,0,0,.05);--sheet-shadow:0 20px 50px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.06);
+  --r-sm:6px;--r-md:8px;--r-lg:10px;--r-xl:14px;--label:#1D1D1F;--label-2:#6E6E73;--label-3:#8E8E93;
+  --red:#C4221A;--red-light:#FDECEC;--orange:#C75F00;--orange-light:#FFF4E5;--green:#28A745;--rail-w:92px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,system-ui,sans-serif;background:var(--window);color:var(--label);
+  font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;font-size:inherit;cursor:pointer;border:none;background:none;color:inherit}
+:focus{outline:none}
+:focus-visible{outline:none;box-shadow:var(--focus-ring);border-radius:var(--r-sm)}
+::selection{background:rgba(0,104,214,.2)}
+input[type=text],select{width:100%;padding:8px 12px;background:var(--surface);border:1px solid #D2D2D7;border-radius:var(--r-md);color:var(--label);font:inherit;font-size:14px;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus{border-color:var(--accent);box-shadow:var(--focus-ring)}
+input::placeholder{color:var(--label-3)}
+input[type=checkbox]{accent-color:var(--accent)}
+select{-webkit-appearance:none;appearance:none;cursor:pointer;padding-right:30px;
+  background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%236E6E73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E") no-repeat right .65rem center/.55rem}
+.muted,.sub{color:var(--label-2)}
+.sub{font-size:13px;margin-top:2px}
+h1{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 16px;font-weight:500;font-size:13px;border-radius:var(--r-md);white-space:nowrap;background:var(--accent);color:#fff;transition:background .2s,transform .1s}
+.btn:hover{background:var(--accent-hover)}
+.btn:active{transform:scale(.98)}
+.btn i{font-size:.75rem}
+.btn.ghost{background:var(--fill);color:var(--label)}
+.btn.ghost:hover{background:var(--fill-strong)}
+.btn.sm{padding:4px 12px}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;min-width:32px;padding:0 12px;border-radius:var(--r-md);background:var(--fill);color:var(--label);font-size:13px;font-weight:500;white-space:nowrap;transition:background .2s}
+.iconbtn:hover{background:var(--fill-strong)}
 .iconbtn:disabled{opacity:.5}
-.btn{border:0;background:var(--fill);color:#fff;border-radius:14px;padding:11px 18px;font-weight:700;box-shadow:0 2px 0 rgba(13,53,147,.25)}
-.btn.ghost{background:var(--card);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--edge)}
-.btn.sm{padding:7px 12px;font-size:13.5px;border-radius:11px}
-.linkbtn{border:0;background:none;color:var(--accent);font-weight:650;padding:4px 6px;font-size:13px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+.iconbtn i{font-size:.8rem;color:var(--label-2)}
+.linkbtn{color:var(--accent);font-weight:500;font-size:13px;padding:2px 4px;border-radius:6px}
+.linkbtn:hover{background:var(--fill)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{border:0;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--edge);border-radius:999px;padding:6px 12px;white-space:nowrap;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
-.chip.on{background:var(--fill);color:#fff;box-shadow:0 2px 0 rgba(13,53,147,.25)}
-.dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c,#999)}
-.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--shadow);margin:12px 0}
-.loading{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:20px}
-/* layout */
-.app{display:grid;grid-template-columns:248px minmax(340px,420px) 1fr;grid-template-rows:minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}
+.chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:4px 12px;border-radius:999px;background:var(--fill);font-size:13px;font-weight:500}
+.chip.on{background:var(--accent);color:#fff}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--c,#999);display:inline-block}
+.ci{width:22px;height:22px;border-radius:6px;flex:none;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;background:var(--c,#8E8E93)}
+.ci.lg{width:30px;height:30px;border-radius:8px;font-size:13px}
+.loading{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--label-2);text-align:center;padding:20px}
+/* tracker rail */
+.app-shell{display:flex;height:100vh;height:100dvh}
+.sidebar{width:var(--rail-w);flex:0 0 auto;background:#fff;border-right:1px solid var(--hairline);height:100%;display:flex;flex-direction:column;z-index:500}
+.rail-logo{width:40px;height:40px;margin:18px auto 22px;border-radius:11px;flex:0 0 auto;color:#fff;display:flex;align-items:center;justify-content:center;background:var(--accent)}
+.sb-nav{display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.sb-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;width:100%;padding:14px 4px 12px;color:var(--label);font-size:12px;font-weight:500;line-height:1.2;text-align:center;transition:background .15s,color .15s}
+.sb-item i{font-size:20px;color:#3A3A3C}
+.sb-item:hover{background:rgba(0,0,0,.035)}
+.sb-item.active{background:var(--accent-tint);color:var(--accent)}
+.sb-item.active i{color:var(--accent)}
+.l-short{display:none}
+.rail-bottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;padding:12px 0 18px}
+.sb-avatar{width:40px;height:40px;border-radius:50%;background:#D1E4FA;color:#004A99;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;overflow:hidden;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--hairline)}
+.sb-avatar img{width:100%;height:100%;object-fit:cover}
+/* mail layout */
+.app{flex:1;min-width:0;display:grid;grid-template-columns:232px minmax(340px,420px) 1fr;grid-template-rows:minmax(0,1fr);height:100%;overflow:hidden}
 .app>*{min-height:0}
-.side{border-right:1.5px solid var(--line);padding:16px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
-.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px;font-size:22px;font-weight:800}
-.side h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);opacity:.8;margin:14px 8px 6px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
-.nav{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 10px;border-radius:12px;text-align:left;font-weight:600;font-size:14px}
-.nav:hover{background:var(--chip)}
-.nav.on{background:var(--accent-soft);color:var(--accent)}
-.nav .em{width:20px;text-align:center;flex:none}
+.side{background:#FBFBFD;border-right:1px solid var(--hairline);padding:22px 10px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:1px}
+.side h3{font-size:12px;font-weight:600;color:var(--label-3);margin:16px 10px 4px;display:flex;justify-content:space-between;align-items:center}
+.side h3:first-child{margin-top:0}
+.nav{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;border-radius:var(--r-md);text-align:left;font-size:13.5px;font-weight:500;color:var(--label)}
+.nav:hover{background:var(--fill)}
+.nav.on{background:var(--accent-tint);color:var(--accent)}
+.nav .em{width:22px;display:flex;justify-content:center;flex:none;color:var(--label-2)}
+.nav.on .em{color:var(--accent)}
 .nav .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nav .ct{font-size:12px;color:var(--muted);font-weight:700}
-.nav .ct.u{color:var(--accent)}
-.nav .warn{font-size:11.5px;color:var(--amber);font-weight:800}
-.side .grow{flex:1}
-.listcol{display:flex;flex-direction:column;min-width:0;border-right:1.5px solid var(--line);height:100%}
-.lhead{padding:14px 16px 6px}
-.lhead .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.search{display:flex;align-items:center;gap:8px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--edge);border-radius:13px;padding:0 12px;margin-top:10px}
-.search input{flex:1;border:0;background:none;outline:none;padding:9px 0;min-width:0;font-size:15px}
-.seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;gap:2px;margin-top:8px}
-.seg button{flex:1;border:0;background:none;border-radius:9px;padding:6px 4px;font-size:12.5px;font-weight:700;color:var(--muted)}
-.seg button.on{background:var(--card);color:var(--accent);box-shadow:0 1px 0 var(--edge),0 0 0 1px var(--edge)}
-.scroll{flex:1;overflow-y:auto;padding:4px 12px 120px}
-.banner{display:flex;align-items:center;gap:10px;background:var(--accent-soft);color:var(--accent);border-radius:14px;padding:9px 12px;font-size:13.5px;font-weight:600;margin:6px 0}
-.banner.warn{background:color-mix(in srgb,var(--amber) 16%,var(--card));color:var(--text)}
+.nav .ct{font-size:12px;color:var(--label-3);font-weight:500;font-variant-numeric:tabular-nums}
+.nav .ct.u{color:var(--accent);font-weight:600}
+.nav .warn{font-size:11px;color:var(--orange);font-weight:600}
+.side .grow{flex:1;min-height:12px}
+.listcol{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--hairline);height:100%;background:var(--window)}
+.lhead{padding:22px 16px 8px}
+.lhead .top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.search{position:relative;display:flex;align-items:center;gap:8px;margin-top:14px}
+.search input{height:36px;padding:0 12px 0 35px;border:1px solid var(--hairline);border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.03);
+  background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") no-repeat 12px 50%/15px 15px}
+.search .chip{height:36px;border-radius:10px;padding:0 12px}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px;margin-top:10px}
+.seg button{flex:1;border-radius:7px;padding:5px 4px;font-size:12.5px;font-weight:500;color:var(--label)}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.scroll{flex:1;overflow-y:auto;padding:4px 12px 100px}
+.banner{display:flex;align-items:center;gap:10px;background:var(--accent-tint);color:#004A99;border-radius:var(--r-lg);padding:9px 12px;font-size:13px;font-weight:500;margin:6px 0}
+.banner.warn{background:var(--orange-light);color:#7A3B00}
 .banner .grow{flex:1;min-width:0}
-.spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;flex:none}
+.spin{width:13px;height:13px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-.group{margin:10px 0 4px}
-.ghead{display:flex;align-items:center;gap:4px;padding:2px 2px 6px}
-.ghead .gt{flex:1;display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px;font-weight:800;font-size:14.5px;text-align:left;min-width:0}
+.group{margin:12px 0 4px}
+.ghead{display:flex;align-items:center;gap:2px;padding:0 0 6px}
+.ghead .gt{flex:1;display:flex;align-items:center;gap:8px;padding:3px 4px;font-weight:600;font-size:13.5px;text-align:left;min-width:0}
 .ghead .gt .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ghead .gt .car{font-size:10px;color:var(--muted);transition:transform .15s;flex:none}
+.ghead .gt .car{font-size:9px;color:var(--label-3);transition:transform .15s;flex:none;width:10px}
 .group.shut .ghead .car{transform:rotate(-90deg)}
-.ghead .cnt{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
-.ghead .ga{border:0;background:none;color:var(--accent);font-size:12px;font-weight:700;padding:4px 6px;border-radius:8px;white-space:nowrap}
-.ghead .ga:hover{background:var(--accent-soft)}
+.ghead .cnt{font-size:12px;color:var(--label-3);font-weight:500;white-space:nowrap}
+.ghead .ga{color:var(--accent);font-size:12px;font-weight:500;padding:3px 7px;border-radius:6px;white-space:nowrap}
+.ghead .ga:hover{background:var(--fill)}
 .group.shut .list{display:none}
-.list{background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
-.mrow{display:flex;gap:11px;width:100%;border:0;background:none;padding:11px 14px;text-align:left;align-items:flex-start;position:relative}
-.mrow + .mrow{border-top:1px solid var(--line)}
-.mrow:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
-.mrow.sel{background:var(--accent-soft)}
-.av{width:34px;height:34px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;background:var(--c);position:relative;margin-top:1px}
+.list{background:var(--surface);border:var(--card-border);border-radius:var(--r-xl);box-shadow:var(--card-shadow);overflow:hidden}
+.mrow{display:flex;gap:11px;width:100%;padding:10px 14px 10px 16px;text-align:left;align-items:flex-start;position:relative}
+.mrow + .mrow{border-top:1px solid var(--hairline)}
+.mrow:hover{background:#FAFAFC}
+.mrow.sel{background:var(--accent-tint)}
+.av{width:32px;height:32px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;color:#fff;background:var(--c);margin-top:1px}
 .mid{flex:1;min-width:0}
 .l1{display:flex;align-items:baseline;gap:6px}
-.l1 b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.l1 .n{font-size:11.5px;color:var(--muted);font-weight:700}
-.l1 time{font-size:12px;color:var(--muted);white-space:nowrap}
-.subj{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
-.snip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
-.unread .l1 b,.unread .subj{font-weight:800}
-.unread .l1 time{color:var(--accent);font-weight:700}
-.unread::before{content:"";position:absolute;left:4px;top:23px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
-.tags{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
-.tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 13%,var(--card));color:color-mix(in srgb,var(--c) 75%,var(--text));display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.tag.why{background:var(--chip);color:var(--muted);font-weight:600}
-.empty{text-align:center;color:var(--muted);padding:40px 20px}
-.empty b{display:block;color:var(--text);font-size:17px;margin-bottom:4px}
+.l1 b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.l1 .n{font-size:11.5px;color:var(--label-3)}
+.l1 time{font-size:12px;color:var(--label-3);white-space:nowrap}
+.subj{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.snip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--label-2)}
+.unread .l1 b,.unread .subj{font-weight:600}
+.unread .l1 time{color:var(--accent);font-weight:500}
+.unread::before{content:"";position:absolute;left:5px;top:22px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.tags{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+.tag{font-size:11.5px;font-weight:500;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 12%,#fff);color:color-mix(in srgb,var(--c) 80%,#000);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.tag i{font-size:10px}
+.tag.why{background:var(--fill);color:var(--label-2)}
+.empty{text-align:center;color:var(--label-2);padding:44px 20px;font-size:13px;line-height:1.45}
+.empty>i{font-size:30px;color:var(--label-3);margin-bottom:12px;display:block}
+.empty b{display:block;color:var(--label);font-size:15px;font-weight:600;margin-bottom:4px}
 /* reader */
-.reader{overflow-y:auto;height:100%;padding:16px 22px 60px;min-width:0}
-.rbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:-16px;background:var(--bg);padding:8px 0 10px;z-index:2}
+.reader{overflow-y:auto;height:100%;padding:0 28px 60px;min-width:0;background:var(--window)}
+.rbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;background:rgba(245,245,247,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);padding:22px 0 12px;z-index:2}
 .rbar .grow{flex:1}
-.rsubj{font-size:22px;font-weight:800;margin:6px 0 6px;line-height:1.25;overflow-wrap:anywhere}
-.msg{background:var(--card);border-radius:18px;box-shadow:var(--shadow);margin:12px 0;overflow:hidden}
-.mh{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;width:100%;border:0;background:none;text-align:left}
-.mh .mid b{font-weight:700}
-.mh .to{display:block;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mh time{font-size:12.5px;color:var(--muted);white-space:nowrap}
-.mb{padding:0 14px 14px}
-.mb iframe{width:100%;border:0;display:block;background:#fff;border-radius:10px;min-height:60px}
-.mb .imgbar{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.rsubj{font-size:22px;font-weight:600;letter-spacing:-.015em;margin:4px 0 8px;line-height:1.25;overflow-wrap:anywhere}
+.msg{background:var(--surface);border:var(--card-border);border-radius:var(--r-xl);box-shadow:var(--card-shadow);margin:12px 0;overflow:hidden}
+.mh{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;width:100%;text-align:left}
+.mh .mid b{font-weight:600}
+.mh .to{display:block;font-size:12.5px;color:var(--label-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mh time{font-size:12px;color:var(--label-3);white-space:nowrap}
+.mb{padding:0 16px 16px}
+.mb iframe{width:100%;border:0;display:block;background:#fff;min-height:60px}
+.mb .imgbar{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--label-2);margin-bottom:8px;background:var(--window);border-radius:var(--r-md);padding:6px 10px}
 .files{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.file{font-size:12.5px;background:var(--chip);border-radius:9px;padding:5px 9px}
+.file{font-size:12.5px;background:var(--fill);border-radius:var(--r-md);padding:5px 10px;display:inline-flex;gap:6px;align-items:center}
 .msg.closed .mb{display:none}
 .msg.closed .mh .snip{display:block}
 .mh .snip{display:none}
-.rempty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center}
-/* sheets */
-.veil{position:fixed;inset:0;background:rgba(10,18,48,.35);z-index:40;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(28px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(10,18,48,.25)}
-@media (min-width:900px){.veil{align-items:center}.sheet{border-radius:24px;max-height:86vh}}
-.sheet .sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.sheet h2{font-size:20px;margin:0;font-weight:800}
-.sheet h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);opacity:.85;margin:20px 4px 8px;font-weight:800}
-.srow{display:flex;align-items:center;gap:10px;padding:11px 14px;width:100%;border:0;background:none;text-align:left}
-.srow + .srow{border-top:1px solid var(--line)}
-.srow .mid small{display:block;color:var(--muted);font-size:12.5px}
-.srow input[type=text],.srow select{border:0;background:var(--chip);border-radius:10px;padding:7px 10px;font-size:15px;min-width:0}
-.srow input.emo{width:46px;text-align:center}
+.rempty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--label-2);text-align:center;font-size:13px}
+.rempty>i{font-size:34px;color:var(--label-3);margin-bottom:12px}
+/* modals (tracker style) */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.22);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:88vh;overflow-y:auto;border-radius:var(--r-xl);box-shadow:var(--sheet-shadow)}
+.sheet .sh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--hairline);position:sticky;top:0;background:var(--surface);z-index:1}
+.sheet h2{font-size:15px;font-weight:600;display:flex;gap:8px;align-items:center}
+.sheet h2 i{color:var(--accent);font-size:.85rem}
+.sheet .sb{padding:4px 16px 18px}
+.sheet .sb>.sub{margin:12px 0}
+.sheet h4{font-size:12px;font-weight:600;color:var(--label-3);margin:18px 2px 6px}
+.sheet .list{box-shadow:none}
+.srow{display:flex;align-items:center;gap:10px;padding:10px 12px;width:100%;text-align:left;font-size:13.5px}
+.srow + .srow{border-top:1px solid var(--hairline)}
+button.srow:hover{background:#FAFAFC}
+.srow .mid small{display:block;color:var(--label-2);font-size:12px;margin-top:1px}
+.srow input[type=text],.srow select{width:auto;min-width:0;padding-top:6px;padding-bottom:6px}
 .srow input.grow{flex:1}
-.x{border:0;background:none;color:var(--muted);font-size:18px;padding:2px 6px;border-radius:8px}
-.x:hover{color:var(--red)}
-.switch{position:relative;width:46px;height:28px;flex:none}
+.srow select.ico{width:64px}
+.x{width:26px;height:26px;border-radius:50%;background:var(--fill);color:var(--label-2);font-size:.75rem;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.x:hover{background:var(--fill-strong);color:var(--label)}
+.srow .x{background:none}
+.srow .x:hover{background:var(--red-light);color:var(--red)}
+.switch{position:relative;width:42px;height:25px;flex:none}
 .switch input{opacity:0;width:0;height:0;position:absolute}
-.switch span{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.2s}
-.switch span::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
-.switch input:checked + span{background:var(--fill)}
-.switch input:checked + span::after{transform:translateX(18px)}
-.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.pick button{border:0;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--edge);border-radius:14px;padding:11px 12px;text-align:left;font-weight:650;display:flex;gap:8px;align-items:center}
-.pick button.on{box-shadow:inset 0 0 0 2.5px var(--fill)}
-.check{display:flex;gap:10px;align-items:center;padding:12px 4px;font-size:14px}
-.check input{width:20px;height:20px;accent-color:var(--fill)}
-/* toast */
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 14px;border-radius:14px;font-weight:600;font-size:14px;z-index:60;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(10,18,48,.3);width:max-content;max-width:min(92vw,520px)}
-.toast button{border:0;background:none;color:var(--bg);font-weight:800;text-decoration:underline;padding:0}
-/* auth */
+.switch span{position:absolute;inset:0;background:#E3E3E8;border-radius:99px;transition:.2s;cursor:pointer}
+.switch span::after{content:"";position:absolute;left:2px;top:2px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.switch input:checked + span{background:#34C759}
+.switch input:checked + span::after{transform:translateX(17px)}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.pick button{border:1px solid var(--hairline);border-radius:var(--r-lg);padding:9px 10px;text-align:left;font-weight:500;display:flex;gap:8px;align-items:center}
+.pick button:hover{background:#FAFAFC}
+.pick button.on{border-color:var(--accent);box-shadow:var(--focus-ring)}
+.check{display:flex;gap:10px;align-items:center;padding:14px 2px 2px;font-size:13.5px}
+.check input{width:17px;height:17px}
+/* toast (tracker style) */
+.toast{position:fixed;right:1.25rem;bottom:1.25rem;z-index:1200;display:flex;gap:12px;align-items:center;padding:12px 16px;max-width:360px;
+  background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:var(--r-xl);box-shadow:0 10px 30px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.1);font-size:13px;font-weight:500}
+.toast>i{font-size:1rem;color:#34C759}
+.toast>i.bad{color:#FF9500}
+.toast button{color:var(--accent);font-weight:600}
+/* sign-in */
 .authbox{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
-.authcard{background:var(--card);border-radius:26px;box-shadow:var(--shadow);padding:28px 24px;max-width:380px;width:100%;text-align:center}
-.authcard h1{font-size:32px;margin:6px 0 4px}
-.authcard p{color:var(--muted);margin:0 0 20px}
-.authcard .btn{width:100%;padding:13px}
-/* mobile */
+.authcard{background:var(--surface);border:var(--card-border);border-radius:18px;box-shadow:var(--sheet-shadow);padding:30px 26px;max-width:360px;width:100%;text-align:center}
+.authcard .logo{width:52px;height:52px;border-radius:14px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px}
+.authcard h1{font-size:22px;margin-bottom:4px}
+.authcard p{color:var(--label-2);margin:0 0 20px;font-size:13.5px}
+.authcard .btn{width:100%;padding:10px}
 .mtop{display:none}
+/* phone: the rail becomes the tracker's bottom tab bar */
 @media (max-width:899px){
+  .app-shell{display:block;height:auto}
+  .sidebar{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;height:auto;flex-direction:row;border-right:0;border-top:1px solid var(--hairline);
+    background:rgba(250,250,252,.92);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);padding:0 2px env(safe-area-inset-bottom)}
+  .rail-logo{display:none}
+  .sb-nav{flex-direction:row;flex:1;gap:0;overflow:visible}
+  .sb-item{flex:1;padding:8px 2px 7px;gap:4px;font-size:11px}
+  .sb-item i{font-size:17px}
+  .sb-item.active,.sb-item:hover{background:transparent}
+  .l-full{display:none}.l-short{display:inline}
+  .rail-bottom{display:none}
   .app{display:block;height:auto;overflow:visible}
   .side{display:none}
   .listcol{border:0;height:auto;min-height:100vh}
-  .lhead{position:sticky;top:0;background:var(--bg);z-index:5;padding-top:calc(10px + env(safe-area-inset-top))}
-  .scroll{overflow:visible;padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+  .lhead{position:sticky;top:0;background:rgba(245,245,247,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);z-index:5;padding-top:calc(14px + env(safe-area-inset-top))}
+  .scroll{overflow:visible;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
   .mtop{display:flex}
-  .reader{position:fixed;inset:0;z-index:30;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom));display:none}
+  .reader{position:fixed;inset:0;z-index:600;padding:0 14px calc(40px + env(safe-area-inset-bottom));display:none}
   .reader.show{display:block}
+  .rbar{padding-top:calc(10px + env(safe-area-inset-top))}
   .reader .rempty{display:none}
-  .ghead .ga{font-size:11.5px;padding:4px}
+  .toast{left:8px;right:8px;max-width:none;bottom:calc(76px + env(safe-area-inset-bottom))}
+  .veil{align-items:flex-end;padding:0}
+  .sheet{border-radius:var(--r-xl) var(--r-xl) 0 0;max-height:92vh}
 }
 @media (min-width:900px){.rbar .back{display:none}}
-/* cat kit */
-svg.kit{overflow:visible;display:block}
-svg.kit .kit-zz{font:900 30px ui-rounded,"SF Pro Rounded",system-ui,sans-serif;fill:#0d3593}
-svg.kit .kit-zz text{animation:kitzz 2.5s steps(30,end) infinite;opacity:0}
-svg.kit .kit-zz text:nth-child(2){animation-delay:.8s}svg.kit .kit-zz text:nth-child(3){animation-delay:1.6s}
-@keyframes kitzz{0%{opacity:0;transform:translate(0,6px)}25%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
-svg.kit-sleep use{animation:kitbreathe 2.5s steps(30,end) infinite;transform-origin:0 0}
-@keyframes kitbreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.035)}}
-.kit-loading{width:150px;height:148px;margin:0 auto 10px}
-.kit-empty{width:150px;height:84px;margin:0 auto 10px}
-svg.kit-sleep.kit-empty{width:118px;height:78px}
-.kit-head{width:26px;height:24px;flex:none}
-.toast .kit-head{display:inline-block;margin:-6px -4px;width:30px;height:28px;flex:none}
-.kit-logo{position:relative;display:inline-block;width:38px;height:36px;flex:none}
-.kit-logo .kit{position:absolute;inset:0;width:100%;height:100%}
-.authcard svg.kit{width:200px;height:132px;margin:-10px auto 0}
 </style>
 </head>
 <body>
@@ -216,18 +264,28 @@ const load = (k, d) => { try { const v = localStorage.getItem(K(k)); return v ? 
 const store = (k, v) => { try { localStorage.setItem(K(k), JSON.stringify(v)); } catch (e) {} };
 const ACOLORS = ['#1238a0', '#d1453b', '#1d8a5a', '#d98a0b', '#6b4fd8', '#0891b2', '#d63f8c'];
 const DEFAULT_CATS = [
-  {id:'bills', name:'Bills', emoji:'🧾', color:'#d1453b', hint:'bills, invoices, payment due, receipts, subscriptions, utilities like PLN, internet, phone'},
-  {id:'finance', name:'Banking', emoji:'🏦', color:'#1d8a5a', hint:'bank and e-wallet notices, transfers, statements, investments'},
-  {id:'shopping', name:'Orders', emoji:'📦', color:'#d98a0b', hint:'online orders, shipping, delivery, order confirmations (not ads)'},
-  {id:'travel', name:'Travel', emoji:'✈️', color:'#2f6fe0', hint:'flights, hotels, tickets, bookings, itineraries'},
-  {id:'work', name:'Work', emoji:'💼', color:'#6b4fd8', hint:'work, clients, colleagues, meetings, projects, job applications'},
-  {id:'personal', name:'Personal', emoji:'💌', color:'#d63f8c', hint:'a real person writing personally: family, friends, invitations'},
-  {id:'security', name:'Security', emoji:'🔐', color:'#0f766e', hint:'sign-in alerts, OTP and verification codes, password resets'},
-  {id:'news', name:'Newsletters', emoji:'📰', color:'#64748b', hint:'newsletters, digests, blogs, product updates you subscribed to'},
-  {id:'promo', name:'Promotions', emoji:'🏷️', color:'#b45309', hint:'ads, sales, discounts, vouchers, marketing'},
-  {id:'social', name:'Social', emoji:'💬', color:'#0891b2', hint:'social network notifications'},
-  {id:'other', name:'Other', emoji:'📥', color:'#66729c', hint:'anything else'},
+  {id:'bills', name:'Bills', icon:'fa-file-invoice-dollar', color:'#D70015', hint:'bills, invoices, payment due, receipts, subscriptions, utilities like PLN, internet, phone'},
+  {id:'finance', name:'Banking', icon:'fa-building-columns', color:'#1A7F3C', hint:'bank and e-wallet notices, transfers, statements, investments'},
+  {id:'shopping', name:'Orders', icon:'fa-box', color:'#C75F00', hint:'online orders, shipping, delivery, order confirmations (not ads)'},
+  {id:'travel', name:'Travel', icon:'fa-plane', color:'#0068D6', hint:'flights, hotels, tickets, bookings, itineraries'},
+  {id:'work', name:'Work', icon:'fa-briefcase', color:'#6B3FC4', hint:'work, clients, colleagues, meetings, projects, job applications'},
+  {id:'personal', name:'Personal', icon:'fa-heart', color:'#B0287A', hint:'a real person writing personally: family, friends, invitations'},
+  {id:'security', name:'Security', icon:'fa-shield-halved', color:'#0B7A6E', hint:'sign-in alerts, OTP and verification codes, password resets'},
+  {id:'news', name:'Newsletters', icon:'fa-newspaper', color:'#5E6670', hint:'newsletters, digests, blogs, product updates you subscribed to'},
+  {id:'promo', name:'Promotions', icon:'fa-tag', color:'#A34A00', hint:'ads, sales, discounts, vouchers, marketing'},
+  {id:'social', name:'Social', icon:'fa-comments', color:'#0E7FA8', hint:'social network notifications'},
+  {id:'other', name:'Other', icon:'fa-inbox', color:'#8E8E93', hint:'anything else'},
 ];
+const ICONS = ['fa-folder','fa-file-invoice-dollar','fa-building-columns','fa-box','fa-plane','fa-briefcase','fa-heart','fa-shield-halved','fa-newspaper','fa-tag','fa-comments','fa-inbox','fa-receipt','fa-house','fa-car','fa-graduation-cap','fa-heart-pulse','fa-utensils','fa-user-group','fa-gamepad','fa-star','fa-bolt'];
+const cic = (c, cls = '') => `<span class="ci ${cls}" style="--c:${c.color}"><i class="fa-solid ${c.icon || 'fa-folder'}"></i></span>`;
+const TRACKER_TABS = [['todo', 'fa-list-check', 'To-Do'], ['gigs', 'fa-briefcase', 'Side Gigs'], ['content', 'fa-clapperboard', 'Content Studio', 'Content'], ['bank', 'fa-lightbulb', 'Idea Bank'], ['brand', 'fa-palette', 'Brand']];
+const LOGO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5C10.7 9.6 13.4 12.3 18.5 13C13.4 13.7 10.7 16.4 10 21.5C9.3 16.4 6.6 13.7 1.5 13C6.6 12.3 9.3 9.6 10 4.5Z"/><path d="M18.5 1.8C18.8 4 19.9 5.1 22.2 5.4C19.9 5.7 18.8 6.8 18.5 9C18.2 6.8 17.1 5.7 14.8 5.4C17.1 5.1 18.2 4 18.5 1.8Z"/></svg>';
+function railHTML(){
+  const u = (S.user && S.user.user_metadata) || {}, pic = u.avatar_url || u.picture || '', nm = u.full_name || u.name || (S.user && S.user.email) || 'Demo';
+  return `<div class="rail-logo" title="Dashboard">${LOGO}</div><nav class="sb-nav">${TRACKER_TABS.map(([id, ic, n, sh]) => `<a class="sb-item" href="../" data-tracker="${id}" title="${n}"><i class="fa-solid ${ic}"></i><span class="sb-label">${sh ? `<span class="l-full">${n}</span><span class="l-short">${sh}</span>` : n}</span></a>`).join('')}
+    <a class="sb-item active" href="./" title="Mail"><i class="fa-solid fa-envelope-open-text"></i><span class="sb-label">Mail</span></a></nav>
+    <div class="rail-bottom"><button class="sb-avatar" data-act="settings" title="${esc(nm)} · Settings">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : esc(nm[0].toUpperCase())}</button></div>`;
+}
 const DEFAULTS = {cats: DEFAULT_CATS, rules: [], accounts: [], ai: false, autoLabel: true, prefix: 'Surat', days: 30, max: 100, clientId: ''};
 
 const S = {
@@ -261,7 +319,9 @@ let toastT;
 function toast(msg, action){
   document.querySelectorAll('.toast').forEach(t => t.remove());
   const t = document.createElement('div'); t.className = 'toast';
-  t.innerHTML = (window.CK ? CK.toastHead(msg) : '') + `<span>${esc(msg)}</span>` + (action ? `<button>${esc(action.label)}</button>` : '');
+  const bad = /^⚠|couldn|can’t|stopped|failed|error/i.test(msg);
+  msg = String(msg).replace(/^(\p{Extended_Pictographic}|\uFE0F|\s)+/u, '');
+  t.innerHTML = `<i class="fa-solid ${bad ? 'fa-triangle-exclamation bad' : 'fa-circle-check'}"></i><span>${esc(msg)}</span>` + (action ? `<button>${esc(action.label)}</button>` : '');
   if (action) t.querySelector('button').onclick = () => { t.remove(); action.fn(); };
   document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), action ? 6000 : 3500);
 }
@@ -281,6 +341,7 @@ function fixSettings(x){
   const s = Object.assign({}, DEFAULTS, x || {});
   if (!Array.isArray(s.cats) || !s.cats.length) s.cats = DEFAULT_CATS.slice();
   if (!s.cats.find(c => c.id === 'other')) s.cats.push(DEFAULT_CATS[DEFAULT_CATS.length - 1]);
+  s.cats = s.cats.map(c => { const d = DEFAULT_CATS.find(x => x.id === c.id); return Object.assign({}, c, {icon: c.icon || (d && d.icon) || 'fa-folder', color: d && /^#[0-9a-f]{6}$/i.test(c.color || '') && !c.customColor ? d.color : (c.color || '#8E8E93')}); });
   return s;
 }
 const saveTok = () => store('tokens', S.tok);
@@ -514,7 +575,7 @@ async function moveTo(t, catId, always){
   }
   saveCache(); render();
   const c = catById(catId);
-  toast(`${c.emoji} Moved to ${c.name}` + (always ? `. Mail from ${t.email} will go there from now on` : ''));
+  toast(`Moved to ${c.name}` + (always ? `. Mail from ${t.email} will go there from now on` : ''));
 }
 
 // ---------- actions ----------
@@ -601,7 +662,7 @@ function groups(list){
   return out;
 }
 function groupTitle(g){
-  if (S.view === 'cats') { const c = catById(g.id); return `<span>${c.emoji}</span><span class="nm">${esc(c.name)}</span>`; }
+  if (S.view === 'cats') { const c = catById(g.id); return `${cic(c)}<span class="nm">${esc(c.name)}</span>`; }
   if (S.view === 'senders') return `<span class="dot" style="--c:${acctColor(g.items[0].acct)}"></span><span class="nm">${esc(g.items[0].from)}</span>`;
   return `<span class="dot" style="--c:${acctColor(g.id)}"></span><span class="nm">${esc(g.id)}</span>`;
 }
@@ -612,23 +673,23 @@ function row(t){
     <span class="av" style="--c:${acctColor(t.acct)}">${esc((t.from.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase())}</span>
     <span class="mid"><span class="l1"><b>${esc(t.from)}</b>${t.n > 1 ? `<span class="n">${t.n}</span>` : ''}<time>${fmtDate(t.date)}</time></span>
     <span class="subj">${esc(t.subject)}</span><span class="snip">${esc(t.snippet)}</span>
-    <span class="tags">${S.view !== 'cats' ? `<span class="tag" style="--c:${c.color}">${c.emoji} ${esc(c.name)}</span>` : ''}${multi && S.view !== 'accounts' && !S.acct ? `<span class="tag" style="--c:${acctColor(t.acct)}">${esc(acctShort(t.acct))}</span>` : ''}${why && S.view === 'cats' && t.why !== 'label' ? `<span class="tag why" title="Not labelled in Gmail yet">sorted by ${why}</span>` : ''}</span></span>
+    <span class="tags">${S.view !== 'cats' ? `<span class="tag" style="--c:${c.color}"><i class="fa-solid ${c.icon}"></i>${esc(c.name)}</span>` : ''}${multi && S.view !== 'accounts' && !S.acct ? `<span class="tag" style="--c:${acctColor(t.acct)}">${esc(acctShort(t.acct))}</span>` : ''}${why && S.view === 'cats' && t.why !== 'label' ? `<span class="tag why" title="Not labelled in Gmail yet">sorted by ${why}</span>` : ''}</span></span>
   </button>`;
 }
 function listHTML(){
-  if (!S.set.accounts.length) return `<div class="empty">${CK.el('front', {cls: 'kit-empty'})}<b>Link your Gmail accounts</b>Add every Gmail address you use. Surat reads their inboxes, sorts the mail into groups, and can put the same labels back in Gmail.<br><br><button class="btn" data-act="add">+ Add a Gmail account</button></div>`;
+  if (!S.set.accounts.length) return `<div class="empty"><i class="fa-regular fa-envelope"></i><b>Link your Gmail accounts</b>Add every Gmail address you use. Surat reads their inboxes, sorts the mail into groups, and can put the same labels back in Gmail.<br><br><button class="btn" data-act="add"><i class="fa-solid fa-plus"></i>Add a Gmail account</button></div>`;
   const v = visible(), gs = groups(v);
   let h = '';
   const need = S.set.accounts.filter(a => S.status[a.email] === 'auth' || !tokOk(a.email));
-  if (need.length) h += `<div class="banner warn"><span>🔑</span><span class="grow">${need.length === 1 ? esc(need[0].email) + ' needs' : need.length + ' accounts need'} a quick reconnect (Google asks every hour).</span>${need.map(a => `<button class="btn sm" data-reconnect="${esc(a.email)}">${need.length > 1 ? esc(acctShort(a.email)) : 'Reconnect'}</button>`).join('')}</div>`;
+  if (need.length) h += `<div class="banner warn"><i class="fa-solid fa-key"></i><span class="grow">${need.length === 1 ? esc(need[0].email) + ' needs' : need.length + ' accounts need'} a quick reconnect (Google asks every hour).</span>${need.map(a => `<button class="btn sm" data-reconnect="${esc(a.email)}">${need.length > 1 ? esc(acctShort(a.email)) : 'Reconnect'}</button>`).join('')}</div>`;
   const errs = S.set.accounts.filter(a => /^⚠/.test(S.status[a.email] || ''));
   errs.forEach(a => h += `<div class="banner warn"><span class="grow">${esc(a.email)}: ${esc(S.status[a.email].slice(2))}</span></div>`);
   if (S.syncing || S.aiStatus) h += `<div class="banner"><span class="spin"></span><span class="grow">${esc(S.aiStatus || 'Checking ' + S.set.accounts.filter(a => S.status[a.email] === 'sync').map(a => acctShort(a.email)).join(', ') + '…')}</span></div>`;
-  if (!v.length && !S.syncing) return h + `<div class="empty">${CK.el('sleep', {cls: 'kit-empty'})}<b>${S.q ? 'Nothing matches' : S.unread ? 'All read' : 'Nothing here'}</b>${S.q ? 'Try another word.' : 'Nice and quiet.'}</div>`;
+  if (!v.length && !S.syncing) return h + `<div class="empty"><i class="fa-regular fa-circle-check"></i><b>${S.q ? 'Nothing matches' : S.unread ? 'All read' : 'Nothing here'}</b>${S.q ? 'Try another word.' : 'Nice and quiet.'}</div>`;
   for (const g of gs) {
     const gid = S.view + ':' + g.id, shut = S.shut.has(gid), un = g.items.filter(t => t.unread).length;
     h += `<section class="group${shut ? ' shut' : ''}">`;
-    if (g.id !== 'all') h += `<div class="ghead"><button class="gt" data-shut="${esc(gid)}"><span class="car">▼</span>${groupTitle(g)}<span class="cnt">${g.items.length}${un ? ' · ' + un + ' new' : ''}</span></button>${un ? `<button class="ga" data-gread="${esc(g.id)}">Mark read</button>` : ''}<button class="ga" data-garch="${esc(g.id)}">Archive all</button></div>`;
+    if (g.id !== 'all') h += `<div class="ghead"><button class="gt" data-shut="${esc(gid)}"><span class="car"><i class="fa-solid fa-chevron-down"></i></span>${groupTitle(g)}<span class="cnt">${g.items.length}${un ? ' · ' + un + ' new' : ''}</span></button>${un ? `<button class="ga" data-gread="${esc(g.id)}">Mark read</button>` : ''}<button class="ga" data-garch="${esc(g.id)}">Archive all</button></div>`;
     h += `<div class="list">${g.items.slice(0, g.id === 'all' ? 400 : 150).map(row).join('')}</div></section>`;
   }
   return h;
@@ -636,40 +697,40 @@ function listHTML(){
 function sideHTML(){
   const all = [...S.threads.values()], un = a => a.filter(t => t.unread).length;
   const nav = (attrs, on, em, nm, ct, extra = '') => `<button class="nav${on ? ' on' : ''}" ${attrs}><span class="em">${em}</span><span class="nm">${nm}</span>${extra}${ct ? `<span class="ct${ct.u ? ' u' : ''}">${ct.n}</span>` : ''}</button>`;
-  let h = `<div class="brand"><span class="kit-logo">${CK.el('headN')}</span>Surat</div>`;
-  h += nav('data-acct=""', !S.acct, '📬', 'All inboxes', {n: un(all) || all.length, u: un(all)});
+  let h = `<h3>Mailboxes</h3>`;
+  h += nav('data-acct=""', !S.acct, '<i class="fa-solid fa-inbox"></i>', 'All inboxes', {n: un(all) || all.length, u: un(all)});
   for (const a of S.set.accounts) {
     const ts = all.filter(t => t.acct === a.email), bad = !tokOk(a.email);
-    h += nav(`data-acct="${esc(a.email)}"`, S.acct === a.email, `<span class="dot" style="--c:${a.color};display:inline-block"></span>`, esc(a.email), bad ? null : {n: un(ts) || ts.length, u: un(ts)}, bad ? '<span class="warn">reconnect</span>' : '');
+    h += nav(`data-acct="${esc(a.email)}"`, S.acct === a.email, `<span class="dot" style="--c:${a.color}"></span>`, esc(a.email), bad ? null : {n: un(ts) || ts.length, u: un(ts)}, bad ? '<span class="warn">reconnect</span>' : '');
   }
-  h += `<button class="nav" data-act="add"><span class="em">＋</span><span class="nm muted">Add Gmail account</span></button>`;
+  h += `<button class="nav" data-act="add"><span class="em"><i class="fa-solid fa-plus"></i></span><span class="nm muted">Add Gmail account</span></button>`;
   h += `<h3>Categories ${S.cat ? '<button class="linkbtn" data-cat="">Show all</button>' : ''}</h3>`;
   const scope = S.acct ? all.filter(t => t.acct === S.acct) : all;
   for (const c of S.set.cats) {
     const ts = scope.filter(t => t.cat === c.id); if (!ts.length && c.id === 'other') continue;
-    h += nav(`data-cat="${c.id}"`, S.cat === c.id, c.emoji, esc(c.name), ts.length ? {n: un(ts) || ts.length, u: un(ts)} : null);
+    h += nav(`data-cat="${c.id}"`, S.cat === c.id, cic(c), esc(c.name), ts.length ? {n: un(ts) || ts.length, u: un(ts)} : null);
   }
   h += `<div class="grow"></div>`;
-  h += `<a class="nav" href="../" style="text-decoration:none;color:inherit"><span class="em">←</span><span class="nm">Back to the tracker</span></a>`;
-  h += nav('data-act="settings"', false, '⚙️', 'Settings');
-  if (DEMO) h += `<div class="sub" style="padding:8px 10px">Demo mode: pretend mail, nothing leaves this page.</div>`;
+  h += nav('data-act="settings"', false, '<i class="fa-solid fa-gear"></i>', 'Settings');
+  if (DEMO) h += `<div class="sub" style="padding:8px 10px;font-size:12px">Demo mode: pretend mail, nothing leaves this page.</div>`;
   return h;
 }
 function headHTML(){
   const all = [...S.threads.values()], un = all.filter(t => t.unread).length;
-  const title = S.cat ? catById(S.cat).emoji + ' ' + esc(catById(S.cat).name) : S.acct ? esc(acctShort(S.acct)) : 'Inbox';
-  return `<div class="top"><div><h1 class="rnd">${title}</h1><div class="sub">${un ? un + ' unread · ' : ''}${all.length} conversations · ${S.set.accounts.length} account${S.set.accounts.length === 1 ? '' : 's'}</div></div>
-    <div style="display:flex;gap:6px"><button class="iconbtn" data-act="refresh" title="Refresh (R)" ${S.syncing ? 'disabled' : ''}>↻</button><button class="iconbtn mtop" data-act="settings" title="Settings">⚙︎</button></div></div>
-    <div class="search"><span class="muted">⌕</span><input id="q" placeholder="Search sender, subject…" value="${esc(S.q)}" autocomplete="off"><button class="chip${S.unread ? ' on' : ''}" data-act="unread" style="padding:4px 10px;font-size:12.5px">Unread</button></div>
-    <div class="chips mtop">${[['', 'All']].concat(S.set.accounts.length > 1 ? S.set.accounts.map(a => [a.email, acctShort(a.email)]) : []).map(([e, n]) => `<button class="chip${(S.acct || '') === e ? ' on' : ''}" data-acct="${esc(e)}">${e ? `<span class="dot" style="--c:${acctColor(e)}"></span>` : ''}${esc(n)}</button>`).join('')}${S.cat ? `<button class="chip on" data-cat="">${catById(S.cat).emoji} ${esc(catById(S.cat).name)} ✕</button>` : ''}</div>
+  const title = S.cat ? esc(catById(S.cat).name) : S.acct ? esc(acctShort(S.acct)) : 'Mail';
+  return `<div class="top"><div><h1>${title}</h1><div class="sub">${un ? un + ' unread · ' : ''}${all.length} conversations · ${S.set.accounts.length} account${S.set.accounts.length === 1 ? '' : 's'}</div></div>
+    <div style="display:flex;gap:6px"><button class="iconbtn" data-act="refresh" title="Refresh (R)" ${S.syncing ? 'disabled' : ''}><i class="fa-solid fa-rotate-right"></i></button><button class="iconbtn mtop" data-act="settings" title="Settings"><i class="fa-solid fa-gear"></i></button></div></div>
+    <div class="search"><input type="text" id="q" placeholder="Search sender, subject…" value="${esc(S.q)}" autocomplete="off"><button class="chip${S.unread ? ' on' : ''}" data-act="unread">Unread</button></div>
+    <div class="chips mtop">${[['', 'All']].concat(S.set.accounts.length > 1 ? S.set.accounts.map(a => [a.email, acctShort(a.email)]) : []).map(([e, n]) => `<button class="chip${(S.acct || '') === e ? ' on' : ''}" data-acct="${esc(e)}">${e ? `<span class="dot" style="--c:${acctColor(e)}"></span>` : ''}${esc(n)}</button>`).join('')}${S.cat ? `<button class="chip on" data-cat="">${esc(catById(S.cat).name)} <i class="fa-solid fa-xmark"></i></button>` : ''}</div>
     <div class="seg">${[['cats', 'Categories'], ['senders', 'Senders'], ['accounts', 'Accounts'], ['all', 'Newest']].map(([v, n]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${n}</button>`).join('')}</div>`;
 }
 function render(){
   if (!S.set) return;
   const app = $('#app');
   if (!app.querySelector('.app')) {
-    app.innerHTML = `<div class="app"><nav class="side"></nav><div class="listcol"><div class="lhead"></div><div class="scroll"></div></div><main class="reader"></main></div>`;
+    app.innerHTML = `<div class="app-shell"><aside class="sidebar"></aside><div class="app"><nav class="side"></nav><div class="listcol"><div class="lhead"></div><div class="scroll"></div></div><main class="reader"></main></div></div>`;
   }
+  const rail = app.querySelector('.sidebar'); if (!rail.innerHTML) rail.innerHTML = railHTML();
   app.querySelector('.side').innerHTML = sideHTML();
   const lh = app.querySelector('.lhead'), focus = document.activeElement && document.activeElement.id === 'q';
   const pos = focus ? document.activeElement.selectionStart : 0;
@@ -722,10 +783,10 @@ function renderReader(){
   const R = $('.reader'); if (!R) return;
   const t = S.open && S.threads.get(S.open);
   R.classList.toggle('show', !!t);
-  if (!t) { R.innerHTML = `<div class="rempty">${CK.el('sleep', {cls: 'kit-empty'})}Pick an email to read it here.<div class="sub" style="margin-top:6px">Keys: J/K move · E archive · U unread · M move · R refresh</div></div>`; return; }
+  if (!t) { R.innerHTML = `<div class="rempty"><i class="fa-regular fa-envelope-open"></i>Pick an email to read it here.<div class="sub" style="margin-top:6px">Keys: J/K move · E archive · U unread · M move · R refresh</div></div>`; return; }
   const c = catById(t.cat), d = S.openData;
-  let h = `<div class="rbar"><button class="iconbtn back" data-act="close">‹ Back</button><button class="iconbtn" data-act="archive" title="Archive (E)">📥 Archive</button><button class="iconbtn" data-act="toggleread" title="Mark unread (U)">${t.unread ? '✓ Read' : '● Unread'}</button><button class="iconbtn" data-act="move" title="Move (M)">${c.emoji} Move</button><span class="grow"></span><a class="iconbtn" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(t.acct)}#all/${t.id}" target="_blank" rel="noopener" title="Open in Gmail">Gmail ↗</a></div>`;
-  h += `<div class="rsubj rnd">${esc(t.subject)}</div><div class="tags"><span class="tag" style="--c:${c.color}">${c.emoji} ${esc(c.name)}</span><span class="tag" style="--c:${acctColor(t.acct)}">${esc(t.acct)}</span></div>`;
+  let h = `<div class="rbar"><button class="iconbtn back" data-act="close"><i class="fa-solid fa-chevron-left"></i>Back</button><button class="iconbtn" data-act="archive" title="Archive (E)"><i class="fa-solid fa-box-archive"></i>Archive</button><button class="iconbtn" data-act="toggleread" title="Mark unread (U)"><i class="fa-${t.unread ? 'regular fa-envelope-open' : 'solid fa-envelope'}"></i>${t.unread ? 'Mark read' : 'Mark unread'}</button><button class="iconbtn" data-act="move" title="Move (M)"><i class="fa-solid fa-folder-open"></i>Move</button><span class="grow"></span><a class="iconbtn" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(t.acct)}#all/${t.id}" target="_blank" rel="noopener" title="Open in Gmail"><i class="fa-solid fa-arrow-up-right-from-square"></i>Gmail</a></div>`;
+  h += `<div class="rsubj">${esc(t.subject)}</div><div class="tags"><span class="tag" style="--c:${c.color}"><i class="fa-solid ${c.icon}"></i>${esc(c.name)}</span><span class="tag" style="--c:${acctColor(t.acct)}">${esc(t.acct)}</span></div>`;
   if (!d) h += `<div class="banner" style="margin-top:14px"><span class="spin"></span>Opening…</div>`;
   else if (d.err === 'auth') h += `<div class="banner warn" style="margin-top:14px"><span class="grow">${esc(t.acct)} needs a quick reconnect.</span><button class="btn sm" data-reconnect="${esc(t.acct)}">Reconnect</button></div>`;
   else if (d.err) h += `<div class="banner warn" style="margin-top:14px">⚠ ${esc(d.err)}</div>`;
@@ -734,9 +795,9 @@ function renderReader(){
       const open = i === d.msgs.length - 1 || m.forceOpen;
       const hasImg = /<img[^>]+src=["']?https?:/i.test(m.html), imgs = S.imgs.has(m.id);
       h += `<div class="msg${open ? '' : ' closed'}" data-mi="${i}"><button class="mh" data-toggle="${i}"><span class="av" style="--c:${acctColor(t.acct)}">${esc((m.from.name.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase())}</span><span class="mid"><b>${esc(m.from.name)}</b> <span class="muted" style="font-size:12.5px">&lt;${esc(m.from.email)}&gt;</span><span class="to">to ${esc(m.to)}${m.cc ? ', cc ' + esc(m.cc) : ''}</span><span class="snip">${esc(m.snippet)}</span></span><time>${fmtDate(m.date, true)}</time></button>
-        <div class="mb">${hasImg && !imgs ? `<div class="imgbar">🖼 Pictures are hidden so senders can’t tell you opened this. <button class="linkbtn" data-imgs="${m.id}">Show pictures</button></div>` : ''}${m.unsub ? `<div class="imgbar">📰 A mailing list. <a class="linkbtn" href="${esc(m.unsub)}" target="_blank" rel="noopener">Unsubscribe ↗</a></div>` : ''}
+        <div class="mb">${hasImg && !imgs ? `<div class="imgbar"><i class="fa-regular fa-image"></i>Pictures are hidden so senders can’t tell you opened this. <button class="linkbtn" data-imgs="${m.id}">Show pictures</button></div>` : ''}${m.unsub ? `<div class="imgbar"><i class="fa-regular fa-newspaper"></i>A mailing list. <a class="linkbtn" href="${esc(m.unsub)}" target="_blank" rel="noopener">Unsubscribe</a></div>` : ''}
         <iframe sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" data-fi="${i}"></iframe>
-        ${m.files.length ? `<div class="files">${m.files.map(f => `<span class="file">📎 ${esc(f.name)}</span>`).join('')}</div>` : ''}</div></div>`;
+        ${m.files.length ? `<div class="files">${m.files.map(f => `<span class="file"><i class="fa-solid fa-paperclip"></i>${esc(f.name)}</span>`).join('')}</div>` : ''}</div></div>`;
     });
   }
   R.innerHTML = h;
@@ -749,40 +810,39 @@ function renderReader(){
 }
 
 // ---------- sheets ----------
-function sheet(html){
+function sheet(title, html){
   closeSheet();
   const v = document.createElement('div'); v.className = 'veil';
-  v.innerHTML = `<div class="sheet">${html}</div>`;
+  v.innerHTML = `<div class="sheet"><div class="sh"><h2>${title}</h2><button class="x" data-act="closesheet" title="Close"><i class="fa-solid fa-xmark"></i></button></div><div class="sb">${html}</div></div>`;
   v.addEventListener('click', e => { if (e.target === v || e.target.closest('[data-act="closesheet"]')) closeSheet(); });
   document.body.appendChild(v); return v.firstChild;
 }
 function closeSheet(){ document.querySelectorAll('.veil').forEach(v => v.remove()); }
 function openMove(t){
-  const sh = sheet(`<div class="sh"><h2>Move to…</h2><button class="x" data-act="closesheet">✕</button></div>
-    <div class="sub" style="margin-bottom:12px">${esc(t.subject)}</div>
-    <div class="pick">${S.set.cats.map(c => `<button class="${t.cat === c.id ? 'on' : ''}" data-pick="${c.id}">${c.emoji} ${esc(c.name)}</button>`).join('')}</div>
+  const sh = sheet('<i class="fa-solid fa-folder-open"></i>Move to…', `<div class="sub">${esc(t.subject)}</div>
+    <div class="pick">${S.set.cats.map(c => `<button class="${t.cat === c.id ? 'on' : ''}" data-pick="${c.id}">${cic(c)}${esc(c.name)}</button>`).join('')}</div>
     <label class="check"><input type="checkbox" id="always" checked> Always put mail from <b>${esc(t.email)}</b> here</label>`);
   sh.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (!b) return; const al = sh.querySelector('#always').checked; closeSheet(); moveTo(t, b.dataset.pick, al); });
 }
 function sw(id, on){ return `<label class="switch"><input type="checkbox" data-set="${id}" ${on ? 'checked' : ''}><span></span></label>`; }
 function openSettings(){
   const s = S.set;
-  const sh = sheet(`<div class="sh"><h2>Settings</h2><button class="x" data-act="closesheet">✕</button></div>
-    <h4>Gmail accounts</h4><div class="list">${s.accounts.map(a => `<div class="srow"><span class="dot" style="--c:${a.color}"></span><span class="mid">${esc(a.email)}<small>${tokOk(a.email) ? 'Connected' : 'Needs a reconnect'}</small></span>${tokOk(a.email) ? '' : `<button class="btn sm" data-reconnect="${esc(a.email)}">Reconnect</button>`}<button class="x" data-rmacct="${esc(a.email)}" title="Remove">✕</button></div>`).join('')}
-      <button class="srow" data-act="add" style="color:var(--accent);font-weight:700">＋ Add a Gmail account</button></div>
+  const sh = sheet('<i class="fa-solid fa-gear"></i>Mail settings', `
+    <h4>Gmail accounts</h4><div class="list">${s.accounts.map(a => `<div class="srow"><span class="dot" style="--c:${a.color}"></span><span class="mid">${esc(a.email)}<small>${tokOk(a.email) ? 'Connected' : 'Needs a reconnect'}</small></span>${tokOk(a.email) ? '' : `<button class="btn sm" data-reconnect="${esc(a.email)}">Reconnect</button>`}<button class="x" data-rmacct="${esc(a.email)}" title="Remove"><i class="fa-solid fa-xmark"></i></button></div>`).join('')}
+      <button class="srow" data-act="add" style="color:var(--accent);font-weight:500"><i class="fa-solid fa-plus"></i>Add a Gmail account</button></div>
     <h4>Sorting</h4><div class="list">
       <div class="srow"><span class="mid">Put labels back in Gmail<small>Each email gets a <b>${esc(s.prefix)}/…</b> label, so Gmail on any device shows the same groups.</small></span>${sw('autoLabel', s.autoLabel)}</div>
-      <div class="srow"><span class="mid">Label folder name</span><input type="text" data-set="prefix" value="${esc(s.prefix)}" style="width:120px"></div>
+      <div class="srow"><span class="mid">Label folder name</span><input type="text" data-set="prefix" value="${esc(s.prefix)}" style="width:130px"></div>
       <div class="srow"><span class="mid">Sort with AI (Gemini)<small>For mail your rules don’t cover. Sends only the sender, subject and preview line to Gemini through your own Supabase function. <span id="aistat"></span></small></span>${sw('ai', s.ai)}</div>
-      <div class="srow"><span class="mid">Look back</span><select data-set="days">${[7, 14, 30, 60, 90].map(n => `<option value="${n}" ${s.days === n ? 'selected' : ''}>${n} days</option>`).join('')}</select></div>
-      <div class="srow"><span class="mid">Conversations per account</span><select data-set="max">${[50, 100, 200, 300].map(n => `<option value="${n}" ${s.max === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="srow"><span class="mid">Look back</span><select data-set="days" style="width:120px">${[7, 14, 30, 60, 90].map(n => `<option value="${n}" ${s.days === n ? 'selected' : ''}>${n} days</option>`).join('')}</select></div>
+      <div class="srow"><span class="mid">Conversations per account</span><select data-set="max" style="width:100px">${[50, 100, 200, 300].map(n => `<option value="${n}" ${s.max === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     </div>
-    <h4>Categories</h4><div class="list" id="cats">${s.cats.map(c => `<div class="srow"><input type="text" class="emo" data-cemo="${c.id}" value="${esc(c.emoji)}"><input type="text" class="grow" data-cname="${c.id}" value="${esc(c.name)}">${c.id === 'other' ? '<span style="width:30px"></span>' : `<button class="x" data-cdel="${c.id}" title="Delete">✕</button>`}</div>`).join('')}
-      <button class="srow" data-act="addcat" style="color:var(--accent);font-weight:700">＋ Add a category</button></div>
-    <h4>Rules (checked before AI)</h4><div class="list">${s.rules.length ? s.rules.map(r => `<div class="srow"><span class="mid">${{from: 'From', domain: 'Anything from @', subject: 'Subject has'}[r.field]} <b>${esc(r.value)}</b><small>→ ${catById(r.cat).emoji} ${esc(catById(r.cat).name)}</small></span><button class="x" data-rdel="${r.id}">✕</button></div>`).join('') : '<div class="srow muted">No rules yet. Use Move on an email and keep “Always” ticked, or add one here.</div>'}
-      <div class="srow" style="flex-wrap:wrap"><select id="rf"><option value="from">From address</option><option value="domain">From domain</option><option value="subject">Subject has</option></select><input type="text" id="rv" class="grow" placeholder="e.g. tokopedia.com"><select id="rc">${s.cats.map(c => `<option value="${c.id}">${c.emoji} ${esc(c.name)}</option>`).join('')}</select><button class="btn sm" data-act="addrule">Add</button></div></div>
+    <h4>Categories</h4><div class="list" id="cats">${s.cats.map(c => `<div class="srow"><button data-cicon="${c.id}" title="Change icon">${cic(c, 'lg')}</button><input type="text" class="grow" data-cname="${c.id}" value="${esc(c.name)}">${c.id === 'other' ? '<span style="width:26px"></span>' : `<button class="x" data-cdel="${c.id}" title="Delete"><i class="fa-solid fa-trash-can"></i></button>`}</div>`).join('')}
+      <button class="srow" data-act="addcat" style="color:var(--accent);font-weight:500"><i class="fa-solid fa-plus"></i>Add a category</button></div>
+    <h4>Rules (checked before AI)</h4><div class="list">${s.rules.length ? s.rules.map(r => `<div class="srow"><span class="mid">${{from: 'From', domain: 'Anything from @', subject: 'Subject has'}[r.field]} <b>${esc(r.value)}</b><small>→ ${esc(catById(r.cat).name)}</small></span><button class="x" data-rdel="${r.id}" title="Delete"><i class="fa-solid fa-xmark"></i></button></div>`).join('') : '<div class="srow muted">No rules yet. Use Move on an email and keep “Always” ticked, or add one here.</div>'}
+      <div class="srow" style="flex-wrap:wrap"><select id="rf"><option value="from">From address</option><option value="domain">From domain</option><option value="subject">Subject has</option></select><input type="text" id="rv" class="grow" placeholder="e.g. tokopedia.com"><select id="rc">${s.cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><button class="btn sm" data-act="addrule">Add</button></div></div>
     ${CFG.googleClientId ? '' : `<h4>Google client ID</h4><div class="list"><div class="srow"><input type="text" class="grow" data-set="clientId" value="${esc(s.clientId)}" placeholder="1234-abc.apps.googleusercontent.com"></div></div>`}
-    <h4>&nbsp;</h4><div class="list"><button class="srow" data-act="resort">🔁 Sort again now</button>${DEMO ? '' : '<button class="srow" data-act="signout" style="color:var(--red)">Sign out of Surat</button>'}</div>`);
+    <h4>Maintenance</h4><div class="list"><button class="srow" data-act="resort"><i class="fa-solid fa-rotate"></i>Sort again now</button></div>`);
   if (S.set.ai && !DEMO && S.sb) S.sb.functions.invoke('surat-sort', {body: {ping: true}}).then(({data, error}) => {
     const el = sh.querySelector('#aistat'); if (!el) return;
     el.textContent = error ? '⚠ The surat-sort function isn’t deployed yet.' : data && data.hasKey ? '✅ Ready.' : '⚠ GEMINI_API_KEY isn’t set.';
@@ -798,7 +858,7 @@ function openSettings(){
       if (k === 'ai') openSettings();
     }
     if (x.dataset.cname) { const c = catById(x.dataset.cname), v = x.value.trim(); if (v && v !== c.name) { c.aliases = [...new Set([...(c.aliases || []), c.name])]; c.name = v; saveSettings(); render(); } }
-    if (x.dataset.cemo) { const c = catById(x.dataset.cemo); c.emoji = x.value.trim() || '📁'; saveSettings(); render(); }
+
   });
   sh.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -809,9 +869,10 @@ function openSettings(){
       S.set.cats = S.set.cats.filter(x => x.id !== c.id); S.set.rules = S.set.rules.filter(r => r.cat !== c.id);
       saveSettings(); categorize().then(render); openSettings();
     }
+    if (b.dataset.cicon) { const c = catById(b.dataset.cicon); c.icon = ICONS[(ICONS.indexOf(c.icon) + 1) % ICONS.length]; saveSettings(); render(); b.innerHTML = cic(c, 'lg'); return; }
     if (b.dataset.rdel) { S.set.rules = S.set.rules.filter(r => r.id !== b.dataset.rdel); saveSettings(); openSettings(); }
     const act = b.dataset.act;
-    if (act === 'addcat') { const name = prompt('Name of the new category'); if (!name) return; S.set.cats.splice(S.set.cats.length - 1, 0, {id: 'c' + uid(), name: name.trim(), emoji: '📁', color: ACOLORS[S.set.cats.length % ACOLORS.length], hint: name.trim()}); saveSettings(); openSettings(); }
+    if (act === 'addcat') { const name = prompt('Name of the new category'); if (!name) return; S.set.cats.splice(S.set.cats.length - 1, 0, {id: 'c' + uid(), name: name.trim(), icon: 'fa-folder', customColor: true, color: ACOLORS[S.set.cats.length % ACOLORS.length], hint: name.trim()}); saveSettings(); openSettings(); }
     if (act === 'addrule') {
       const v = sh.querySelector('#rv').value.trim().toLowerCase().replace(/^@/, ''); if (!v) return;
       S.set.rules.unshift({id: uid(), field: sh.querySelector('#rf').value, value: v, cat: sh.querySelector('#rc').value});
@@ -819,7 +880,6 @@ function openSettings(){
       categorize().then(() => { saveCache(); render(); }); openSettings(); toast('✅ Rule added');
     }
     if (act === 'resort') { closeSheet(); S.local = Object.fromEntries(Object.entries(S.local).filter(([, v]) => v.why === 'you')); syncAll(); }
-    if (act === 'signout') { S.sb.auth.signOut().then(() => { localStorage.removeItem(K('tokens')); location.reload(); }); }
   });
 }
 
@@ -854,6 +914,7 @@ document.addEventListener('click', e => {
     case 'move': return t && openMove(t);
   }
 });
+document.addEventListener('click', e => { const a = e.target.closest('[data-tracker]'); if (a) try { localStorage.setItem('sidegig_tab', a.dataset.tracker); } catch (err) {} }, true);
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render(); } });
 document.addEventListener('keydown', e => {
   if (!S.set || document.querySelector('.veil') || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'Escape') closeSheet(); return; }
@@ -880,13 +941,16 @@ async function start(){
   S.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
   const {data: {session}} = await S.sb.auth.getSession();
   if (!session) {
-    $('#app').innerHTML = `<div class="authbox"><div class="authcard">${CK.el('sleep')}<h1>Surat</h1><p>All your Gmail inboxes in one place, sorted for you.</p><button class="btn" id="signin">Sign in with Google</button><div class="sub" style="margin-top:14px"><a class="linkbtn" href="?demo">Try the demo first</a></div></div></div>`;
+    $('#app').innerHTML = `<div class="authbox"><div class="authcard"><div class="logo"><i class="fa-solid fa-envelope-open-text"></i></div><h1>Mail</h1><p>All your Gmail inboxes in one place, sorted for you.</p><button class="btn" id="signin"><i class="fa-brands fa-google"></i>Sign in with Google</button><div class="sub" style="margin-top:14px"><a class="linkbtn" href="?demo">Try the demo first</a> · <a class="linkbtn" href="../">Back to the tracker</a></div></div></div>`;
     $('#signin').onclick = () => S.sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}});
     return;
   }
   S.user = session.user;
-  const {data: ok} = await S.sb.rpc('is_tracker_member');
-  if (!ok) { $('#app').innerHTML = `<div class="authbox"><div class="authcard"><h1>Not on the list</h1><p>${esc(S.user.email)} isn’t allowed to use Surat.</p><button class="btn ghost" id="so">Sign out</button></div></div>`; $('#so').onclick = () => S.sb.auth.signOut().then(() => location.reload()); return; }
+  // Ask the tracker's allowlist. If the check itself can't run (old function, no permission), carry on:
+  // the database rules on surat_docs still keep everyone else out.
+  const {data: ok, error: mErr} = await S.sb.rpc('is_tracker_member');
+  if (mErr) console.warn('is_tracker_member check failed:', mErr.message);
+  if (!mErr && ok === false) { $('#app').innerHTML = `<div class="authbox"><div class="authcard"><div class="logo"><i class="fa-solid fa-lock"></i></div><h1>Not on the list</h1><p>${esc(S.user.email)} isn’t in the tracker’s members list. Add it to <b>tracker_members</b> in Supabase, then reload.</p><button class="btn ghost" id="so">Sign out</button></div></div>`; $('#so').onclick = () => S.sb.auth.signOut().then(() => location.reload()); return; }
   S.set = fixSettings(load('settings', null)); render();
   const {data, error} = await S.sb.from('surat_docs').select('data').eq('id', 'settings').maybeSingle();
   if (error) toast('⚠ Couldn’t load settings: ' + error.message + (/surat_docs/.test(error.message) ? ' (run surat-setup.sql)' : ''));
