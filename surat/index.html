@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Surat">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f1e8">
+<title>Surat — Mail</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<script>
+(function(){
+  function show(msg){
+    var a = document.getElementById('app');
+    if (!a || !a.querySelector('.loading')) return;
+    a.innerHTML = '<div class="loading">Surat couldn’t open.<br><br><code style="font-size:12px;word-break:break-word;display:block"></code><br>Reload the page; if it keeps happening, send this message to Claude.</div>';
+    a.querySelector('code').textContent = String(msg).slice(0, 300);
+  }
+  window.addEventListener('error', function(e){ show((e.message || 'Error') + ' [' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0) + ']'); });
+  window.addEventListener('unhandledrejection', function(e){ show((e.reason && e.reason.message) || e.reason || 'Unknown error'); });
+  setTimeout(function(){ show('Still loading after 10 seconds — check your connection.'); }, 10000);
+})();
+</script>
+<script src="config.js"></script>
+<script src="catkit.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#f5f1e8;--card:#fffdf8;--text:#0f1f4d;--muted:#66729c;--line:#e9e3d6;--accent:#1238a0;--fill:#1238a0;--accent-soft:#e2e8fa;--chip:#efe9dc;--red:#d1453b;--amber:#d98a0b;--green:#1d8a5a;
+  --edge:rgba(13,53,147,.16);--shadow:0 0 0 1.5px var(--edge),0 3px 0 rgba(13,53,147,.09);--ink-line:#0d3593;--ink-paper:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0a1230;--card:#111b40;--text:#e9eeff;--muted:#93a0cf;--line:#223062;--chip:#1a2552;--accent:#8fa8ff;--fill:#3a5fe0;--accent-soft:#1d2c63;--red:#ff7b72;--amber:#fbbf24;--green:#4ade80;
+  --edge:rgba(160,182,255,.18);--shadow:0 0 0 1.5px var(--edge)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;font-size:16px;color:var(--text)}
+.rnd,h1,.brand,.authcard h1{font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI Rounded",system-ui,sans-serif}
+.muted{color:var(--muted)}
+h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13.5px;margin-top:1px}
+.iconbtn{border:0;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--edge);color:var(--accent);min-width:36px;height:36px;border-radius:11px;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 9px;text-decoration:none}
+.iconbtn:disabled{opacity:.5}
+.btn{border:0;background:var(--fill);color:#fff;border-radius:14px;padding:11px 18px;font-weight:700;box-shadow:0 2px 0 rgba(13,53,147,.25)}
+.btn.ghost{background:var(--card);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--edge)}
+.btn.sm{padding:7px 12px;font-size:13.5px;border-radius:11px}
+.linkbtn{border:0;background:none;color:var(--accent);font-weight:650;padding:4px 6px;font-size:13px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:0;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--edge);border-radius:999px;padding:6px 12px;white-space:nowrap;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--fill);color:#fff;box-shadow:0 2px 0 rgba(13,53,147,.25)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c,#999)}
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--shadow);margin:12px 0}
+.loading{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:20px}
+/* layout */
+.app{display:grid;grid-template-columns:248px minmax(340px,420px) 1fr;grid-template-rows:minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}
+.app>*{min-height:0}
+.side{border-right:1.5px solid var(--line);padding:16px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px;font-size:22px;font-weight:800}
+.side h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);opacity:.8;margin:14px 8px 6px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.nav{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 10px;border-radius:12px;text-align:left;font-weight:600;font-size:14px}
+.nav:hover{background:var(--chip)}
+.nav.on{background:var(--accent-soft);color:var(--accent)}
+.nav .em{width:20px;text-align:center;flex:none}
+.nav .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav .ct{font-size:12px;color:var(--muted);font-weight:700}
+.nav .ct.u{color:var(--accent)}
+.nav .warn{font-size:11.5px;color:var(--amber);font-weight:800}
+.side .grow{flex:1}
+.listcol{display:flex;flex-direction:column;min-width:0;border-right:1.5px solid var(--line);height:100%}
+.lhead{padding:14px 16px 6px}
+.lhead .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--edge);border-radius:13px;padding:0 12px;margin-top:10px}
+.search input{flex:1;border:0;background:none;outline:none;padding:9px 0;min-width:0;font-size:15px}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;gap:2px;margin-top:8px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:6px 4px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--accent);box-shadow:0 1px 0 var(--edge),0 0 0 1px var(--edge)}
+.scroll{flex:1;overflow-y:auto;padding:4px 12px 120px}
+.banner{display:flex;align-items:center;gap:10px;background:var(--accent-soft);color:var(--accent);border-radius:14px;padding:9px 12px;font-size:13.5px;font-weight:600;margin:6px 0}
+.banner.warn{background:color-mix(in srgb,var(--amber) 16%,var(--card));color:var(--text)}
+.banner .grow{flex:1;min-width:0}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.group{margin:10px 0 4px}
+.ghead{display:flex;align-items:center;gap:4px;padding:2px 2px 6px}
+.ghead .gt{flex:1;display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px;font-weight:800;font-size:14.5px;text-align:left;min-width:0}
+.ghead .gt .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ghead .gt .car{font-size:10px;color:var(--muted);transition:transform .15s;flex:none}
+.group.shut .ghead .car{transform:rotate(-90deg)}
+.ghead .cnt{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+.ghead .ga{border:0;background:none;color:var(--accent);font-size:12px;font-weight:700;padding:4px 6px;border-radius:8px;white-space:nowrap}
+.ghead .ga:hover{background:var(--accent-soft)}
+.group.shut .list{display:none}
+.list{background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.mrow{display:flex;gap:11px;width:100%;border:0;background:none;padding:11px 14px;text-align:left;align-items:flex-start;position:relative}
+.mrow + .mrow{border-top:1px solid var(--line)}
+.mrow:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.mrow.sel{background:var(--accent-soft)}
+.av{width:34px;height:34px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;background:var(--c);position:relative;margin-top:1px}
+.mid{flex:1;min-width:0}
+.l1{display:flex;align-items:baseline;gap:6px}
+.l1 b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.l1 .n{font-size:11.5px;color:var(--muted);font-weight:700}
+.l1 time{font-size:12px;color:var(--muted);white-space:nowrap}
+.subj{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.snip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
+.unread .l1 b,.unread .subj{font-weight:800}
+.unread .l1 time{color:var(--accent);font-weight:700}
+.unread::before{content:"";position:absolute;left:4px;top:23px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.tags{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+.tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 13%,var(--card));color:color-mix(in srgb,var(--c) 75%,var(--text));display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.tag.why{background:var(--chip);color:var(--muted);font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:40px 20px}
+.empty b{display:block;color:var(--text);font-size:17px;margin-bottom:4px}
+/* reader */
+.reader{overflow-y:auto;height:100%;padding:16px 22px 60px;min-width:0}
+.rbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:-16px;background:var(--bg);padding:8px 0 10px;z-index:2}
+.rbar .grow{flex:1}
+.rsubj{font-size:22px;font-weight:800;margin:6px 0 6px;line-height:1.25;overflow-wrap:anywhere}
+.msg{background:var(--card);border-radius:18px;box-shadow:var(--shadow);margin:12px 0;overflow:hidden}
+.mh{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;width:100%;border:0;background:none;text-align:left}
+.mh .mid b{font-weight:700}
+.mh .to{display:block;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mh time{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.mb{padding:0 14px 14px}
+.mb iframe{width:100%;border:0;display:block;background:#fff;border-radius:10px;min-height:60px}
+.mb .imgbar{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.files{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.file{font-size:12.5px;background:var(--chip);border-radius:9px;padding:5px 9px}
+.msg.closed .mb{display:none}
+.msg.closed .mh .snip{display:block}
+.mh .snip{display:none}
+.rempty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center}
+/* sheets */
+.veil{position:fixed;inset:0;background:rgba(10,18,48,.35);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(28px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(10,18,48,.25)}
+@media (min-width:900px){.veil{align-items:center}.sheet{border-radius:24px;max-height:86vh}}
+.sheet .sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.sheet h2{font-size:20px;margin:0;font-weight:800}
+.sheet h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);opacity:.85;margin:20px 4px 8px;font-weight:800}
+.srow{display:flex;align-items:center;gap:10px;padding:11px 14px;width:100%;border:0;background:none;text-align:left}
+.srow + .srow{border-top:1px solid var(--line)}
+.srow .mid small{display:block;color:var(--muted);font-size:12.5px}
+.srow input[type=text],.srow select{border:0;background:var(--chip);border-radius:10px;padding:7px 10px;font-size:15px;min-width:0}
+.srow input.emo{width:46px;text-align:center}
+.srow input.grow{flex:1}
+.x{border:0;background:none;color:var(--muted);font-size:18px;padding:2px 6px;border-radius:8px}
+.x:hover{color:var(--red)}
+.switch{position:relative;width:46px;height:28px;flex:none}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch span{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.2s}
+.switch span::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.switch input:checked + span{background:var(--fill)}
+.switch input:checked + span::after{transform:translateX(18px)}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pick button{border:0;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--edge);border-radius:14px;padding:11px 12px;text-align:left;font-weight:650;display:flex;gap:8px;align-items:center}
+.pick button.on{box-shadow:inset 0 0 0 2.5px var(--fill)}
+.check{display:flex;gap:10px;align-items:center;padding:12px 4px;font-size:14px}
+.check input{width:20px;height:20px;accent-color:var(--fill)}
+/* toast */
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 14px;border-radius:14px;font-weight:600;font-size:14px;z-index:60;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(10,18,48,.3);width:max-content;max-width:min(92vw,520px)}
+.toast button{border:0;background:none;color:var(--bg);font-weight:800;text-decoration:underline;padding:0}
+/* auth */
+.authbox{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.authcard{background:var(--card);border-radius:26px;box-shadow:var(--shadow);padding:28px 24px;max-width:380px;width:100%;text-align:center}
+.authcard h1{font-size:32px;margin:6px 0 4px}
+.authcard p{color:var(--muted);margin:0 0 20px}
+.authcard .btn{width:100%;padding:13px}
+/* mobile */
+.mtop{display:none}
+@media (max-width:899px){
+  .app{display:block;height:auto;overflow:visible}
+  .side{display:none}
+  .listcol{border:0;height:auto;min-height:100vh}
+  .lhead{position:sticky;top:0;background:var(--bg);z-index:5;padding-top:calc(10px + env(safe-area-inset-top))}
+  .scroll{overflow:visible;padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+  .mtop{display:flex}
+  .reader{position:fixed;inset:0;z-index:30;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom));display:none}
+  .reader.show{display:block}
+  .reader .rempty{display:none}
+  .ghead .ga{font-size:11.5px;padding:4px}
+}
+@media (min-width:900px){.rbar .back{display:none}}
+/* cat kit */
+svg.kit{overflow:visible;display:block}
+svg.kit .kit-zz{font:900 30px ui-rounded,"SF Pro Rounded",system-ui,sans-serif;fill:#0d3593}
+svg.kit .kit-zz text{animation:kitzz 2.5s steps(30,end) infinite;opacity:0}
+svg.kit .kit-zz text:nth-child(2){animation-delay:.8s}svg.kit .kit-zz text:nth-child(3){animation-delay:1.6s}
+@keyframes kitzz{0%{opacity:0;transform:translate(0,6px)}25%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+svg.kit-sleep use{animation:kitbreathe 2.5s steps(30,end) infinite;transform-origin:0 0}
+@keyframes kitbreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.035)}}
+.kit-loading{width:150px;height:148px;margin:0 auto 10px}
+.kit-empty{width:150px;height:84px;margin:0 auto 10px}
+svg.kit-sleep.kit-empty{width:118px;height:78px}
+.kit-head{width:26px;height:24px;flex:none}
+.toast .kit-head{display:inline-block;margin:-6px -4px;width:30px;height:28px;flex:none}
+.kit-logo{position:relative;display:inline-block;width:38px;height:36px;flex:none}
+.kit-logo .kit{position:absolute;inset:0;width:100%;height:100%}
+.authcard svg.kit{width:200px;height:132px;margin:-10px auto 0}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Opening your mail…</div></div>
+<script>
+'use strict';
+const CFG = window.SURAT_CONFIG || {};
+const DEMO = /[?&]demo\b/.test(location.search);
+const SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
+const K = n => (DEMO ? 'surat-demo-' : 'surat-') + n;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const load = (k, d) => { try { const v = localStorage.getItem(K(k)); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const store = (k, v) => { try { localStorage.setItem(K(k), JSON.stringify(v)); } catch (e) {} };
+const ACOLORS = ['#1238a0', '#d1453b', '#1d8a5a', '#d98a0b', '#6b4fd8', '#0891b2', '#d63f8c'];
+const DEFAULT_CATS = [
+  {id:'bills', name:'Bills', emoji:'🧾', color:'#d1453b', hint:'bills, invoices, payment due, receipts, subscriptions, utilities like PLN, internet, phone'},
+  {id:'finance', name:'Banking', emoji:'🏦', color:'#1d8a5a', hint:'bank and e-wallet notices, transfers, statements, investments'},
+  {id:'shopping', name:'Orders', emoji:'📦', color:'#d98a0b', hint:'online orders, shipping, delivery, order confirmations (not ads)'},
+  {id:'travel', name:'Travel', emoji:'✈️', color:'#2f6fe0', hint:'flights, hotels, tickets, bookings, itineraries'},
+  {id:'work', name:'Work', emoji:'💼', color:'#6b4fd8', hint:'work, clients, colleagues, meetings, projects, job applications'},
+  {id:'personal', name:'Personal', emoji:'💌', color:'#d63f8c', hint:'a real person writing personally: family, friends, invitations'},
+  {id:'security', name:'Security', emoji:'🔐', color:'#0f766e', hint:'sign-in alerts, OTP and verification codes, password resets'},
+  {id:'news', name:'Newsletters', emoji:'📰', color:'#64748b', hint:'newsletters, digests, blogs, product updates you subscribed to'},
+  {id:'promo', name:'Promotions', emoji:'🏷️', color:'#b45309', hint:'ads, sales, discounts, vouchers, marketing'},
+  {id:'social', name:'Social', emoji:'💬', color:'#0891b2', hint:'social network notifications'},
+  {id:'other', name:'Other', emoji:'📥', color:'#66729c', hint:'anything else'},
+];
+const DEFAULTS = {cats: DEFAULT_CATS, rules: [], accounts: [], ai: false, autoLabel: true, prefix: 'Surat', days: 30, max: 100, clientId: ''};
+
+const S = {
+  set: null, sb: null, user: null,
+  tok: load('tokens', {}),
+  threads: new Map((load('cache', []) || []).map(t => [t.key, t])),
+  labels: load('labels', {}),
+  local: load('local', {}),          // key -> {cat, why:'you'|'ai'} when a label isn't (yet) in Gmail
+  view: localStorage.getItem(K('view')) || 'cats',
+  acct: null, cat: null, unread: false, q: '', open: null, openData: null, imgs: new Set(),
+  shut: new Set(load('shut', [])), status: {}, syncing: false, busy: '', aiStatus: null,
+};
+if (DEMO) { S.threads = new Map(); S.labels = {}; S.local = {}; }
+
+// ---------- small helpers ----------
+const acctColor = a => (S.set.accounts.find(x => x.email === a) || {}).color || '#66729c';
+const acctShort = a => a.split('@')[0];
+const catById = id => S.set.cats.find(c => c.id === id) || S.set.cats.find(c => c.id === 'other') || S.set.cats[S.set.cats.length - 1];
+const tokOk = a => DEMO || (S.tok[a] && S.tok[a].exp > Date.now() + 60e3);
+function fmtDate(ms, long){
+  const d = new Date(ms), now = new Date();
+  if (long) return d.toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric', hour:'2-digit', minute:'2-digit'});
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+  const days = (now - d) / 864e5;
+  if (days < 6) return d.toLocaleDateString('en-GB', {weekday:'short'});
+  return d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year: d.getFullYear() === now.getFullYear() ? undefined : '2-digit'});
+}
+const decodeEnt = (() => { const t = document.createElement('textarea'); return s => { t.innerHTML = s; return t.value; }; })();
+async function pool(items, n, fn){ let i = 0; await Promise.all(Array.from({length: Math.min(n, items.length)}, async () => { while (i < items.length) { const x = items[i++]; await fn(x); } })); }
+let toastT;
+function toast(msg, action){
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast';
+  t.innerHTML = (window.CK ? CK.toastHead(msg) : '') + `<span>${esc(msg)}</span>` + (action ? `<button>${esc(action.label)}</button>` : '');
+  if (action) t.querySelector('button').onclick = () => { t.remove(); action.fn(); };
+  document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), action ? 6000 : 3500);
+}
+
+// ---------- settings ----------
+let saveT;
+function saveSettings(){
+  store('settings', S.set);
+  if (DEMO || !S.sb || !S.user) return;
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    const {error} = await S.sb.from('surat_docs').upsert({user_id: S.user.id, id: 'settings', data: S.set, updated_at: new Date().toISOString()});
+    if (error) toast('⚠ Couldn’t save settings: ' + error.message);
+  }, 500);
+}
+function fixSettings(x){
+  const s = Object.assign({}, DEFAULTS, x || {});
+  if (!Array.isArray(s.cats) || !s.cats.length) s.cats = DEFAULT_CATS.slice();
+  if (!s.cats.find(c => c.id === 'other')) s.cats.push(DEFAULT_CATS[DEFAULT_CATS.length - 1]);
+  return s;
+}
+const saveTok = () => store('tokens', S.tok);
+function saveCache(){ if (DEMO) return; store('cache', [...S.threads.values()]); store('labels', S.labels); store('local', S.local); }
+
+// ---------- Gmail ----------
+function authErr(a){ const e = new Error('needs-auth'); e.acct = a; return e; }
+async function gm(acct, path, opt = {}){
+  if (DEMO) return Demo.call(acct, path, opt.method || 'GET', opt.body);
+  if (!tokOk(acct)) throw authErr(acct);
+  for (let i = 0; i < 4; i++) {
+    const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + path, {
+      method: opt.method || 'GET',
+      headers: Object.assign({Authorization: 'Bearer ' + S.tok[acct].token}, opt.body ? {'Content-Type': 'application/json'} : {}),
+      body: opt.body ? JSON.stringify(opt.body) : undefined,
+    });
+    if (r.status === 401) { delete S.tok[acct]; saveTok(); throw authErr(acct); }
+    if (r.status === 429 || r.status >= 500) { await sleep(700 * 2 ** i); continue; }
+    if (r.status === 204) return {};
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || ('Gmail error ' + r.status));
+    return j;
+  }
+  throw new Error('Gmail is busy. Try again in a minute.');
+}
+async function loadLabels(acct){
+  const j = await gm(acct, 'labels'), byId = {}, byName = {};
+  for (const l of j.labels || []) { byId[l.id] = l.name; byName[l.name.toLowerCase()] = l.id; }
+  S.labels[acct] = {byId, byName};
+}
+const labelName = c => S.set.prefix + '/' + c.name;
+function suratLabelIds(acct){
+  const L = S.labels[acct]; if (!L) return [];
+  const pre = (S.set.prefix + '/').toLowerCase();
+  return Object.entries(L.byId).filter(([, n]) => n.toLowerCase().startsWith(pre)).map(([id]) => id);
+}
+async function ensureLabel(acct, cat){
+  if (!S.labels[acct]) await loadLabels(acct);
+  const L = S.labels[acct], nm = labelName(cat), key = nm.toLowerCase();
+  if (L.byName[key]) return L.byName[key];
+  const put = (id, name) => { L.byId[id] = name; L.byName[name.toLowerCase()] = id; };
+  for (const old of cat.aliases || []) { // the category was renamed: rename its Gmail label too
+    const oid = L.byName[(S.set.prefix + '/' + old).toLowerCase()];
+    if (oid) { const l = await gm(acct, 'labels/' + oid, {method: 'PATCH', body: {name: nm}}); delete L.byName[(S.set.prefix + '/' + old).toLowerCase()]; put(l.id || oid, nm); return oid; }
+  }
+  if (!L.byName[S.set.prefix.toLowerCase()]) {
+    try { const p = await gm(acct, 'labels', {method: 'POST', body: {name: S.set.prefix, labelListVisibility: 'labelShow', messageListVisibility: 'show'}}); put(p.id, p.name); } catch (e) {}
+  }
+  const l = await gm(acct, 'labels', {method: 'POST', body: {name: nm, labelListVisibility: 'labelShow', messageListVisibility: 'show'}});
+  put(l.id, l.name); return l.id;
+}
+async function modify(threads, add = [], remove = []){
+  const by = {};
+  threads.forEach(t => (by[t.acct] = by[t.acct] || []).push(...t.msgIds));
+  for (const [acct, ids] of Object.entries(by))
+    for (let i = 0; i < ids.length; i += 900)
+      await gm(acct, 'messages/batchModify', {method: 'POST', body: {ids: ids.slice(i, i + 900), addLabelIds: add, removeLabelIds: remove}});
+}
+
+// ---------- reading threads ----------
+const hdr = (m, n) => { const h = ((m && m.payload && m.payload.headers) || []).find(x => x.name.toLowerCase() === n.toLowerCase()); return h ? h.value : ''; };
+function parseFrom(v){
+  const m = String(v || '').match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>/);
+  const email = (m ? m[2] : v || '').trim().toLowerCase();
+  return {name: (m && m[1].trim()) || email.split('@')[0] || 'Unknown', email};
+}
+function parseThread(acct, j){
+  const ms = j.messages || [], me = acct.toLowerCase(), last = ms[ms.length - 1] || {};
+  const inc = [...ms].reverse().find(m => parseFrom(hdr(m, 'From')).email !== me) || ms[0] || {};
+  const f = parseFrom(hdr(inc, 'From')), labels = new Set();
+  ms.forEach(m => (m.labelIds || []).forEach(l => labels.add(l)));
+  return {
+    key: acct + '|' + j.id, acct, id: j.id, hid: j.historyId,
+    from: f.name, email: f.email, domain: f.email.split('@')[1] || '',
+    subject: hdr(ms[0], 'Subject') || '(no subject)', snippet: decodeEnt(last.snippet || ''),
+    date: +last.internalDate || Date.now(), unread: ms.some(m => (m.labelIds || []).includes('UNREAD')),
+    labelIds: [...labels], msgIds: ms.map(m => m.id), n: ms.length, unsub: ms.some(m => hdr(m, 'List-Unsubscribe')),
+  };
+}
+async function syncAcct(acct){
+  if (!tokOk(acct)) { S.status[acct] = 'auth'; return; }
+  S.status[acct] = 'sync'; render();
+  await loadLabels(acct);
+  const q = encodeURIComponent(`in:inbox newer_than:${S.set.days}d`);
+  const list = []; let pt = '';
+  while (list.length < S.set.max) {
+    const j = await gm(acct, `threads?q=${q}&maxResults=${Math.min(100, S.set.max - list.length)}${pt ? '&pageToken=' + pt : ''}`);
+    list.push(...(j.threads || [])); pt = j.nextPageToken; if (!pt) break;
+  }
+  const keep = new Set();
+  const need = list.filter(t => { const k = acct + '|' + t.id; keep.add(k); const ex = S.threads.get(k); return !ex || ex.hid !== t.historyId; });
+  let done = 0;
+  await pool(need, 6, async t => {
+    const j = await gm(acct, `threads/${t.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date&metadataHeaders=List-Unsubscribe`);
+    const th = parseThread(acct, j); S.threads.set(th.key, th);
+    if (++done % 20 === 0) { S.status[acct] = 'sync'; render(); }
+  });
+  for (const k of [...S.threads.keys()]) if (k.startsWith(acct + '|') && !keep.has(k)) S.threads.delete(k);
+  S.status[acct] = 'ok';
+}
+async function syncAll(only){
+  if (S.syncing) return;
+  S.syncing = true; render();
+  const accts = only ? [only] : S.set.accounts.map(a => a.email);
+  await Promise.all(accts.map(a => syncAcct(a).catch(e => { S.status[a] = e.message === 'needs-auth' ? 'auth' : ('⚠ ' + e.message); })));
+  for (const k of [...S.threads.keys()]) if (!S.set.accounts.find(a => k.startsWith(a.email + '|'))) S.threads.delete(k);
+  try { await categorize(); } catch (e) { if (e.message !== 'needs-auth') toast('⚠ ' + e.message); }
+  S.syncing = false; S.last = Date.now(); saveCache(); render();
+}
+
+// ---------- sorting ----------
+function fromLabel(t){
+  const L = S.labels[t.acct]; if (!L) return null;
+  const pre = (S.set.prefix + '/').toLowerCase();
+  for (const id of t.labelIds) {
+    const n = (L.byId[id] || '').toLowerCase(); if (!n.startsWith(pre)) continue;
+    const leaf = n.slice(pre.length);
+    const c = S.set.cats.find(c => c.name.toLowerCase() === leaf || (c.aliases || []).some(a => a.toLowerCase() === leaf));
+    if (c) return c.id;
+  }
+  return null;
+}
+function ruleFor(t){
+  for (const r of S.set.rules) {
+    const v = String(r.value || '').toLowerCase().trim(); if (!v) continue;
+    if ((r.field === 'from' && t.email === v) || (r.field === 'domain' && (t.domain === v || t.domain.endsWith('.' + v))) ||
+        (r.field === 'subject' && t.subject.toLowerCase().includes(v))) return r;
+  }
+  return null;
+}
+const RX = {
+  security: /\b(otp|one[- ]time|verification code|verify your|kode verifikasi|kode otp|security alert|peringatan keamanan|sign[- ]?in attempt|new sign[- ]?in|login baru|password reset|reset (your )?password|kata sandi|2-step|two-factor|new device|perangkat baru)\b/i,
+  bills: /\b(tagihan|invoice|faktur|billing|jatuh tempo|due date|payment due|payment reminder|e-?statement|receipt|kwitansi|struk|bukti pembayaran|your (monthly )?bill|renewal|perpanjangan|langganan anda)\b/i,
+  travel: /\b(flight|penerbangan|boarding pass|e-?ticket|itinerary|hotel|check-in|tiket kereta|trip to|reservation|reservasi|booking (confirmed|confirmation|id))\b/i,
+  shopping: /\b(order|pesanan|shipped|dikirim|delivered|telah diterima|paket|package|tracking|no\.? resi|out for delivery)\b/i,
+  finance: /\b(transfer|mutasi|saldo|balance|transaksi|transaction|rekening|investasi|reksa ?dana|dividen|dividend|top ?up|portofolio)\b/i,
+  work: /\b(brief|campaign|client|klien|meeting|rapat|undangan rapat|interview|wawancara|deadline|proposal|kontrak|contract|project|proyek|offer letter|invitation)\b/i,
+  promo: /\b(diskon|discount|sale|promo|voucher|cashback|flash sale|% off|hemat|gratis ongkir|free shipping|limited time)\b/i,
+};
+const DOM = {
+  finance: /(^|\.)(bca|klikbca|mandiri|bankmandiri|bni|bri|cimb|cimbniaga|jenius|btpn|jago|bankjago|seabank|permatabank|danamon|ocbc|ovo|gopay|dana|bibit|ajaib|stockbit|wise|paypal)\./i,
+  shopping: /(^|\.)(tokopedia|shopee|lazada|blibli|bukalapak|amazon|zalora|tiktokshop)\./i,
+  travel: /(^|\.)(traveloka|tiket|agoda|booking|airbnb|garuda-indonesia|airasia|lionair|citilink|kai|klook|trip)\./i,
+  social: /(^|\.)(facebookmail|instagram|linkedin|twitter|x|tiktok|threads|discord|reddit|pinterest)\./i,
+  security: /^(no-?reply@accounts\.google\.com|security@|account-security)/i,
+};
+function guess(t){
+  const s = t.subject + ' ' + t.snippet, has = id => S.set.cats.some(c => c.id === id), L = new Set(t.labelIds);
+  const pick = (...ids) => ids.find(has);
+  if (RX.security.test(s) || DOM.security.test(t.email)) return pick('security', 'other');
+  if (RX.bills.test(s)) return pick('bills', 'other');
+  if (L.has('CATEGORY_PROMOTIONS') || (RX.promo.test(t.subject) && t.unsub)) return pick('promo', 'other');
+  if (DOM.shopping.test(t.domain)) return pick('shopping', 'other');
+  if (DOM.travel.test(t.domain) || RX.travel.test(s)) return pick('travel', 'other');
+  if (RX.shopping.test(t.subject)) return pick('shopping', 'other');
+  if (DOM.finance.test(t.domain) || RX.finance.test(t.subject)) return pick('finance', 'other');
+  if (L.has('CATEGORY_SOCIAL') || DOM.social.test(t.domain)) return pick('social', 'other');
+  if (L.has('CATEGORY_FORUMS') || t.unsub) return pick('news', 'other');
+  if (RX.work.test(t.subject)) return pick('work', 'other');
+  if (!/no-?reply|noreply|notification|info@|news/i.test(t.email)) return pick('personal', 'other');
+  return 'other';
+}
+function decide(t){
+  const l = fromLabel(t); if (l) return [l, 'label'];
+  const loc = S.local[t.key];
+  if (loc && loc.why === 'you') return [loc.cat, 'you'];
+  const r = ruleFor(t); if (r) return [r.cat, 'rule'];
+  if (loc) return [loc.cat, loc.why];
+  return [guess(t), 'guess'];
+}
+async function categorize(){
+  const todo = [];
+  for (const t of S.threads.values()) {
+    [t.cat, t.why] = decide(t);
+    if (!S.set.cats.find(c => c.id === t.cat)) t.cat = 'other';
+    if (t.why === 'guess' && S.set.ai) todo.push(t);
+  }
+  if (todo.length) await aiSort(todo);
+  for (const k of Object.keys(S.local)) if (!S.threads.has(k)) delete S.local[k];
+  if (S.set.autoLabel) await applyLabels([...S.threads.values()].filter(t => t.why !== 'label' && t.cat !== 'other'));
+}
+async function aiSort(list){
+  for (let i = 0; i < list.length; i += 40) {
+    const batch = list.slice(i, i + 40);
+    S.aiStatus = `Sorting ${Math.min(i + 40, list.length)} of ${list.length} with AI…`; render();
+    try {
+      const res = DEMO ? Demo.ai(batch) : await callAI(batch);
+      batch.forEach((t, k) => { const c = res[k]; if (c && S.set.cats.find(x => x.id === c)) { t.cat = c; t.why = 'ai'; S.local[t.key] = {cat: c, why: 'ai'}; } });
+    } catch (e) { toast('⚠ AI sorting stopped: ' + e.message); break; }
+  }
+  S.aiStatus = null;
+}
+async function callAI(batch){
+  const {data, error} = await S.sb.functions.invoke('surat-sort', {body: {
+    cats: S.set.cats.map(c => ({id: c.id, name: c.name, hint: c.hint})),
+    items: batch.map((t, i) => ({i, from: `${t.from} <${t.email}>`, subject: t.subject, snippet: t.snippet,
+      gmail: (t.labelIds.find(l => l.startsWith('CATEGORY_')) || '').replace('CATEGORY_', '').toLowerCase()})),
+  }});
+  if (error) throw new Error(error.message || 'the surat-sort function isn’t set up');
+  if (data && data.error) throw new Error(data.error);
+  return (data && data.result) || {};
+}
+async function applyLabels(list){
+  const groups = {};
+  list.forEach(t => { const g = t.acct + '|' + t.cat; (groups[g] = groups[g] || []).push(t); });
+  for (const [g, ts] of Object.entries(groups)) {
+    const [acct, cid] = g.split('|');
+    if (!tokOk(acct)) continue;
+    try {
+      const id = await ensureLabel(acct, catById(cid));
+      const rm = suratLabelIds(acct).filter(x => x !== id);
+      await modify(ts, [id], rm);
+      ts.forEach(t => { t.labelIds = t.labelIds.filter(x => !rm.includes(x)).concat(id); t.why = 'label'; delete S.local[t.key]; });
+    } catch (e) { if (e.message !== 'needs-auth') toast('⚠ Couldn’t label in ' + acct + ': ' + e.message); }
+  }
+}
+async function moveTo(t, catId, always){
+  const affected = always ? [...S.threads.values()].filter(x => x.email === t.email) : [t];
+  if (always) {
+    S.set.rules = S.set.rules.filter(r => !(r.field === 'from' && r.value === t.email));
+    S.set.rules.unshift({id: uid(), field: 'from', value: t.email, cat: catId});
+    saveSettings();
+  }
+  affected.forEach(x => { x.cat = catId; x.why = 'you'; S.local[x.key] = {cat: catId, why: 'you'}; });
+  render();
+  if (S.set.autoLabel) {
+    const lbl = affected.filter(x => catId !== 'other');
+    if (lbl.length) await applyLabels(lbl);
+    const toOther = affected.filter(x => catId === 'other');
+    for (const x of toOther) { const rm = suratLabelIds(x.acct).filter(l => x.labelIds.includes(l)); if (rm.length) { await modify([x], [], rm); x.labelIds = x.labelIds.filter(l => !rm.includes(l)); } }
+  }
+  saveCache(); render();
+  const c = catById(catId);
+  toast(`${c.emoji} Moved to ${c.name}` + (always ? `. Mail from ${t.email} will go there from now on` : ''));
+}
+
+// ---------- actions ----------
+async function archive(list){
+  list = list.filter(t => tokOk(t.acct)); if (!list.length) return toast('⚠ Reconnect that account first');
+  try { await modify(list, [], ['INBOX']); } catch (e) { return toast('⚠ ' + e.message); }
+  list.forEach(t => S.threads.delete(t.key));
+  if (S.open && list.some(t => t.key === S.open)) closeReader();
+  saveCache(); render();
+  toast(list.length === 1 ? '📥 Archived' : `📥 Archived ${list.length}`, {label: 'Undo', fn: async () => {
+    await modify(list, ['INBOX'], []); list.forEach(t => S.threads.set(t.key, t)); saveCache(); render();
+  }});
+}
+async function markRead(list, read){
+  list = list.filter(t => t.unread === !read && tokOk(t.acct)); if (!list.length) return;
+  list.forEach(t => t.unread = !read); render();
+  try { await modify(list, read ? [] : ['UNREAD'], read ? ['UNREAD'] : []); } catch (e) { list.forEach(t => t.unread = read); render(); toast('⚠ ' + e.message); }
+  saveCache();
+}
+
+// ---------- Google accounts ----------
+let gisP;
+function gisReady(){
+  return gisP = gisP || new Promise((res, rej) => {
+    if (window.google && google.accounts && google.accounts.oauth2) return res();
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = () => res(); s.onerror = () => { gisP = null; rej(new Error('Couldn’t load Google sign-in')); };
+    document.head.appendChild(s);
+  });
+}
+async function connect(hint){
+  if (DEMO) return toast('This is the demo, so the accounts are pretend');
+  const cid = (CFG.googleClientId || S.set.clientId || '').trim();
+  if (!cid) { openSettings(); return toast('Paste your Google client ID first (bottom of Settings)'); }
+  try {
+    await gisReady();
+    const r = await new Promise((res, rej) => {
+      const tc = google.accounts.oauth2.initTokenClient({client_id: cid, scope: SCOPE, hint: hint || undefined,
+        prompt: hint ? '' : 'select_account', callback: res, error_callback: e => rej(new Error(e.type === 'popup_closed' ? 'closed' : (e.message || e.type)))});
+      tc.requestAccessToken();
+    });
+    if (r.error) throw new Error(r.error_description || r.error);
+    if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) throw new Error('Gmail access wasn’t allowed. Try again and tick the Gmail box on Google’s screen.');
+    const p = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile', {headers: {Authorization: 'Bearer ' + r.access_token}}).then(x => x.json());
+    if (!p.emailAddress) throw new Error((p.error && p.error.message) || 'Couldn’t read the Gmail address');
+    const email = p.emailAddress.toLowerCase();
+    S.tok[email] = {token: r.access_token, exp: Date.now() + (+r.expires_in || 3600) * 1000}; saveTok();
+    if (!S.set.accounts.find(a => a.email === email)) {
+      const used = S.set.accounts.map(a => a.color);
+      S.set.accounts.push({email, color: ACOLORS.find(c => !used.includes(c)) || ACOLORS[S.set.accounts.length % ACOLORS.length]});
+      saveSettings(); toast('✅ Added ' + email);
+    } else toast('✅ ' + email + ' is connected');
+    S.status[email] = null; closeSheet(); render();
+    await syncAll(email);
+  } catch (e) { if (e.message !== 'closed') toast('⚠ ' + e.message); }
+}
+function removeAccount(email){
+  if (!confirm(`Remove ${email} from Surat? Your mail and labels in Gmail stay as they are.`)) return;
+  if (!DEMO && window.google && google.accounts && google.accounts.oauth2 && S.tok[email]) google.accounts.oauth2.revoke(S.tok[email].token);
+  S.set.accounts = S.set.accounts.filter(a => a.email !== email); delete S.tok[email]; delete S.labels[email]; saveTok();
+  for (const k of [...S.threads.keys()]) if (k.startsWith(email + '|')) S.threads.delete(k);
+  if (S.acct === email) S.acct = null;
+  saveSettings(); saveCache(); render(); openSettings();
+}
+
+// ---------- views ----------
+function visible(){
+  let a = [...S.threads.values()];
+  if (S.acct) a = a.filter(t => t.acct === S.acct);
+  if (S.cat) a = a.filter(t => t.cat === S.cat);
+  if (S.unread) a = a.filter(t => t.unread);
+  if (S.q) { const q = S.q.toLowerCase(); a = a.filter(t => (t.from + ' ' + t.email + ' ' + t.subject + ' ' + t.snippet).toLowerCase().includes(q)); }
+  return a.sort((x, y) => y.date - x.date);
+}
+function groups(list){
+  if (S.view === 'all') return [{id: 'all', items: list}];
+  const m = new Map();
+  const keyOf = {cats: t => t.cat, senders: t => t.email, accounts: t => t.acct}[S.view] || (t => t.cat);
+  list.forEach(t => { const k = keyOf(t); if (!m.has(k)) m.set(k, []); m.get(k).push(t); });
+  let out = [...m.entries()].map(([id, items]) => ({id, items}));
+  if (S.view === 'cats') { const order = S.set.cats.map(c => c.id); out.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); }
+  else if (S.view === 'senders') out.sort((a, b) => b.items.length - a.items.length || b.items[0].date - a.items[0].date);
+  else out.sort((a, b) => S.set.accounts.findIndex(x => x.email === a.id) - S.set.accounts.findIndex(x => x.email === b.id));
+  return out;
+}
+function groupTitle(g){
+  if (S.view === 'cats') { const c = catById(g.id); return `<span>${c.emoji}</span><span class="nm">${esc(c.name)}</span>`; }
+  if (S.view === 'senders') return `<span class="dot" style="--c:${acctColor(g.items[0].acct)}"></span><span class="nm">${esc(g.items[0].from)}</span>`;
+  return `<span class="dot" style="--c:${acctColor(g.id)}"></span><span class="nm">${esc(g.id)}</span>`;
+}
+function row(t){
+  const c = catById(t.cat), multi = S.set.accounts.length > 1;
+  const why = {ai: 'AI', you: 'you', rule: 'rule', guess: 'guess'}[t.why];
+  return `<button class="mrow${t.unread ? ' unread' : ''}${S.open === t.key ? ' sel' : ''}" data-open="${esc(t.key)}">
+    <span class="av" style="--c:${acctColor(t.acct)}">${esc((t.from.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase())}</span>
+    <span class="mid"><span class="l1"><b>${esc(t.from)}</b>${t.n > 1 ? `<span class="n">${t.n}</span>` : ''}<time>${fmtDate(t.date)}</time></span>
+    <span class="subj">${esc(t.subject)}</span><span class="snip">${esc(t.snippet)}</span>
+    <span class="tags">${S.view !== 'cats' ? `<span class="tag" style="--c:${c.color}">${c.emoji} ${esc(c.name)}</span>` : ''}${multi && S.view !== 'accounts' && !S.acct ? `<span class="tag" style="--c:${acctColor(t.acct)}">${esc(acctShort(t.acct))}</span>` : ''}${why && S.view === 'cats' && t.why !== 'label' ? `<span class="tag why" title="Not labelled in Gmail yet">sorted by ${why}</span>` : ''}</span></span>
+  </button>`;
+}
+function listHTML(){
+  if (!S.set.accounts.length) return `<div class="empty">${CK.el('front', {cls: 'kit-empty'})}<b>Link your Gmail accounts</b>Add every Gmail address you use. Surat reads their inboxes, sorts the mail into groups, and can put the same labels back in Gmail.<br><br><button class="btn" data-act="add">+ Add a Gmail account</button></div>`;
+  const v = visible(), gs = groups(v);
+  let h = '';
+  const need = S.set.accounts.filter(a => S.status[a.email] === 'auth' || !tokOk(a.email));
+  if (need.length) h += `<div class="banner warn"><span>🔑</span><span class="grow">${need.length === 1 ? esc(need[0].email) + ' needs' : need.length + ' accounts need'} a quick reconnect (Google asks every hour).</span>${need.map(a => `<button class="btn sm" data-reconnect="${esc(a.email)}">${need.length > 1 ? esc(acctShort(a.email)) : 'Reconnect'}</button>`).join('')}</div>`;
+  const errs = S.set.accounts.filter(a => /^⚠/.test(S.status[a.email] || ''));
+  errs.forEach(a => h += `<div class="banner warn"><span class="grow">${esc(a.email)}: ${esc(S.status[a.email].slice(2))}</span></div>`);
+  if (S.syncing || S.aiStatus) h += `<div class="banner"><span class="spin"></span><span class="grow">${esc(S.aiStatus || 'Checking ' + S.set.accounts.filter(a => S.status[a.email] === 'sync').map(a => acctShort(a.email)).join(', ') + '…')}</span></div>`;
+  if (!v.length && !S.syncing) return h + `<div class="empty">${CK.el('sleep', {cls: 'kit-empty'})}<b>${S.q ? 'Nothing matches' : S.unread ? 'All read' : 'Nothing here'}</b>${S.q ? 'Try another word.' : 'Nice and quiet.'}</div>`;
+  for (const g of gs) {
+    const gid = S.view + ':' + g.id, shut = S.shut.has(gid), un = g.items.filter(t => t.unread).length;
+    h += `<section class="group${shut ? ' shut' : ''}">`;
+    if (g.id !== 'all') h += `<div class="ghead"><button class="gt" data-shut="${esc(gid)}"><span class="car">▼</span>${groupTitle(g)}<span class="cnt">${g.items.length}${un ? ' · ' + un + ' new' : ''}</span></button>${un ? `<button class="ga" data-gread="${esc(g.id)}">Mark read</button>` : ''}<button class="ga" data-garch="${esc(g.id)}">Archive all</button></div>`;
+    h += `<div class="list">${g.items.slice(0, g.id === 'all' ? 400 : 150).map(row).join('')}</div></section>`;
+  }
+  return h;
+}
+function sideHTML(){
+  const all = [...S.threads.values()], un = a => a.filter(t => t.unread).length;
+  const nav = (attrs, on, em, nm, ct, extra = '') => `<button class="nav${on ? ' on' : ''}" ${attrs}><span class="em">${em}</span><span class="nm">${nm}</span>${extra}${ct ? `<span class="ct${ct.u ? ' u' : ''}">${ct.n}</span>` : ''}</button>`;
+  let h = `<div class="brand"><span class="kit-logo">${CK.el('headN')}</span>Surat</div>`;
+  h += nav('data-acct=""', !S.acct, '📬', 'All inboxes', {n: un(all) || all.length, u: un(all)});
+  for (const a of S.set.accounts) {
+    const ts = all.filter(t => t.acct === a.email), bad = !tokOk(a.email);
+    h += nav(`data-acct="${esc(a.email)}"`, S.acct === a.email, `<span class="dot" style="--c:${a.color};display:inline-block"></span>`, esc(a.email), bad ? null : {n: un(ts) || ts.length, u: un(ts)}, bad ? '<span class="warn">reconnect</span>' : '');
+  }
+  h += `<button class="nav" data-act="add"><span class="em">＋</span><span class="nm muted">Add Gmail account</span></button>`;
+  h += `<h3>Categories ${S.cat ? '<button class="linkbtn" data-cat="">Show all</button>' : ''}</h3>`;
+  const scope = S.acct ? all.filter(t => t.acct === S.acct) : all;
+  for (const c of S.set.cats) {
+    const ts = scope.filter(t => t.cat === c.id); if (!ts.length && c.id === 'other') continue;
+    h += nav(`data-cat="${c.id}"`, S.cat === c.id, c.emoji, esc(c.name), ts.length ? {n: un(ts) || ts.length, u: un(ts)} : null);
+  }
+  h += `<div class="grow"></div>`;
+  h += `<a class="nav" href="../" style="text-decoration:none;color:inherit"><span class="em">←</span><span class="nm">Back to the tracker</span></a>`;
+  h += nav('data-act="settings"', false, '⚙️', 'Settings');
+  if (DEMO) h += `<div class="sub" style="padding:8px 10px">Demo mode: pretend mail, nothing leaves this page.</div>`;
+  return h;
+}
+function headHTML(){
+  const all = [...S.threads.values()], un = all.filter(t => t.unread).length;
+  const title = S.cat ? catById(S.cat).emoji + ' ' + esc(catById(S.cat).name) : S.acct ? esc(acctShort(S.acct)) : 'Inbox';
+  return `<div class="top"><div><h1 class="rnd">${title}</h1><div class="sub">${un ? un + ' unread · ' : ''}${all.length} conversations · ${S.set.accounts.length} account${S.set.accounts.length === 1 ? '' : 's'}</div></div>
+    <div style="display:flex;gap:6px"><button class="iconbtn" data-act="refresh" title="Refresh (R)" ${S.syncing ? 'disabled' : ''}>↻</button><button class="iconbtn mtop" data-act="settings" title="Settings">⚙︎</button></div></div>
+    <div class="search"><span class="muted">⌕</span><input id="q" placeholder="Search sender, subject…" value="${esc(S.q)}" autocomplete="off"><button class="chip${S.unread ? ' on' : ''}" data-act="unread" style="padding:4px 10px;font-size:12.5px">Unread</button></div>
+    <div class="chips mtop">${[['', 'All']].concat(S.set.accounts.length > 1 ? S.set.accounts.map(a => [a.email, acctShort(a.email)]) : []).map(([e, n]) => `<button class="chip${(S.acct || '') === e ? ' on' : ''}" data-acct="${esc(e)}">${e ? `<span class="dot" style="--c:${acctColor(e)}"></span>` : ''}${esc(n)}</button>`).join('')}${S.cat ? `<button class="chip on" data-cat="">${catById(S.cat).emoji} ${esc(catById(S.cat).name)} ✕</button>` : ''}</div>
+    <div class="seg">${[['cats', 'Categories'], ['senders', 'Senders'], ['accounts', 'Accounts'], ['all', 'Newest']].map(([v, n]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${n}</button>`).join('')}</div>`;
+}
+function render(){
+  if (!S.set) return;
+  const app = $('#app');
+  if (!app.querySelector('.app')) {
+    app.innerHTML = `<div class="app"><nav class="side"></nav><div class="listcol"><div class="lhead"></div><div class="scroll"></div></div><main class="reader"></main></div>`;
+  }
+  app.querySelector('.side').innerHTML = sideHTML();
+  const lh = app.querySelector('.lhead'), focus = document.activeElement && document.activeElement.id === 'q';
+  const pos = focus ? document.activeElement.selectionStart : 0;
+  lh.innerHTML = headHTML();
+  if (focus) { const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); }
+  app.querySelector('.scroll').innerHTML = listHTML();
+  renderReader();
+}
+
+// ---------- reader ----------
+function b64d(s, cs){
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  try { return new TextDecoder(cs || 'utf-8').decode(u); } catch (e) { return new TextDecoder().decode(u); }
+}
+function bodyOf(p){
+  let html = '', text = ''; const files = [];
+  (function walk(x){
+    if (!x) return;
+    const ct = ((x.headers || []).find(h => h.name.toLowerCase() === 'content-type') || {}).value || '';
+    const cs = (ct.match(/charset="?([^";]+)/i) || [])[1];
+    if (x.filename && x.body && x.body.attachmentId) files.push({name: x.filename, size: x.body.size});
+    else if (x.mimeType === 'text/html' && x.body && x.body.data && !html) html = b64d(x.body.data, cs);
+    else if (x.mimeType === 'text/plain' && x.body && x.body.data && !text) text = b64d(x.body.data, cs);
+    (x.parts || []).forEach(walk);
+  })(p);
+  return {html, text, files};
+}
+const linkify = s => s.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>');
+function frameDoc(html, imgs){
+  const remote = imgs ? ' https: http:' : '';
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'${remote}; img-src data: cid:${remote}; font-src data:${remote}"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#1b1b1b;font:14.5px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}body{padding:4px}img{max-width:100%;height:auto}table{max-width:100%!important}pre{white-space:pre-wrap;font:inherit}a{color:#1238a0}</style></head><body>${html.replace(/<script[\s\S]*?<\/script>/gi, '')}</body></html>`;
+}
+async function openThread(key){
+  const t = S.threads.get(key); if (!t) return;
+  S.open = key; S.openData = null; render();
+  if (innerWidth < 900) $('.reader').scrollTop = 0;
+  if (!tokOk(t.acct)) { S.openData = {err: 'auth'}; return renderReader(); }
+  try {
+    const j = await gm(t.acct, `threads/${t.id}?format=full`);
+    if (S.open !== key) return;
+    S.openData = {msgs: (j.messages || []).map(m => Object.assign({id: m.id, from: parseFrom(hdr(m, 'From')), to: hdr(m, 'To'), cc: hdr(m, 'Cc'), date: +m.internalDate, snippet: decodeEnt(m.snippet || ''),
+      unsub: (hdr(m, 'List-Unsubscribe').match(/<(https?:[^>]+)>/) || [])[1] || ''}, bodyOf(m.payload)))};
+    renderReader();
+    if (t.unread) markRead([t], true);
+  } catch (e) { S.openData = {err: e.message === 'needs-auth' ? 'auth' : e.message}; renderReader(); }
+}
+function closeReader(){ S.open = null; S.openData = null; render(); }
+function renderReader(){
+  const R = $('.reader'); if (!R) return;
+  const t = S.open && S.threads.get(S.open);
+  R.classList.toggle('show', !!t);
+  if (!t) { R.innerHTML = `<div class="rempty">${CK.el('sleep', {cls: 'kit-empty'})}Pick an email to read it here.<div class="sub" style="margin-top:6px">Keys: J/K move · E archive · U unread · M move · R refresh</div></div>`; return; }
+  const c = catById(t.cat), d = S.openData;
+  let h = `<div class="rbar"><button class="iconbtn back" data-act="close">‹ Back</button><button class="iconbtn" data-act="archive" title="Archive (E)">📥 Archive</button><button class="iconbtn" data-act="toggleread" title="Mark unread (U)">${t.unread ? '✓ Read' : '● Unread'}</button><button class="iconbtn" data-act="move" title="Move (M)">${c.emoji} Move</button><span class="grow"></span><a class="iconbtn" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(t.acct)}#all/${t.id}" target="_blank" rel="noopener" title="Open in Gmail">Gmail ↗</a></div>`;
+  h += `<div class="rsubj rnd">${esc(t.subject)}</div><div class="tags"><span class="tag" style="--c:${c.color}">${c.emoji} ${esc(c.name)}</span><span class="tag" style="--c:${acctColor(t.acct)}">${esc(t.acct)}</span></div>`;
+  if (!d) h += `<div class="banner" style="margin-top:14px"><span class="spin"></span>Opening…</div>`;
+  else if (d.err === 'auth') h += `<div class="banner warn" style="margin-top:14px"><span class="grow">${esc(t.acct)} needs a quick reconnect.</span><button class="btn sm" data-reconnect="${esc(t.acct)}">Reconnect</button></div>`;
+  else if (d.err) h += `<div class="banner warn" style="margin-top:14px">⚠ ${esc(d.err)}</div>`;
+  else {
+    d.msgs.forEach((m, i) => {
+      const open = i === d.msgs.length - 1 || m.forceOpen;
+      const hasImg = /<img[^>]+src=["']?https?:/i.test(m.html), imgs = S.imgs.has(m.id);
+      h += `<div class="msg${open ? '' : ' closed'}" data-mi="${i}"><button class="mh" data-toggle="${i}"><span class="av" style="--c:${acctColor(t.acct)}">${esc((m.from.name.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase())}</span><span class="mid"><b>${esc(m.from.name)}</b> <span class="muted" style="font-size:12.5px">&lt;${esc(m.from.email)}&gt;</span><span class="to">to ${esc(m.to)}${m.cc ? ', cc ' + esc(m.cc) : ''}</span><span class="snip">${esc(m.snippet)}</span></span><time>${fmtDate(m.date, true)}</time></button>
+        <div class="mb">${hasImg && !imgs ? `<div class="imgbar">🖼 Pictures are hidden so senders can’t tell you opened this. <button class="linkbtn" data-imgs="${m.id}">Show pictures</button></div>` : ''}${m.unsub ? `<div class="imgbar">📰 A mailing list. <a class="linkbtn" href="${esc(m.unsub)}" target="_blank" rel="noopener">Unsubscribe ↗</a></div>` : ''}
+        <iframe sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" data-fi="${i}"></iframe>
+        ${m.files.length ? `<div class="files">${m.files.map(f => `<span class="file">📎 ${esc(f.name)}</span>`).join('')}</div>` : ''}</div></div>`;
+    });
+  }
+  R.innerHTML = h;
+  if (d && d.msgs) R.querySelectorAll('iframe[data-fi]').forEach(f => {
+    const m = d.msgs[+f.dataset.fi];
+    const fit = () => { try { f.style.height = Math.max(60, f.contentDocument.documentElement.scrollHeight) + 'px'; } catch (e) {} };
+    f.onload = () => { fit(); setTimeout(fit, 400); setTimeout(fit, 1500); try { f.contentDocument.querySelectorAll('img').forEach(i => i.addEventListener('load', fit)); } catch (e) {} };
+    f.srcdoc = frameDoc(m.html || `<pre>${linkify(esc(m.text || m.snippet))}</pre>`, S.imgs.has(m.id));
+  });
+}
+
+// ---------- sheets ----------
+function sheet(html){
+  closeSheet();
+  const v = document.createElement('div'); v.className = 'veil';
+  v.innerHTML = `<div class="sheet">${html}</div>`;
+  v.addEventListener('click', e => { if (e.target === v || e.target.closest('[data-act="closesheet"]')) closeSheet(); });
+  document.body.appendChild(v); return v.firstChild;
+}
+function closeSheet(){ document.querySelectorAll('.veil').forEach(v => v.remove()); }
+function openMove(t){
+  const sh = sheet(`<div class="sh"><h2>Move to…</h2><button class="x" data-act="closesheet">✕</button></div>
+    <div class="sub" style="margin-bottom:12px">${esc(t.subject)}</div>
+    <div class="pick">${S.set.cats.map(c => `<button class="${t.cat === c.id ? 'on' : ''}" data-pick="${c.id}">${c.emoji} ${esc(c.name)}</button>`).join('')}</div>
+    <label class="check"><input type="checkbox" id="always" checked> Always put mail from <b>${esc(t.email)}</b> here</label>`);
+  sh.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (!b) return; const al = sh.querySelector('#always').checked; closeSheet(); moveTo(t, b.dataset.pick, al); });
+}
+function sw(id, on){ return `<label class="switch"><input type="checkbox" data-set="${id}" ${on ? 'checked' : ''}><span></span></label>`; }
+function openSettings(){
+  const s = S.set;
+  const sh = sheet(`<div class="sh"><h2>Settings</h2><button class="x" data-act="closesheet">✕</button></div>
+    <h4>Gmail accounts</h4><div class="list">${s.accounts.map(a => `<div class="srow"><span class="dot" style="--c:${a.color}"></span><span class="mid">${esc(a.email)}<small>${tokOk(a.email) ? 'Connected' : 'Needs a reconnect'}</small></span>${tokOk(a.email) ? '' : `<button class="btn sm" data-reconnect="${esc(a.email)}">Reconnect</button>`}<button class="x" data-rmacct="${esc(a.email)}" title="Remove">✕</button></div>`).join('')}
+      <button class="srow" data-act="add" style="color:var(--accent);font-weight:700">＋ Add a Gmail account</button></div>
+    <h4>Sorting</h4><div class="list">
+      <div class="srow"><span class="mid">Put labels back in Gmail<small>Each email gets a <b>${esc(s.prefix)}/…</b> label, so Gmail on any device shows the same groups.</small></span>${sw('autoLabel', s.autoLabel)}</div>
+      <div class="srow"><span class="mid">Label folder name</span><input type="text" data-set="prefix" value="${esc(s.prefix)}" style="width:120px"></div>
+      <div class="srow"><span class="mid">Sort with AI (Gemini)<small>For mail your rules don’t cover. Sends only the sender, subject and preview line to Gemini through your own Supabase function. <span id="aistat"></span></small></span>${sw('ai', s.ai)}</div>
+      <div class="srow"><span class="mid">Look back</span><select data-set="days">${[7, 14, 30, 60, 90].map(n => `<option value="${n}" ${s.days === n ? 'selected' : ''}>${n} days</option>`).join('')}</select></div>
+      <div class="srow"><span class="mid">Conversations per account</span><select data-set="max">${[50, 100, 200, 300].map(n => `<option value="${n}" ${s.max === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    </div>
+    <h4>Categories</h4><div class="list" id="cats">${s.cats.map(c => `<div class="srow"><input type="text" class="emo" data-cemo="${c.id}" value="${esc(c.emoji)}"><input type="text" class="grow" data-cname="${c.id}" value="${esc(c.name)}">${c.id === 'other' ? '<span style="width:30px"></span>' : `<button class="x" data-cdel="${c.id}" title="Delete">✕</button>`}</div>`).join('')}
+      <button class="srow" data-act="addcat" style="color:var(--accent);font-weight:700">＋ Add a category</button></div>
+    <h4>Rules (checked before AI)</h4><div class="list">${s.rules.length ? s.rules.map(r => `<div class="srow"><span class="mid">${{from: 'From', domain: 'Anything from @', subject: 'Subject has'}[r.field]} <b>${esc(r.value)}</b><small>→ ${catById(r.cat).emoji} ${esc(catById(r.cat).name)}</small></span><button class="x" data-rdel="${r.id}">✕</button></div>`).join('') : '<div class="srow muted">No rules yet. Use Move on an email and keep “Always” ticked, or add one here.</div>'}
+      <div class="srow" style="flex-wrap:wrap"><select id="rf"><option value="from">From address</option><option value="domain">From domain</option><option value="subject">Subject has</option></select><input type="text" id="rv" class="grow" placeholder="e.g. tokopedia.com"><select id="rc">${s.cats.map(c => `<option value="${c.id}">${c.emoji} ${esc(c.name)}</option>`).join('')}</select><button class="btn sm" data-act="addrule">Add</button></div></div>
+    ${CFG.googleClientId ? '' : `<h4>Google client ID</h4><div class="list"><div class="srow"><input type="text" class="grow" data-set="clientId" value="${esc(s.clientId)}" placeholder="1234-abc.apps.googleusercontent.com"></div></div>`}
+    <h4>&nbsp;</h4><div class="list"><button class="srow" data-act="resort">🔁 Sort again now</button>${DEMO ? '' : '<button class="srow" data-act="signout" style="color:var(--red)">Sign out of Surat</button>'}</div>`);
+  if (S.set.ai && !DEMO && S.sb) S.sb.functions.invoke('surat-sort', {body: {ping: true}}).then(({data, error}) => {
+    const el = sh.querySelector('#aistat'); if (!el) return;
+    el.textContent = error ? '⚠ The surat-sort function isn’t deployed yet.' : data && data.hasKey ? '✅ Ready.' : '⚠ GEMINI_API_KEY isn’t set.';
+  });
+  sh.addEventListener('change', e => {
+    const x = e.target;
+    if (x.dataset.set) {
+      const k = x.dataset.set, v = x.type === 'checkbox' ? x.checked : (k === 'days' || k === 'max') ? +x.value : x.value.trim();
+      if (k === 'prefix' && !v) return;
+      S.set[k] = v; saveSettings();
+      if (k === 'ai' && v) toast('🤖 AI sorting is on');
+      if (['autoLabel', 'ai', 'days', 'max', 'prefix'].includes(k)) syncAll();
+      if (k === 'ai') openSettings();
+    }
+    if (x.dataset.cname) { const c = catById(x.dataset.cname), v = x.value.trim(); if (v && v !== c.name) { c.aliases = [...new Set([...(c.aliases || []), c.name])]; c.name = v; saveSettings(); render(); } }
+    if (x.dataset.cemo) { const c = catById(x.dataset.cemo); c.emoji = x.value.trim() || '📁'; saveSettings(); render(); }
+  });
+  sh.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.rmacct) removeAccount(b.dataset.rmacct);
+    if (b.dataset.cdel) {
+      const c = catById(b.dataset.cdel);
+      if (!confirm(`Delete “${c.name}”? Its mail moves to Other. The label stays in Gmail; delete it there if you like.`)) return;
+      S.set.cats = S.set.cats.filter(x => x.id !== c.id); S.set.rules = S.set.rules.filter(r => r.cat !== c.id);
+      saveSettings(); categorize().then(render); openSettings();
+    }
+    if (b.dataset.rdel) { S.set.rules = S.set.rules.filter(r => r.id !== b.dataset.rdel); saveSettings(); openSettings(); }
+    const act = b.dataset.act;
+    if (act === 'addcat') { const name = prompt('Name of the new category'); if (!name) return; S.set.cats.splice(S.set.cats.length - 1, 0, {id: 'c' + uid(), name: name.trim(), emoji: '📁', color: ACOLORS[S.set.cats.length % ACOLORS.length], hint: name.trim()}); saveSettings(); openSettings(); }
+    if (act === 'addrule') {
+      const v = sh.querySelector('#rv').value.trim().toLowerCase().replace(/^@/, ''); if (!v) return;
+      S.set.rules.unshift({id: uid(), field: sh.querySelector('#rf').value, value: v, cat: sh.querySelector('#rc').value});
+      saveSettings(); [...S.threads.values()].forEach(t => { if (S.local[t.key] && S.local[t.key].why === 'ai') delete S.local[t.key]; });
+      categorize().then(() => { saveCache(); render(); }); openSettings(); toast('✅ Rule added');
+    }
+    if (act === 'resort') { closeSheet(); S.local = Object.fromEntries(Object.entries(S.local).filter(([, v]) => v.why === 'you')); syncAll(); }
+    if (act === 'signout') { S.sb.auth.signOut().then(() => { localStorage.removeItem(K('tokens')); location.reload(); }); }
+  });
+}
+
+// ---------- events ----------
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-open],[data-acct],[data-cat],[data-view],[data-shut],[data-gread],[data-garch],[data-act],[data-reconnect],[data-toggle],[data-imgs]');
+  if (!b || b.closest('.sheet') && !b.dataset.reconnect && b.dataset.act !== 'add') return;
+  const d = b.dataset;
+  if (d.open) return openThread(d.open);
+  if (d.acct !== undefined) { S.acct = d.acct || null; return render(); }
+  if (d.cat !== undefined) { S.cat = d.cat || null; return render(); }
+  if (d.view) { S.view = d.view; localStorage.setItem(K('view'), d.view); return render(); }
+  if (d.shut) { S.shut.has(d.shut) ? S.shut.delete(d.shut) : S.shut.add(d.shut); store('shut', [...S.shut]); return render(); }
+  if (d.gread || d.garch) {
+    const id = d.gread || d.garch, g = groups(visible()).find(x => x.id === id); if (!g) return;
+    if (d.gread) return markRead(g.items, true);
+    if (g.items.length > 3 && !confirm(`Archive all ${g.items.length} conversations in this group? You can undo right after.`)) return;
+    return archive(g.items);
+  }
+  if (d.reconnect) return connect(d.reconnect);
+  if (d.toggle !== undefined) { const m = S.openData.msgs[+d.toggle]; if (+d.toggle === S.openData.msgs.length - 1) return; m.forceOpen = !m.forceOpen; return renderReader(); }
+  if (d.imgs) { S.imgs.add(d.imgs); return renderReader(); }
+  const t = S.open && S.threads.get(S.open);
+  switch (d.act) {
+    case 'add': return connect();
+    case 'settings': return openSettings();
+    case 'refresh': return syncAll();
+    case 'unread': S.unread = !S.unread; return render();
+    case 'close': return closeReader();
+    case 'archive': return t && archive([t]);
+    case 'toggleread': return t && markRead([t], t.unread);
+    case 'move': return t && openMove(t);
+  }
+});
+document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render(); } });
+document.addEventListener('keydown', e => {
+  if (!S.set || document.querySelector('.veil') || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'Escape') closeSheet(); return; }
+  const v = visible(), i = v.findIndex(t => t.key === S.open), t = S.open && S.threads.get(S.open);
+  if (e.key === 'j' || e.key === 'ArrowDown') { const n = v[Math.min(v.length - 1, i + 1)]; if (n) { openThread(n.key); document.querySelector(`[data-open="${CSS.escape(n.key)}"]`)?.scrollIntoView({block: 'nearest'}); } }
+  else if (e.key === 'k' || e.key === 'ArrowUp') { const n = v[Math.max(0, i - 1)]; if (n) { openThread(n.key); document.querySelector(`[data-open="${CSS.escape(n.key)}"]`)?.scrollIntoView({block: 'nearest'}); } }
+  else if (e.key === 'e' && t) { const n = v[i + 1] || v[i - 1]; archive([t]).then(() => n && openThread(n.key)); }
+  else if (e.key === 'u' && t) markRead([t], t.unread);
+  else if (e.key === 'm' && t) openMove(t);
+  else if (e.key === 'r') syncAll();
+  else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+  else if (e.key === 'Escape') closeReader();
+  else return;
+  e.preventDefault();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.set && Date.now() - (S.last || 0) > 120e3) syncAll(); });
+setInterval(() => { if (!document.hidden && S.set && S.set.accounts.some(a => tokOk(a.email))) syncAll(); }, 4 * 60e3);
+
+// ---------- start ----------
+async function start(){
+  if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (DEMO) { S.set = fixSettings(load('settings', null) || Object.assign({}, DEFAULTS, {accounts: Demo.accounts})); S.set.accounts = Demo.accounts; render(); return syncAll(); }
+  if (!CFG.supabaseUrl) throw new Error('config.js is missing');
+  S.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
+  const {data: {session}} = await S.sb.auth.getSession();
+  if (!session) {
+    $('#app').innerHTML = `<div class="authbox"><div class="authcard">${CK.el('sleep')}<h1>Surat</h1><p>All your Gmail inboxes in one place, sorted for you.</p><button class="btn" id="signin">Sign in with Google</button><div class="sub" style="margin-top:14px"><a class="linkbtn" href="?demo">Try the demo first</a></div></div></div>`;
+    $('#signin').onclick = () => S.sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}});
+    return;
+  }
+  S.user = session.user;
+  const {data: ok} = await S.sb.rpc('is_tracker_member');
+  if (!ok) { $('#app').innerHTML = `<div class="authbox"><div class="authcard"><h1>Not on the list</h1><p>${esc(S.user.email)} isn’t allowed to use Surat.</p><button class="btn ghost" id="so">Sign out</button></div></div>`; $('#so').onclick = () => S.sb.auth.signOut().then(() => location.reload()); return; }
+  S.set = fixSettings(load('settings', null)); render();
+  const {data, error} = await S.sb.from('surat_docs').select('data').eq('id', 'settings').maybeSingle();
+  if (error) toast('⚠ Couldn’t load settings: ' + error.message + (/surat_docs/.test(error.message) ? ' (run surat-setup.sql)' : ''));
+  else if (data) { S.set = fixSettings(data.data); store('settings', S.set); }
+  for (const k of [...S.threads.values()]) [k.cat, k.why] = decide(k);
+  render();
+  if (S.set.accounts.some(a => tokOk(a.email))) syncAll();
+}
+
+// ---------- demo mailbox (?demo) ----------
+const Demo = (() => {
+  const accounts = [{email: 'me@example.com', color: ACOLORS[0]}, {email: 'work@example.com', color: ACOLORS[1]}, {email: 'shop@example.com', color: ACOLORS[2]}];
+  const H = 36e5, now = Date.now();
+  const raw = [
+    [0, 'BCA <bca@bca.co.id>', 'e-Statement Rekening November 2026', 'Nasabah yang terhormat, e-Statement rekening Anda untuk periode November 2026 sudah tersedia.', 1, ['CATEGORY_UPDATES']],
+    [0, 'PLN Mobile <noreply@pln.co.id>', 'Tagihan listrik Desember sudah terbit', 'Tagihan listrik Anda Rp 487.500 jatuh tempo 20 Desember 2026. Bayar lewat PLN Mobile.', 2, ['CATEGORY_UPDATES']],
+    [2, 'Tokopedia <noreply@tokopedia.com>', 'Pesananmu sudah dikirim! INV/20261210/MPL/38812', 'Paket berisi Logitech MX Keys sedang dalam perjalanan. No. resi JP1234567890.', 3, ['CATEGORY_UPDATES']],
+    [2, 'Shopee <info@mail.shopee.co.id>', '🔥 12.12 Birthday Sale: diskon s/d 90% + gratis ongkir', 'Voucher cashback 50% khusus buat kamu. Berlaku sampai 12 Desember!', 4, ['CATEGORY_PROMOTIONS'], 1],
+    [0, 'Traveloka <noreply@traveloka.com>', 'E-ticket: Jakarta (CGK) → Tokyo (HND), 14 Mar 2027', 'Booking ID 1188273. Your flight with Garuda Indonesia GA874 is confirmed.', 5, ['CATEGORY_UPDATES']],
+    [0, 'Google <no-reply@accounts.google.com>', 'Security alert: new sign-in on Windows', 'We noticed a new sign-in to your Google Account on a Windows device. If this was you, no action is needed.', 6, ['CATEGORY_UPDATES']],
+    [1, 'Raka Pratama <raka@studiolima.id>', 'Re: Revisi proposal konten Januari', 'Hai, sudah saya cek revisinya. Bisa kita bahas besok jam 10 lewat Meet?', 1.5, [], 0, 3],
+    [1, 'Google Calendar <calendar-notification@google.com>', 'Invitation: Weekly sync @ Fri 12 Dec 2026 10:00 (WIB)', 'Raka Pratama has invited you to Weekly sync. Join with Google Meet.', 7, ['CATEGORY_UPDATES']],
+    [0, 'Mama <mama@example.com>', 'Natal nanti pulang ke Bandung?', 'Nak, Natal nanti jadi pulang? Mama mau masak rendang, kabari ya.', 8, ['CATEGORY_PERSONAL']],
+    [0, 'Medium Daily Digest <noreply@medium.com>', 'How I organised 5 inboxes in one week', 'Stories for you based on your reading history. 6 min read.', 9, ['CATEGORY_UPDATES'], 1],
+    [0, 'Netflix <info@account.netflix.com>', 'Your membership will renew on 15 December', 'Your Premium plan will renew for Rp 186.000. Update your payment method anytime.', 10, ['CATEGORY_UPDATES']],
+    [2, 'Lazada <promo@lazada.co.id>', 'Flash sale jam 12 siang: hemat sampai 70%', 'Jangan sampai kehabisan! Produk pilihan mulai Rp 9.900.', 11, ['CATEGORY_PROMOTIONS'], 1],
+    [0, 'LinkedIn <messages-noreply@linkedin.com>', 'You appeared in 23 searches this week', 'See who’s looking at your profile and grow your network.', 12, ['CATEGORY_SOCIAL'], 1],
+    [1, 'Figma <no-reply@figma.com>', 'Dimas commented on “Onboarding v3”', '“Can we make the cat bigger on this screen?” Reply in Figma.', 13, ['CATEGORY_UPDATES']],
+    [0, 'Jenius <notifikasi@jenius.com>', 'Transfer masuk Rp 3.500.000', 'Kamu menerima transfer dari PT Studio Lima Kreatif ke rekening Jenius kamu.', 14, ['CATEGORY_UPDATES']],
+    [0, 'Agoda <no-reply@agoda.com>', 'Booking confirmed: Hotel Granvia Kyoto, 18–21 Mar', 'Your reservation is confirmed. Booking ID 8827391. Check-in from 15:00.', 20, ['CATEGORY_UPDATES']],
+    [2, 'Zalora <hello@zalora.co.id>', 'New in: Sneakers for your weekend', 'Discover the latest drops from brands you love. Free returns.', 22, ['CATEGORY_PROMOTIONS'], 1],
+    [1, 'Telkomsel <noreply@telkomsel.com>', 'Invoice Telkomsel Halo Desember 2026', 'Tagihan Telkomsel Halo Anda sebesar Rp 215.000. Jatuh tempo 18 Desember.', 26, ['CATEGORY_UPDATES']],
+    [0, 'GoPay <no-reply@gojek.com>', 'Kode OTP GoPay kamu: 482913', 'Jangan berikan kode ini ke siapa pun, termasuk pihak Gojek.', 0.3, ['CATEGORY_UPDATES']],
+    [0, 'Dinda <dinda@example.com>', 'Undangan pernikahan Dinda & Bima 💍', 'Halo! Kami mengundang kamu ke acara pernikahan kami tanggal 7 Februari di Jakarta.', 30, ['CATEGORY_PERSONAL']],
+    [1, 'Substack <newsletter@substack.com>', 'Lenny’s Newsletter: The art of saying no', 'This week: how the best PMs prioritise. Plus, a template you can steal.', 33, ['CATEGORY_UPDATES'], 1],
+    [2, 'Shopee <noreply@shopee.co.id>', 'Pesanan 2612104ABC telah diterima', 'Pesanan kamu telah diterima. Jangan lupa beri penilaian untuk produk ini.', 36, ['CATEGORY_UPDATES']],
+    [0, 'Bibit <no-reply@bibit.id>', 'Laporan portofolio bulanan kamu', 'Portofolio reksa dana kamu naik 1,8% bulan ini. Lihat detailnya di aplikasi.', 40, ['CATEGORY_UPDATES']],
+    [1, 'Ayu (Client) <ayu@kopisenja.co>', 'Brief campaign Ramadan 2027', 'Hi, attached the brief for the Ramadan campaign. Deadline for first draft is 5 Jan.', 44, [], 0, 2, true],
+    [0, 'Spotify <no-reply@spotify.com>', 'Your receipt from Spotify', 'Premium Individual Rp 64.990. Thanks for being a Premium member.', 50, ['CATEGORY_UPDATES']],
+    [0, 'Instagram <security@mail.instagram.com>', 'you have 4 new notifications', 'See what you missed: raka.p liked your reel and 3 others.', 52, ['CATEGORY_SOCIAL'], 1],
+    [2, 'Kopi Kenangan <hello@kopikenangan.com>', 'Buy 1 Get 1 khusus Jumat ini ☕', 'Tunjukkan voucher ini di kasir. Berlaku di semua outlet Jakarta.', 60, ['CATEGORY_PROMOTIONS'], 1],
+    [1, 'GitHub <noreply@github.com>', '[my-site] Deploy succeeded', 'Deploy preview for main is ready.', 70, ['CATEGORY_UPDATES']],
+  ];
+  const box = {}, labels = {};
+  accounts.forEach(a => { box[a.email] = []; labels[a.email] = [['INBOX', 'INBOX'], ['UNREAD', 'UNREAD'], ['CATEGORY_UPDATES', 'CATEGORY_UPDATES'], ['CATEGORY_PROMOTIONS', 'CATEGORY_PROMOTIONS'], ['CATEGORY_SOCIAL', 'CATEGORY_SOCIAL'], ['CATEGORY_PERSONAL', 'CATEGORY_PERSONAL']].map(([id, name]) => ({id, name})); });
+  const b64 = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_');
+  raw.forEach(([ai, from, subj, snip, hrs, cats, unsub, n, attach], i) => {
+    const acct = accounts[ai].email, id = 't' + (1000 + i), msgs = [];
+    for (let k = (n || 1) - 1; k >= 0; k--) {
+      const mine = k % 2 === 1, f = mine ? `Me <${acct}>` : from;
+      const body = `<div style="font-family:sans-serif;max-width:560px"><p>${mine ? 'Siap, terima kasih! Nanti saya kabari lagi.' : snip}</p>${!mine && unsub ? '<p><a href="https://example.com" style="background:#1238a0;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Lihat sekarang</a></p><p style="color:#888;font-size:12px">You get this email because you subscribed. Unsubscribe anytime.</p>' : ''}<p style="color:#666">— ${esc(parseFrom(f).name)}</p></div>`;
+      msgs.push({id: id + 'm' + k, threadId: id, internalDate: String(now - (hrs + k * 3) * H), snippet: mine ? 'Siap, terima kasih!' : snip,
+        labelIds: ['INBOX', ...cats, ...(hrs < 15 && !mine && k === 0 ? ['UNREAD'] : [])],
+        payload: {mimeType: 'multipart/mixed', headers: [{name: 'From', value: f}, {name: 'To', value: mine ? parseFrom(from).email : acct}, {name: 'Subject', value: (k < (n || 1) - 1 ? 'Re: ' : '') + subj.replace(/^Re: /, '')}, ...(unsub ? [{name: 'List-Unsubscribe', value: '<https://example.com/unsub>'}] : [])],
+          parts: [{mimeType: 'text/html', body: {data: b64(body)}}, ...(attach && k === 0 ? [{mimeType: 'application/pdf', filename: 'Brief-Ramadan-2027.pdf', body: {attachmentId: 'a1', size: 182000}}] : [])]}});
+    }
+    msgs.reverse();
+    box[acct].push({id, historyId: '1', messages: msgs});
+  });
+  const meta = th => ({id: th.id, historyId: th.historyId, messages: th.messages.map(m => Object.assign({}, m, {payload: {headers: m.payload.headers}}))});
+  return {
+    accounts,
+    ai: batch => Object.fromEntries(batch.map((t, i) => [i, guess(t)])),
+    async call(acct, path, method, body){
+      await sleep(40);
+      const L = labels[acct], th = box[acct];
+      if (path === 'labels' && method === 'GET') return {labels: L};
+      if (path === 'labels' && method === 'POST') { const l = {id: 'Label_' + uid(), name: body.name}; L.push(l); return l; }
+      if (path.startsWith('labels/')) { const l = L.find(x => x.id === path.slice(7)); l.name = body.name; return l; }
+      if (path.startsWith('threads?')) return {threads: th.filter(t => t.messages.some(m => m.labelIds.includes('INBOX'))).map(t => ({id: t.id, historyId: t.historyId}))};
+      if (path.startsWith('threads/')) { const id = path.slice(8).split('?')[0], t = th.find(x => x.id === id); return /format=full/.test(path) ? t : meta(t); }
+      if (path === 'messages/batchModify') {
+        th.forEach(t => { let ch = false; t.messages.forEach(m => { if (!body.ids.includes(m.id)) return; ch = true;
+          m.labelIds = m.labelIds.filter(l => !(body.removeLabelIds || []).includes(l)).concat((body.addLabelIds || []).filter(l => !m.labelIds.includes(l))); });
+          if (ch) t.historyId = String(+t.historyId + 1); });
+        return {};
+      }
+      throw new Error('demo: ' + path);
+    },
+  };
+})();
+
+start().catch(e => { $('#app').innerHTML = `<div class="loading">Surat couldn’t open.<br><br><code>${esc(e.message)}</code></div>`; });
+</script>
+</body>
+</html>
