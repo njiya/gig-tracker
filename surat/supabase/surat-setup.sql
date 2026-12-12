@@ -1,0 +1,17 @@
+-- Surat (mail) — run this once in Supabase → SQL Editor → New query → Run.
+-- Same project and allowlist (tracker_members) as the tracker. Safe to run again.
+-- Surat keeps only its settings here (categories, rules, which Gmail addresses you linked).
+-- Your mail stays in Gmail, and the access keys for Gmail stay on your own device.
+create table if not exists public.surat_docs (
+  user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  id         text not null,                 -- 'settings'
+  data       jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+alter table public.surat_docs enable row level security;
+drop policy if exists "surat own rows" on public.surat_docs;
+create policy "surat own rows" on public.surat_docs
+  for all to authenticated
+  using (user_id = auth.uid() and public.is_tracker_member())
+  with check (user_id = auth.uid() and public.is_tracker_member());

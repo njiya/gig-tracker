@@ -1,0 +1,49 @@
+# Surat — all your Gmail in one place
+
+Surat means "letter". It lives inside the tracker at `/surat/` (the **Mail** button in the sidebar) and uses the tracker's Supabase project, Google sign-in and `tracker_members` allowlist. If you're signed in to the tracker, you're signed in to Surat.
+
+## What it does
+
+- **One inbox for every Gmail account.** Link as many Gmail addresses as you like. Surat shows their inboxes together, newest first, with a colour per account.
+- **Sorts your mail into categories:** Bills, Banking, Orders, Travel, Work, Personal, Security, Newsletters, Promotions, Social and Other. Rename them, change the emoji, add your own, or delete them in Settings.
+- **Groups it four ways:** by category, by sender (great for spotting who floods you), by account, or just newest first. Each group has **Mark read** and **Archive all**.
+- **Puts labels back in Gmail.** Every sorted email gets a `Surat/Bills`-style label in its own Gmail account, so the Gmail app on your phone shows the same groups. You can turn this off.
+- **Learns from you.** Press **Move** on an email, pick a category, keep "Always put mail from … here" ticked, and Surat makes a rule. Rules are listed in Settings, where you can also add rules by address, domain or subject words.
+- **Optional AI sorting** with a Gemini key, for mail no rule covers. Only the sender, subject and the short preview line go to Gemini, through your own Supabase function. It's off until you switch it on.
+- **Read mail right there.** Remote pictures are hidden until you press "Show pictures", so senders can't track that you opened it. Mailing lists get an **Unsubscribe** link. **Gmail ↗** opens the same conversation in Gmail.
+- **Desktop keys:** `J`/`K` next and previous, `E` archive, `U` mark unread, `M` move, `R` refresh, `/` search, `Esc` close.
+
+Rules are checked in this order: a Surat label already in Gmail, your own Move, your rules, AI, then Surat's built-in guess (which knows Indonesian banks, shops, airlines and words like *tagihan* and *pesanan*).
+
+Try it without any setup: open the site with `?demo` at the end of the address. It uses pretend mail for three pretend accounts.
+
+## How Gmail access works
+
+Each Gmail account is linked with Google's own pop-up, asking for permission to read and label your mail (`gmail.modify`). Surat can't delete mail or send mail.
+The key Google gives back lasts about an hour and is kept only in that browser. After that, Surat shows a **Reconnect** button for the account (one tap, no password if you're still signed in to Google).
+Nothing from your mail is stored in Supabase: only your settings, categories, rules and the list of linked addresses.
+
+Because nothing runs on a server, Surat sorts and labels new mail when you open it (and every few minutes while it's open), not in the background.
+
+## Setup (about 15 minutes)
+
+### 1. Create the settings table
+Supabase (the tracker's project) → **SQL Editor** → New query → paste **`supabase/surat-setup.sql`** → Run.
+
+### 2. Turn on the Gmail API in Google Cloud
+Use the same Google Cloud project as the tracker's Google sign-in.
+1. **APIs & Services → Library** → search **Gmail API** → **Enable**.
+2. **Google Auth Platform → Data access** → **Add or remove scopes** → tick `.../auth/gmail.modify` → Update → Save.
+3. **Google Auth Platform → Audience**: leave the app in **Testing**, and under **Test users** add **every Gmail address** you want to link. Google only lets listed test users link a Gmail account to an app it hasn't reviewed.
+4. **Clients** → open your **Web application** client → under **Authorized JavaScript origins** add `https://njiya.github.io`. Copy the **Client ID**, and paste it in Surat under **Settings → Google client ID**.
+
+When you link an account Google will say the app isn't verified. That's expected for your own app: press **Continue**.
+
+### 3. Allow sign-in on the Surat page
+Supabase → **Authentication → URL Configuration → Redirect URLs** → add `https://njiya.github.io/gig-tracker/surat/**` (skip if a wider `https://njiya.github.io/**` is already there).
+
+### 4. AI sorting (optional)
+Get a free key at Google AI Studio, then Supabase → **Edge Functions → Secrets** → add `GEMINI_API_KEY`.
+**Edge Functions → Deploy a new function → Via Editor** → name it `surat-sort` → paste **`supabase/surat-sort.ts`** → Deploy. Then switch on **Settings → Sort with AI**.
+
+GitHub Pages publishes the page itself on every push to `main`; nothing to do there.
