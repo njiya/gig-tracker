@@ -262,6 +262,23 @@ button.srow:hover{background:#FAFAFC}
   .sheet{border-radius:var(--r-xl) var(--r-xl) 0 0;max-height:92vh}
 }
 @media (min-width:900px){.rbar .back{display:none}}
+
+/* account pictures + stats */
+.aav{position:relative;width:22px;height:22px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--c);color:#fff;font-size:11px;font-weight:600;overflow:hidden;box-shadow:0 0 0 1.5px #fff,0 0 0 3px color-mix(in srgb,var(--c) 55%,transparent)}
+.aav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.aav.sm{width:20px;height:20px;font-size:10px;box-shadow:0 0 0 1.5px #FBFBFD,0 0 0 3px color-mix(in srgb,var(--c) 60%,transparent)}
+.aav.lg{width:40px;height:40px;font-size:16px;box-shadow:0 0 0 2.5px var(--window),0 0 0 4.5px color-mix(in srgb,var(--c) 60%,transparent)}
+.stack{display:flex;align-items:center;padding-left:4px}
+.stack .aav + .aav{margin-left:-12px}
+.lhead .ttl>.ci{width:40px;height:40px;font-size:17px;border-radius:11px}
+.stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.st{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;background:var(--surface);border:1px solid var(--hairline);font-size:12.5px;color:var(--label-2);white-space:nowrap}
+.st b{color:var(--label);font-weight:600;font-variant-numeric:tabular-nums}
+.st i{font-size:11.5px;color:var(--label-3)}
+.st.un{background:var(--accent-tint);border-color:transparent;color:var(--accent)}
+.st.un b{color:var(--accent)}
+.st.un i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.st.ok{background:#E9F7EE;border-color:transparent;color:#1E7B3C}.st.ok i{color:#1E7B3C}
 /* scrollbars */
 *{scrollbar-width:thin;scrollbar-color:transparent transparent}
 *:hover{scrollbar-color:rgba(0,0,0,.22) transparent}
@@ -319,7 +336,8 @@ button.srow:hover{background:#FAFAFC}
 'use strict';
 const CFG = window.SURAT_CONFIG || {};
 const DEMO = /[?&]demo\b/.test(location.search);
-const SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
+const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
+const SCOPE = GMAIL_SCOPE + ' https://www.googleapis.com/auth/userinfo.profile';
 const K = n => (DEMO ? 'surat-demo-' : 'surat-') + n;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -684,6 +702,19 @@ function gisReady(){
     document.head.appendChild(s);
   });
 }
+const picTried = new Set();
+async function fetchPic(email){
+  if (DEMO || picTried.has(email) || !tokOk(email)) return; picTried.add(email);
+  try {
+    const u = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {headers: {Authorization: 'Bearer ' + S.tok[email].token}}).then(x => x.ok ? x.json() : null);
+    const a = S.set.accounts.find(x => x.email === email);
+    if (u && u.picture && a && (a.pic !== u.picture || a.name !== u.name)) { a.pic = u.picture; a.name = u.name || ''; saveSettings(); render(); }
+  } catch (e) {}
+}
+function acctAv(email, cls = ''){
+  const a = S.set.accounts.find(x => x.email === email) || {}, c = a.color || '#66729c';
+  return `<span class="aav ${cls}" style="--c:${c}" title="${esc(email)}">${a.pic ? `<img src="${esc(a.pic)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<span>${esc(email[0].toUpperCase())}</span></span>`;
+}
 async function connect(hint){
   if (DEMO) return toast('This is the demo, so the accounts are pretend');
   const cid = (CFG.googleClientId || S.set.clientId || '').trim();
@@ -696,7 +727,7 @@ async function connect(hint){
       tc.requestAccessToken();
     });
     if (r.error) throw new Error(r.error_description || r.error);
-    if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) throw new Error('Gmail access wasn’t allowed. Try again and tick the Gmail box on Google’s screen.');
+    if (!google.accounts.oauth2.hasGrantedAllScopes(r, GMAIL_SCOPE)) throw new Error('Gmail access wasn’t allowed. Try again and tick the Gmail box on Google’s screen.');
     const p = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile', {headers: {Authorization: 'Bearer ' + r.access_token}}).then(x => x.json());
     if (!p.emailAddress) throw new Error((p.error && p.error.message) || 'Couldn’t read the Gmail address');
     const email = p.emailAddress.toLowerCase();
@@ -707,6 +738,7 @@ async function connect(hint){
       saveSettings(); toast('✅ Added ' + email);
     } else toast('✅ ' + email + ' is connected');
     S.status[email] = null; closeSheet(); render();
+    fetchPic(email);
     await syncAll(email);
   } catch (e) { if (e.message !== 'closed') toast('⚠ ' + e.message); }
 }
@@ -780,7 +812,7 @@ function sideHTML(){
   h += nav('data-acct=""', !S.acct, '<i class="fa-solid fa-inbox"></i>', 'All inboxes', {n: un(all) || all.length, u: un(all)});
   for (const a of S.set.accounts) {
     const ts = all.filter(t => t.acct === a.email), bad = !tokOk(a.email);
-    h += nav(`data-acct="${esc(a.email)}"`, S.acct === a.email, `<span class="dot" style="--c:${a.color}"></span>`, esc(acctShort(a.email)), bad ? null : {n: un(ts) || ts.length, u: un(ts)}, bad ? '<span class="warn">reconnect</span>' : '');
+    h += nav(`data-acct="${esc(a.email)}"`, S.acct === a.email, acctAv(a.email, 'sm'), esc(acctShort(a.email)), bad ? null : {n: un(ts) || ts.length, u: un(ts)}, bad ? '<span class="warn">reconnect</span>' : '');
   }
   h += `<button class="nav" data-act="add"><span class="em"><i class="fa-solid fa-plus"></i></span><span class="nm muted">Add Gmail account</span></button>`;
   h += `<h3>Categories ${S.cat ? '<button class="linkbtn" data-cat="">Show all</button>' : ''}</h3>`;
@@ -795,9 +827,12 @@ function sideHTML(){
   return h;
 }
 function headHTML(){
-  const all = [...S.threads.values()], un = all.filter(t => t.unread).length;
-  const title = S.cat ? esc(catById(S.cat).name) : S.acct ? esc(acctShort(S.acct)) : 'Mail';
-  return `<div class="top"><div class="ttl"><button class="sidetog" data-act="side" title="${S.sideShut ? 'Show' : 'Hide'} mailboxes ([)"><i class="fa-solid fa-table-columns"></i></button><div><h1>${title}</h1><div class="sub">${un ? un + ' unread · ' : ''}${all.length} conversations · ${S.set.accounts.length} account${S.set.accounts.length === 1 ? '' : 's'}</div></div></div>
+  const all = [...S.threads.values()].filter(t => (!S.acct || t.acct === S.acct) && (!S.cat || t.cat === S.cat)), un = all.filter(t => t.unread).length;
+  const title = S.cat ? esc(catById(S.cat).name) : S.acct ? esc(acctShort(S.acct)) : 'All inboxes';
+  const accts = S.acct ? [S.acct] : S.set.accounts.map(a => a.email);
+  const pics = S.cat ? cic(catById(S.cat)) : accts.length ? `<span class="stack">${accts.slice(0, 4).map(e => acctAv(e, 'lg')).join('')}</span>` : '';
+  const nAcc = accts.length, fmt = n => n.toLocaleString('en-US');
+  return `<div class="top"><div class="ttl"><button class="sidetog" data-act="side" title="${S.sideShut ? 'Show' : 'Hide'} mailboxes ([)"><i class="fa-solid fa-table-columns"></i></button>${pics}<div><h1>${title}</h1><div class="stats">${un ? `<span class="st un"><i></i><b>${fmt(un)}</b> unread</span>` : `<span class="st ok"><i class="fa-solid fa-check"></i>All read</span>`}<span class="st"><i class="fa-regular fa-comments"></i><b>${fmt(all.length)}</b> conversation${all.length === 1 ? '' : 's'}</span>${S.acct ? `<span class="st"><i class="fa-regular fa-envelope"></i>${esc(S.acct)}</span>` : `<span class="st"><i class="fa-regular fa-user"></i><b>${nAcc}</b> account${nAcc === 1 ? '' : 's'}</span>`}</div></div></div>
     <div style="display:flex;gap:6px"><button class="iconbtn" data-act="readall" title="Mark everything shown here as read" ${un ? '' : 'disabled'}><i class="fa-solid fa-check-double"></i><span class="lbl">Mark all read</span></button><button class="iconbtn" data-act="refresh" title="Refresh (R)" ${S.syncing ? 'disabled' : ''}><i class="fa-solid fa-rotate-right"></i></button><button class="iconbtn mtop" data-act="settings" title="Settings"><i class="fa-solid fa-gear"></i></button></div></div>
     <div class="row2"><div class="search"><input type="text" id="q" placeholder="Search sender, subject…" value="${esc(S.q)}" autocomplete="off"><button class="chip${S.unread ? ' on' : ''}" data-act="unread">Unread</button></div>
     <div class="chips mtop">${[['', 'All']].concat(S.set.accounts.length > 1 ? S.set.accounts.map(a => [a.email, acctShort(a.email)]) : []).map(([e, n]) => `<button class="chip${(S.acct || '') === e ? ' on' : ''}" data-acct="${esc(e)}">${e ? `<span class="dot" style="--c:${acctColor(e)}"></span>` : ''}${esc(n)}</button>`).join('')}${S.cat ? `<button class="chip on" data-cat="">${esc(catById(S.cat).name)} <i class="fa-solid fa-xmark"></i></button>` : ''}</div>
@@ -830,6 +865,7 @@ function render(){
   }
   const rail = app.querySelector('.sidebar'); if (!rail.innerHTML) rail.innerHTML = railHTML();
   app.querySelector('.app').classList.toggle('noside', !!S.sideShut);
+  S.set.accounts.forEach(a => { if (!a.pic) fetchPic(a.email); });
   app.querySelector('.side').innerHTML = sideHTML();
   const lh = app.querySelector('.lhead'), focus = document.activeElement && document.activeElement.id === 'q';
   const pos = focus ? document.activeElement.selectionStart : 0;
