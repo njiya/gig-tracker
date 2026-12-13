@@ -279,6 +279,41 @@ button.srow:hover{background:#FAFAFC}
 .st.un b{color:var(--accent)}
 .st.un i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
 .st.ok{background:#E9F7EE;border-color:transparent;color:#1E7B3C}.st.ok i{color:#1E7B3C}
+
+/* toolbar + controls revamp */
+.search input{height:40px;border-radius:12px;font-size:14px;transition:border-color .15s,box-shadow .15s}
+.search input:focus{outline:none;border-color:var(--accent);box-shadow:var(--focus-ring)}
+.togg{height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 15px;border-radius:12px;background:var(--surface);border:1px solid var(--hairline);font-size:13.5px;font-weight:500;color:var(--label);white-space:nowrap;transition:all .15s}
+.togg i{font-size:7px;color:var(--label-3)}
+.togg:hover{border-color:var(--fill-strong)}
+.togg.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.togg.on i{color:#fff}
+.lhead .row2 .seg{margin-top:10px;height:40px;padding:3px;border-radius:12px;background:var(--fill)}
+.seg button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;color:var(--label-2);transition:color .15s,background .15s}
+.seg button i{font-size:11.5px}
+.seg button:hover{color:var(--label)}
+.seg button.on{color:var(--accent);font-weight:600}
+.aicard{display:flex;gap:12px;align-items:center;margin:6px 0 10px;padding:12px 14px;border-radius:var(--r-xl);background:linear-gradient(135deg,#F3EEFF,#EAF3FF);border:1px solid rgba(110,80,220,.12)}
+.aicard .spark{width:34px;height:34px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#8B5CF6,#0068D6);box-shadow:0 4px 12px rgba(110,80,220,.3);animation:float 2s ease-in-out infinite}
+.aicard .grow{display:flex;flex-direction:column;min-width:0}
+.aicard b{font-size:13.5px;font-weight:600;color:#2E1F66}
+.aicard small{font-size:12px;color:#5B5480;margin-top:1px}
+.aicard .bar{display:block;height:5px;border-radius:5px;background:rgba(110,80,220,.14);margin-top:7px;overflow:hidden}
+.aicard .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#8B5CF6,#0068D6);transition:width .5s ease}
+.tb{display:inline-flex;align-items:stretch;background:var(--surface);border:1px solid var(--hairline);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04);overflow:hidden}
+.tb button{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;font-size:13px;font-weight:500;color:var(--label);transition:background .15s,color .15s}
+.tb button + button{border-left:1px solid var(--hairline)}
+.tb button i{font-size:13px;color:var(--label-2);transition:color .15s}
+.tb button:hover{background:#F5F8FF;color:var(--accent)}
+.tb button:hover i{color:var(--accent)}
+.tb button.danger:hover{background:#FFF1F0;color:#D70015}
+.tb button.danger:hover i{color:#D70015}
+.glink{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border-radius:12px;font-size:13px;font-weight:500;color:var(--accent);text-decoration:none}
+.glink:hover{background:var(--accent-tint)}
+.glink i{font-size:11px}
+@media (max-width:1280px){.seg button i{display:none}}
+@media (max-width:1100px){.tb button span,.glink span{display:none}.tb button{padding:0 13px}}
+@media (max-width:899px){.seg button i{display:inline}.seg button span{font-size:12.5px}.tb button span{display:none}}
 /* scrollbars */
 *{scrollbar-width:thin;scrollbar-color:transparent transparent}
 *:hover{scrollbar-color:rgba(0,0,0,.22) transparent}
@@ -636,13 +671,13 @@ async function categorize(){
 async function aiSort(list){
   for (let i = 0; i < list.length; i += 40) {
     const batch = list.slice(i, i + 40);
-    S.aiStatus = `Sorting ${Math.min(i + 40, list.length)} of ${list.length} with AI…`; render();
+    S.aiStatus = `Sorting ${Math.min(i + 40, list.length)} of ${list.length} with AI…`; S.aiProg = {done: i, total: list.length}; render();
     try {
       const res = DEMO ? Demo.ai(batch) : await callAI(batch);
       batch.forEach((t, k) => { const c = res[k]; if (c && S.set.cats.find(x => x.id === c)) { t.cat = c; t.why = 'ai'; S.local[t.key] = {cat: c, why: 'ai'}; } });
     } catch (e) { toast('⚠ AI sorting stopped: ' + e.message); break; }
   }
-  S.aiStatus = null;
+  S.aiStatus = null; S.aiProg = null;
 }
 async function callAI(batch){
   const {data, error} = await S.sb.functions.invoke('surat-sort', {body: {
@@ -859,7 +894,7 @@ function listHTML(){
   const errs = S.set.accounts.filter(a => /^⚠/.test(S.status[a.email] || ''));
   errs.forEach(a => h += `<div class="banner warn"><span class="grow">${esc(a.email)}: ${esc(S.status[a.email].slice(2))}</span></div>`);
   if (!v.length && S.syncing) return h + `<div class="list">${Array.from({length: 7}, (_, i) => `<div class="skel"><span class="a shim"></span><span class="ls"><span class="l shim" style="width:${40 + (i * 17) % 30}%"></span><span class="l shim" style="width:${70 + (i * 11) % 25}%"></span><span class="l shim" style="width:${55 + (i * 23) % 35}%"></span></span></div>`).join('')}</div>`;
-  if (S.aiStatus) h += `<div class="banner"><span class="spin"></span><span class="grow">${esc(S.aiStatus)}</span></div>`;
+  if (S.aiStatus) { const pg = S.aiProg || {done: 0, total: 1}, pct = Math.max(4, Math.round(pg.done / pg.total * 100)); h += `<div class="aicard"><span class="spark"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span class="grow"><b>Sorting with AI</b><small>${pg.done} of ${pg.total} emails done</small><span class="bar"><i style="width:${pct}%"></i></span></span></div>`; }
   if (!v.length && !S.syncing) return h + `<div class="empty"><i class="fa-regular fa-circle-check"></i><b>${S.q ? 'Nothing matches' : S.unread ? 'All read' : 'Nothing here'}</b>${S.q ? 'Try another word.' : 'Nice and quiet.'}</div>`;
   for (const g of gs) {
     const gid = S.view + ':' + g.id, shut = S.shut.has(gid), un = g.items.filter(t => t.unread).length;
@@ -898,9 +933,9 @@ function headHTML(){
   const nAcc = accts.length, fmt = n => n.toLocaleString('en-US');
   return `<div class="top"><div class="ttl"><button class="sidetog" data-act="side" title="${S.sideShut ? 'Show' : 'Hide'} mailboxes ([)"><i class="fa-solid fa-table-columns"></i></button>${pics}<div><h1>${title}</h1><div class="stats">${un ? `<span class="st un"><i></i><b>${fmt(un)}</b> unread</span>` : `<span class="st ok"><i class="fa-solid fa-check"></i>All read</span>`}<span class="st"><i class="fa-regular fa-comments"></i><b>${fmt(all.length)}</b> conversation${all.length === 1 ? '' : 's'}</span>${S.acct ? `<span class="st"><i class="fa-regular fa-envelope"></i>${esc(S.acct)}</span>` : `<span class="st"><i class="fa-regular fa-user"></i><b>${nAcc}</b> account${nAcc === 1 ? '' : 's'}</span>`}</div></div></div>
     <div style="display:flex;gap:6px"><button class="iconbtn" data-act="readall" title="Mark everything shown here as read" ${un ? '' : 'disabled'}><i class="fa-solid fa-check-double"></i><span class="lbl">Mark all read</span></button><button class="iconbtn" data-act="refresh" title="Refresh (R)" ${S.syncing ? 'disabled' : ''}><i class="fa-solid fa-rotate-right"></i></button><button class="iconbtn mtop" data-act="settings" title="Settings"><i class="fa-solid fa-gear"></i></button></div></div>
-    <div class="row2"><div class="search"><input type="text" id="q" placeholder="Search sender, subject…" value="${esc(S.q)}" autocomplete="off"><button class="chip${S.unread ? ' on' : ''}" data-act="unread">Unread</button></div>
+    <div class="row2"><div class="search"><input type="text" id="q" placeholder="Search sender, subject…" value="${esc(S.q)}" autocomplete="off"><button class="togg${S.unread ? ' on' : ''}" data-act="unread" title="Show only unread"><i class="fa-solid fa-circle"></i>Unread</button></div>
     <div class="chips mtop">${[['', 'All']].concat(S.set.accounts.length > 1 ? S.set.accounts.map(a => [a.email, acctShort(a.email)]) : []).map(([e, n]) => `<button class="chip${(S.acct || '') === e ? ' on' : ''}" data-acct="${esc(e)}">${e ? `<span class="dot" style="--c:${acctColor(e)}"></span>` : ''}${esc(n)}</button>`).join('')}${S.cat ? `<button class="chip on" data-cat="">${esc(catById(S.cat).name)} <i class="fa-solid fa-xmark"></i></button>` : ''}</div>
-    <div class="seg">${[['all', 'Newest'], ['cats', 'Categories'], ['senders', 'Senders'], ['accounts', 'Accounts']].map(([v, n]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${n}</button>`).join('')}</div></div><div class="progress${S.syncing ? ' on' : ''}"></div>`;
+    <div class="seg">${[['all', 'Newest', 'fa-clock'], ['cats', 'Categories', 'fa-shapes'], ['senders', 'Senders', 'fa-user-group'], ['accounts', 'Accounts', 'fa-at']].map(([v, n, ic]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}"><i class="fa-solid ${ic}"></i><span>${n}</span></button>`).join('')}</div></div><div class="progress${S.syncing ? ' on' : ''}"></div>`;
 }
 function selbarHTML(){
   const n = S.picked.size; if (!n) return '';
@@ -986,7 +1021,7 @@ function renderReader(){
   R.classList.toggle('show', !!t);
   if (!t) { R.innerHTML = `<div class="rempty"><i class="fa-regular fa-envelope-open"></i>Pick an email to read it here.<div class="sub" style="margin-top:6px">Keys: J/K move · E archive · # delete · U unread · M move · R refresh · X select · [ mailboxes</div></div>`; return; }
   const c = catById(t.cat), d = S.openData;
-  let h = `<div class="rbar"><button class="iconbtn back" data-act="close"><i class="fa-solid fa-chevron-left"></i>Back</button><button class="iconbtn" data-act="archive" title="Archive (E)"><i class="fa-solid fa-box-archive"></i>Archive</button><button class="iconbtn" data-act="trash" title="Delete (#)"><i class="fa-solid fa-trash-can"></i>Delete</button><button class="iconbtn" data-act="toggleread" title="Mark unread (U)"><i class="fa-${t.unread ? 'regular fa-envelope-open' : 'solid fa-envelope'}"></i>${t.unread ? 'Mark read' : 'Mark unread'}</button><button class="iconbtn" data-act="move" title="Move (M)"><i class="fa-solid fa-folder-open"></i>Move</button><span class="grow"></span><a class="iconbtn" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(t.acct)}#all/${t.id}" target="_blank" rel="noopener" title="Open in Gmail"><i class="fa-solid fa-arrow-up-right-from-square"></i>Gmail</a></div>`;
+  let h = `<div class="rbar"><button class="iconbtn back" data-act="close"><i class="fa-solid fa-chevron-left"></i>Back</button><div class="tb"><button data-act="archive" title="Archive (E)"><i class="fa-solid fa-box-archive"></i><span>Archive</span></button><button data-act="toggleread" title="${t.unread ? 'Mark read' : 'Mark unread'} (U)"><i class="fa-${t.unread ? 'regular fa-envelope-open' : 'solid fa-envelope'}"></i><span>${t.unread ? 'Mark read' : 'Mark unread'}</span></button><button data-act="move" title="Move (M)"><i class="fa-solid fa-folder-open"></i><span>Move</span></button><button class="danger" data-act="trash" title="Delete (#)"><i class="fa-solid fa-trash-can"></i><span>Delete</span></button></div><span class="grow"></span><a class="glink" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(t.acct)}#all/${t.id}" target="_blank" rel="noopener" title="Open in Gmail"><span>Open in Gmail</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a></div>`;
   h += `<div class="rsubj">${esc(t.subject)}</div><div class="tags"><span class="tag" style="--c:${c.color}"><i class="fa-solid ${c.icon}"></i>${esc(c.name)}</span><span class="tag" style="--c:${acctColor(t.acct)}">${esc(t.acct)}</span></div>`;
   if (!d) h += `<div class="rskel"><span class="l shim" style="width:38%"></span><span class="l shim" style="width:24%"></span><span style="height:10px"></span><span class="l shim" style="width:92%"></span><span class="l shim" style="width:86%"></span><span class="l shim" style="width:70%"></span><span class="l shim" style="width:80%"></span></div>`;
   else if (d.err === 'auth') h += `<div class="banner warn" style="margin-top:14px"><span class="grow">${esc(t.acct)} needs a quick reconnect.</span><button class="btn sm" data-reconnect="${esc(t.acct)}">Reconnect</button></div>`;
