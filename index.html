@@ -1004,6 +1004,59 @@ label > i.fa-solid,label > i.fa-brands,label > i.fa-regular{display:none}
 .td-fab:active{transform:scale(.97)}
 #todo-panel{padding-bottom:96px}
 @media(max-width:820px){.td-fab{right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;padding:0;justify-content:center;border-radius:50%}.td-fab span{display:none}}
+
+/* To-Do task form */
+.td-modal{max-width:620px}
+.td-modal .modal-body{gap:18px;padding:18px 22px 20px}
+.td-modal .modal-header{padding:16px 22px}
+.td-modal .modal-footer{padding:12px 22px;align-items:center}
+.td-modal .modal-body .tdm-title{border:0!important;box-shadow:none!important;padding:0!important;height:auto!important;font-size:22px!important;font-weight:600!important;letter-spacing:-.01em;background:transparent!important;color:var(--label)}
+.tdm-title:focus{outline:none}
+.tdm-note{border:0!important;box-shadow:none!important;padding:0!important;margin-top:-10px;min-height:44px;resize:vertical;font-size:14px;line-height:1.5;color:var(--label-2);background:transparent!important}
+.tdm-note:focus{outline:none;color:var(--label)}
+.tdm-sec{display:flex;flex-direction:column;gap:8px;padding-top:16px;border-top:1px solid var(--hairline)}
+.tdm-lab{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--label-2);text-transform:uppercase;letter-spacing:.04em}
+.tdm-lab>i:first-child{font-size:12px;color:var(--label-3);width:14px;text-align:center}
+.tdm-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tdm-chip{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:10px;border:1px solid var(--hairline);background:var(--surface);font-size:13px;font-weight:500;color:var(--label-2);cursor:pointer;transition:all .15s}
+.tdm-chip i{font-size:12px;color:var(--c)}
+.tdm-chip:hover{border-color:color-mix(in srgb,var(--c) 45%,transparent);color:var(--label)}
+.tdm-chip.on{background:color-mix(in srgb,var(--c) 12%,#fff);border-color:var(--c);color:var(--label);box-shadow:0 0 0 1px var(--c) inset}
+.tdm-chip.st i{font-size:11px}
+.tdm-two{display:grid;grid-template-columns:auto 1fr;gap:20px;border-top:1px solid var(--hairline)}
+.tdm-two .tdm-sec{border-top:0}
+.tdm-seg{display:inline-flex;background:var(--fill);border-radius:10px;padding:3px;gap:2px}
+.tdm-seg button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:8px;border:0;background:none;font-size:13px;font-weight:500;color:var(--label-2);cursor:pointer}
+.tdm-seg button i{font-size:11px;color:var(--c)}
+.tdm-seg button.on{background:#fff;color:var(--label);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tdm-due{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tdm-due input{height:36px;width:auto;flex:0 0 auto}
+.tdm-due button{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--hairline);background:var(--surface);font-size:12.5px;color:var(--label-2);cursor:pointer}
+.tdm-due button:hover{border-color:var(--accent);color:var(--accent)}
+.tdm-subs{display:flex;flex-direction:column;gap:2px}
+.td-modal .tdm-subs .tm-sub-row{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;border:0!important;background:transparent;margin:0}
+.tdm-subs .tm-sub-row:hover{background:var(--fill)}
+.tdm-subs .tm-sub-row input{border:0!important;box-shadow:none!important;background:transparent!important;padding:2px 0!important;height:auto;font-size:14px}
+.tdm-empty{font-size:13px;color:var(--label-3);padding:2px 0}
+.tdm-subadd{display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:10px;border:1px dashed var(--fill-strong)}
+.tdm-subadd>i{font-size:12px;color:var(--accent)}
+.tdm-subadd input{flex:1;border:0!important;box-shadow:none!important;background:transparent!important;padding:6px 0!important;font-size:14px}
+.tdm-subadd input:focus{outline:none}
+.tdm-subadd .btn{padding:4px 12px}
+.tdm-pg{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:12px;font-weight:600;color:var(--accent);text-transform:none;letter-spacing:0}
+.tdm-pgbar{display:inline-block;width:80px;height:5px;border-radius:5px;background:var(--fill);overflow:hidden}
+.tdm-pgbar i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.tdm-more summary{cursor:pointer;list-style:none}
+.tdm-more summary::-webkit-details-marker{display:none}
+.tdm-more .car{margin-left:auto;font-size:10px;transition:transform .15s}
+.tdm-more[open] .car{transform:rotate(180deg)}
+.tdm-more .tdm-pg{margin-left:4px}
+.tdm-atts{min-height:76px;margin-top:4px}
+.tdm-help{font-size:12px;color:var(--label-3)}
+.tdm-del{color:#D70015!important;margin-right:auto}
+.tdm-del:hover{background:#FFF1F0!important}
+.tdm-hint{font-size:12px;color:var(--label-3);margin-right:6px}
+@media(max-width:600px){.tdm-two{grid-template-columns:1fr;gap:0}.tdm-two .tdm-sec+.tdm-sec{border-top:1px solid var(--hairline)}.tdm-hint{display:none}}
 </style>
 </head>
 <body>
@@ -1447,13 +1500,15 @@ label > i.fa-solid,label > i.fa-brands,label > i.fa-regular{display:none}
 
 <!-- To-Do Modal -->
 <div class="modal-overlay" id="todoModal">
-  <div class="modal-container">
+  <div class="modal-container td-modal">
     <div class="modal-header">
       <h3 id="todoModalTitle">Edit task</h3>
       <button id="todoModalClose"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="modal-body" id="todoModalBody"></div>
     <div class="modal-footer">
+      <button class="btn btn-ghost tdm-del" id="todo-delete"><i class="fa-solid fa-trash-can"></i> Delete</button>
+      <span class="tdm-hint">⌘/Ctrl + Enter to save</span>
       <button class="btn btn-ghost" id="todo-cancel">Cancel</button>
       <button class="btn btn-primary" id="todo-save">Save</button>
     </div>
@@ -3435,33 +3490,46 @@ function openTodoModal(id){
   const statOpts = TD_STATUS.map(s=>
     `<option value="${s.id}"${s.id===curStat?' selected':''}>${esc(s.label)}</option>`).join('');
   const body = document.getElementById('todoModalBody');
+  const today0 = new Date(); const iso = n=>{const x=new Date(today0); x.setDate(x.getDate()+n); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+  const PRI = [['low','Low','fa-arrow-down','#8E8E93'],['normal','Normal','fa-minus','#0068D6'],['high','High','fa-arrow-up','#D70015']];
+  const hasAtts = (t.atts||[]).length>0;
   body.innerHTML = `
-    <div class="form-group"><label><i class="fa-solid fa-pen"></i> Task</label>
-      <input type="text" id="tm-text" value="${esc(t.text)}" placeholder="What needs doing?"></div>
-    <div class="form-group"><label><i class="fa-solid fa-align-left"></i> Details <span class="opt">(optional)</span></label>
-      <textarea id="tm-note" placeholder="Extra context, steps, links">${esc(t.note||'')}</textarea></div>
-    <div class="row2">
-      <div class="form-group"><label><i class="fa-solid fa-layer-group"></i> Section</label>
-        <select id="tm-section">${secOpts}</select></div>
-      <div class="form-group"><label><i class="fa-solid fa-flag"></i> Priority</label>
-        <select id="tm-pri">${priOpts}</select></div>
+    <input type="text" id="tm-text" class="tdm-title" value="${esc(t.text)}" placeholder="What needs doing?">
+    <textarea id="tm-note" class="tdm-note" placeholder="Add details, steps or context (optional)">${esc(t.note||'')}</textarea>
+
+    <div class="tdm-sec"><div class="tdm-lab"><i class="fa-solid fa-layer-group"></i>Area</div>
+      <input type="hidden" id="tm-section" value="${esc(t.section)}">
+      <div class="tdm-chips" data-pick="tm-section">${TD_SECTIONS.map(x=>`<button type="button" class="tdm-chip${x.id===t.section?' on':''}" data-v="${x.id}" style="--c:${x.color}"><i class="fa-solid ${x.icon}"></i>${esc(x.label)}</button>`).join('')}</div></div>
+
+    <div class="tdm-two">
+      <div class="tdm-sec"><div class="tdm-lab"><i class="fa-solid fa-flag"></i>Priority</div>
+        <input type="hidden" id="tm-pri" value="${esc(t.priority||'normal')}">
+        <div class="tdm-seg" data-pick="tm-pri">${PRI.map(([v,l,ic,c])=>`<button type="button" class="${v===(t.priority||'normal')?'on':''}" data-v="${v}" style="--c:${c}"><i class="fa-solid ${ic}"></i>${l}</button>`).join('')}</div></div>
+      <div class="tdm-sec"><div class="tdm-lab"><i class="fa-regular fa-calendar"></i>Deadline</div>
+        <div class="tdm-due"><input type="date" id="tm-due" value="${esc(t.due||'')}">
+          <button type="button" data-due="${iso(0)}">Today</button><button type="button" data-due="${iso(1)}">Tomorrow</button><button type="button" data-due="${iso(7)}">+1 week</button><button type="button" data-due="" title="No deadline"><i class="fa-solid fa-xmark"></i></button></div></div>
     </div>
-    <div class="form-group"><label><i class="fa-solid fa-list-check"></i> Status</label>
-      <select id="tm-status">${statOpts}</select></div>
-    <div class="form-group">
-      <label><i class="fa-solid fa-diagram-project"></i> Subtasks <span class="opt">(progress is calculated from these)</span></label>
-      <div id="tm-subs"></div>
-      <div class="td-sub-add">
-        <input type="text" id="tm-sub-new" placeholder="Add subtask">
-        <button class="btn btn-outline" id="tm-sub-add"><i class="fa-solid fa-plus"></i> Add</button>
-      </div>
-    </div>
-    <div class="form-group"><label><i class="fa-solid fa-calendar-day"></i> Deadline <span class="opt">(optional)</span></label>
-      <input type="date" id="tm-due" value="${esc(t.due||'')}"></div>
-    <div class="form-group">
-      <label><i class="fa-solid fa-paperclip"></i> Attachments <span class="opt">(one link per line — image, PDF, Drive, any URL)</span></label>
-      <textarea id="tm-atts" placeholder="https://drive.google.com/…&#10;https://…/brief.pdf&#10;https://…/shot.jpg">${esc((t.atts||[]).join('\n'))}</textarea>
-      <span class="form-hint">Image links render as thumbnails; everything else shows as a labelled chip.</span></div>`;
+
+    <div class="tdm-sec"><div class="tdm-lab"><i class="fa-solid fa-circle-half-stroke"></i>Status</div>
+      <input type="hidden" id="tm-status" value="${esc(curStat)}">
+      <div class="tdm-chips" data-pick="tm-status">${TD_STATUS.map(x=>`<button type="button" class="tdm-chip st${x.id===curStat?' on':''}" data-v="${x.id}" style="--c:${x.bd}"><i class="fa-solid ${x.icon}"></i>${esc(x.label)}</button>`).join('')}</div></div>
+
+    <div class="tdm-sec"><div class="tdm-lab"><i class="fa-solid fa-list-check"></i>Subtasks <span class="tdm-pg" id="tm-pg"></span></div>
+      <div id="tm-subs" class="tdm-subs"></div>
+      <div class="tdm-subadd"><i class="fa-solid fa-plus"></i><input type="text" id="tm-sub-new" placeholder="Add a subtask and press Return"><button type="button" class="btn btn-ghost" id="tm-sub-add">Add</button></div></div>
+
+    <details class="tdm-sec tdm-more"${hasAtts?' open':''}><summary class="tdm-lab"><i class="fa-solid fa-paperclip"></i>Links &amp; attachments ${hasAtts?`<span class="tdm-pg">${t.atts.length}</span>`:''}<i class="fa-solid fa-chevron-down car"></i></summary>
+      <textarea id="tm-atts" class="tdm-atts" placeholder="One link per line: Drive, PDF, image or any URL">${esc((t.atts||[]).join('\n'))}</textarea>
+      <span class="tdm-help">Image links show as thumbnails, other links as labelled chips.</span></details>`;
+  body.querySelectorAll('[data-pick]').forEach(g=>g.addEventListener('click',ev=>{
+    const b = ev.target.closest('[data-v]'); if(!b) return;
+    g.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on', x===b));
+    body.querySelector('#'+g.dataset.pick).value = b.dataset.v;
+  }));
+  body.querySelector('.tdm-due').addEventListener('click',ev=>{
+    const b = ev.target.closest('[data-due]'); if(!b) return;
+    body.querySelector('#tm-due').value = b.dataset.due;
+  });
   // working copy of subtasks so Cancel discards changes
   let draftSubs = (t.subs||[]).map(s=>({...s}));
   const paintSubs = ()=>{
@@ -3472,7 +3540,9 @@ function openTodoModal(id){
         <input type="text" value="${esc(s.text)}" data-ms-text="${i}">
         <span class="td-sub-del" data-ms-del="${i}"><i class="fa-solid fa-xmark"></i></span>
       </div>`).join('')
-      : `<div style="font-size:.75rem;color:var(--gray-400);padding:.25rem 0">No subtasks yet.</div>`;
+      : `<div class="tdm-empty">Break it into small steps. Progress is worked out from these.</div>`;
+    const dn = draftSubs.filter(x=>x.done).length, pgEl = body.querySelector('#tm-pg');
+    if(pgEl) pgEl.innerHTML = draftSubs.length ? `${dn}/${draftSubs.length}<span class="tdm-pgbar"><i style="width:${Math.round(dn/draftSubs.length*100)}%"></i></span>` : '';
   };
   paintSubs();
   body.querySelector('#tm-subs').addEventListener('click',ev=>{
@@ -3496,6 +3566,10 @@ function openTodoModal(id){
     if(ev.key==='Enter'){ ev.preventDefault(); addSub() }
   });
 
+  const delBtn = document.getElementById('todo-delete');
+  delBtn.style.display = isNew ? 'none' : '';
+  delBtn.onclick = ()=>{ if(confirm('Delete this task?')){ todos = todos.filter(x=>x.id!==t.id); saveTodo(); renderTodo(); showTodoModal(false); } };
+  body.onkeydown = ev=>{ if(ev.key==='Enter' && (ev.metaKey||ev.ctrlKey)){ ev.preventDefault(); document.getElementById('todo-save').click(); } };
   showTodoModal(true);
   body.querySelector('#tm-text').focus();
   document.getElementById('todo-save').onclick = ()=>{
