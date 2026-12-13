@@ -314,6 +314,8 @@ button.srow:hover{background:#FAFAFC}
 @media (max-width:1280px){.seg button i{display:none}}
 @media (max-width:1100px){.tb button span,.glink span{display:none}.tb button{padding:0 13px}}
 @media (max-width:899px){.seg button i{display:inline}.seg button span{font-size:12.5px}.tb button span{display:none}}
+.more{display:block;width:100%;margin:8px 0 2px;padding:9px;border-radius:12px;background:var(--surface);border:1px solid var(--hairline);color:var(--accent);font-size:13px;font-weight:500}
+.more:hover{background:var(--accent-tint)}
 /* scrollbars */
 *{scrollbar-width:thin;scrollbar-color:transparent transparent}
 *:hover{scrollbar-color:rgba(0,0,0,.22) transparent}
@@ -414,6 +416,7 @@ const S = {
   local: load('local', {}),          // key -> {cat, why:'you'|'ai'} when a label isn't (yet) in Gmail
   view: localStorage.getItem(K('view2')) || 'all',
   picked: new Set(),
+  more: {},
   sideShut: localStorage.getItem(K('sideShut')) === '1',
   acct: null, cat: null, unread: false, q: '', open: null, openData: null, imgs: new Set(),
   shut: new Set(load('shut', [])), status: {}, syncing: false, busy: '', aiStatus: null,
@@ -463,7 +466,7 @@ function fixSettings(x){
   return s;
 }
 const saveTok = () => store('tokens', S.tok);
-function saveCache(){ if (DEMO) return; store('cache', [...S.threads.values()]); store('labels', S.labels); store('local', S.local); }
+function saveCache(){ if (DEMO) return; try { localStorage.setItem(K('cache'), JSON.stringify([...S.threads.values()])); } catch (e) { store('cache', [...S.threads.values()].map(t => Object.assign({}, t, {snippet: ''}))); } store('labels', S.labels); store('local', S.local); }
 
 // ---------- Gmail ----------
 // ---------- stay connected (surat-google keeps each account's renewal key) ----------
@@ -900,7 +903,8 @@ function listHTML(){
     const gid = S.view + ':' + g.id, shut = S.shut.has(gid), un = g.items.filter(t => t.unread).length;
     h += `<section class="group${shut ? ' shut' : ''}">`;
     if (g.id !== 'all') h += `<div class="ghead"><button class="gt" data-shut="${esc(gid)}"><span class="car"><i class="fa-solid fa-chevron-down"></i></span>${groupTitle(g)}<span class="cnt">${g.items.length}${un ? ' · ' + un + ' new' : ''}</span></button>${un ? `<button class="ga" data-gread="${esc(g.id)}">Mark read</button>` : ''}<button class="ga" data-garch="${esc(g.id)}">Archive all</button></div>`;
-    h += `<div class="list">${g.items.slice(0, g.id === 'all' ? 400 : 150).map(row).join('')}</div></section>`;
+    const lim = S.more[gid] || (g.id === 'all' ? 300 : 100), rest = g.items.length - lim;
+    h += `<div class="list">${g.items.slice(0, lim).map(row).join('')}</div>${rest > 0 ? `<button class="more" data-more="${esc(gid)}">Show ${Math.min(rest, 300)} more <span class="muted">· ${rest} left</span></button>` : ''}</section>`;
   }
   return h;
 }
@@ -1075,7 +1079,7 @@ function openSettings(){
       <div class="srow"><span class="mid">Show pictures automatically<small>Off hides pictures until you ask, so senders can’t track when you open their mail.${s.imgSenders && s.imgSenders.length ? ` Always shown for ${s.imgSenders.length} sender${s.imgSenders.length > 1 ? 's' : ''}.` : ''}</small></span>${sw('showImgs', s.showImgs)}</div>
       <div class="srow"><span class="mid">Sort with AI (Gemini)<small>For mail your rules don’t cover. Sends only the sender, subject and preview line to Gemini through your own Supabase function. <span id="aistat"></span></small></span>${sw('ai', s.ai)}</div>
       <div class="srow"><span class="mid">Look back</span><select data-set="days" style="width:120px">${[7, 14, 30, 60, 90].map(n => `<option value="${n}" ${s.days === n ? 'selected' : ''}>${n} days</option>`).join('')}</select></div>
-      <div class="srow"><span class="mid">Conversations per account</span><select data-set="max" style="width:100px">${[50, 100, 200, 300].map(n => `<option value="${n}" ${s.max === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="srow"><span class="mid">Conversations per account</span><select data-set="max" style="width:100px">${[50, 100, 200, 300, 500, 1000].map(n => `<option value="${n}" ${s.max === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     </div>
     <h4>Categories</h4><div class="list" id="cats">${s.cats.map(c => `<div class="srow"><button data-cicon="${c.id}" title="Change icon">${cic(c, 'lg')}</button><input type="text" class="grow" data-cname="${c.id}" value="${esc(c.name)}">${c.id === 'other' ? '<span style="width:26px"></span>' : `<button class="x" data-cdel="${c.id}" title="Delete"><i class="fa-solid fa-trash-can"></i></button>`}</div>`).join('')}
       <button class="srow" data-act="addcat" style="color:var(--accent);font-weight:500"><i class="fa-solid fa-plus"></i>Add a category</button></div>
@@ -1144,9 +1148,10 @@ async function loadLinks(sh){
 
 // ---------- events ----------
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-sel],[data-pick-row],[data-open],[data-acct],[data-cat],[data-view],[data-shut],[data-gread],[data-garch],[data-act],[data-reconnect],[data-toggle],[data-imgs],[data-imgsender]');
+  const b = e.target.closest('[data-more],[data-sel],[data-pick-row],[data-open],[data-acct],[data-cat],[data-view],[data-shut],[data-gread],[data-garch],[data-act],[data-reconnect],[data-toggle],[data-imgs],[data-imgsender]');
   if (!b || b.closest('.sheet') && !b.dataset.reconnect && b.dataset.act !== 'add') return;
   const d = b.dataset;
+  if (d.more) { S.more[d.more] = (S.more[d.more] || (d.more.endsWith('all') ? 300 : 100)) + 300; return render(); }
   if (d.sel) return selAct(d.sel);
   if (d.pickRow) return pickRow(d.pickRow, e.shiftKey);
   if (d.open) return S.picked.size ? pickRow(d.open, e.shiftKey) : openThread(d.open);
