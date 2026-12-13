@@ -247,6 +247,7 @@ button.srow:hover{background:#FAFAFC}
   .side{display:none}
   .main,.split{display:block;border:0}
   .sidetog{display:none}
+  .progress{margin:0 -16px -12px}
   .lhead .row2{display:block}
   .listcol{border:0;height:auto;min-height:100vh}
   .lhead{padding-left:16px;padding-right:16px;position:sticky;top:0;background:rgba(245,245,247,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);z-index:5;padding-top:calc(14px + env(safe-area-inset-top))}
@@ -261,10 +262,59 @@ button.srow:hover{background:#FAFAFC}
   .sheet{border-radius:var(--r-xl) var(--r-xl) 0 0;max-height:92vh}
 }
 @media (min-width:900px){.rbar .back{display:none}}
+/* scrollbars */
+*{scrollbar-width:thin;scrollbar-color:transparent transparent}
+*:hover{scrollbar-color:rgba(0,0,0,.22) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:transparent;border-radius:10px;border:3px solid transparent;background-clip:content-box}
+:hover::-webkit-scrollbar-thumb{background-color:rgba(0,0,0,.2)}
+::-webkit-scrollbar-thumb:hover{background-color:rgba(0,0,0,.36)}
+.scroll,.reader,.side{scroll-behavior:smooth;overscroll-behavior:contain}
+/* loading */
+.loading .env{width:58px;height:58px;border-radius:16px;background:linear-gradient(145deg,#2B8BF2,#0068D6);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,104,214,.28);animation:float 1.8s ease-in-out infinite;margin-bottom:18px}
+.loading .env svg{width:28px;height:28px}
+.loading .dots{display:flex;gap:6px;margin-top:12px}
+.loading .dots i{width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.25;animation:dot 1.2s ease-in-out infinite}
+.loading .dots i:nth-child(2){animation-delay:.15s}.loading .dots i:nth-child(3){animation-delay:.3s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes dot{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1.15)}}
+.progress{height:2px;margin:0 -24px -12px;position:relative;overflow:hidden;opacity:0;transition:opacity .3s}
+.progress.on{opacity:1}
+.progress::after{content:"";position:absolute;top:0;bottom:0;width:35%;border-radius:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:slide 1.3s ease-in-out infinite}
+@keyframes slide{from{left:-35%}to{left:100%}}
+.skel{padding:12px 16px;display:flex;gap:11px}
+.skel + .skel{border-top:1px solid var(--hairline)}
+.skel .a{width:32px;height:32px;border-radius:50%;flex:none}
+.skel .ls{flex:1;display:flex;flex-direction:column;gap:7px;padding-top:2px}
+.skel .l{height:10px;border-radius:5px}
+.shim{background:linear-gradient(90deg,#EDEDF0 25%,#F7F7F9 50%,#EDEDF0 75%);background-size:300% 100%;animation:shim 1.4s ease-in-out infinite}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
+.rskel{background:var(--surface);border:var(--card-border);border-radius:var(--r-xl);box-shadow:var(--card-shadow);padding:20px 22px;margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.rskel .l{height:11px;border-radius:6px}
+.fadein{animation:fadein .25s ease-out}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.spin{border:2px solid color-mix(in srgb,currentColor 20%,transparent)!important;border-top-color:currentColor!important;animation:spin .7s cubic-bezier(.5,.1,.5,.9) infinite!important}
+/* multi-select */
+.av{position:relative;cursor:pointer;transition:transform .12s}
+.av .ck{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);font-size:13px;opacity:0;transition:opacity .12s}
+.mrow:hover .av .ck,.selmode .av .ck{opacity:1}
+.mrow:hover .av .ck i,.selmode .av .ck i{opacity:0}
+.mrow.picked .av .ck{opacity:1;background:var(--accent);color:#fff}
+.mrow.picked .av .ck i{opacity:1}
+.mrow.picked{background:var(--accent-tint)}
+.selbar{position:sticky;bottom:14px;z-index:6;margin:10px 0 0;display:flex;align-items:center;gap:4px;padding:6px 6px 6px 14px;border-radius:14px;background:rgba(29,29,31,.92);color:#fff;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 10px 30px rgba(0,0,0,.25);animation:fadein .2s ease-out;font-size:13px}
+.selbar b{font-weight:600;margin-right:auto;white-space:nowrap}
+.selbar button{color:#fff;padding:6px 9px;border-radius:9px;font-size:12.5px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.selbar button:hover{background:rgba(255,255,255,.14)}
+.selbar button.del{color:#FF8A80}
+@media (max-width:1180px){.selbar button .t{display:none}}
+@media (max-width:899px){.selbar{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom))}.selbar button .t{display:none}}
+
 </style>
 </head>
 <body>
-<div id="app"><div class="loading">Opening your mail…</div></div>
+<div id="app"><div class="loading"><div class="env"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></div>Opening your mail<div class="dots"><i></i><i></i><i></i></div></div></div>
 <script>
 'use strict';
 const CFG = window.SURAT_CONFIG || {};
@@ -297,8 +347,8 @@ const TRACKER_TABS = [['todo', 'fa-list-check', 'To-Do'], ['gigs', 'fa-briefcase
 const LOGO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5C10.7 9.6 13.4 12.3 18.5 13C13.4 13.7 10.7 16.4 10 21.5C9.3 16.4 6.6 13.7 1.5 13C6.6 12.3 9.3 9.6 10 4.5Z"/><path d="M18.5 1.8C18.8 4 19.9 5.1 22.2 5.4C19.9 5.7 18.8 6.8 18.5 9C18.2 6.8 17.1 5.7 14.8 5.4C17.1 5.1 18.2 4 18.5 1.8Z"/></svg>';
 function railHTML(){
   const u = (S.user && S.user.user_metadata) || {}, pic = u.avatar_url || u.picture || '', nm = u.full_name || u.name || (S.user && S.user.email) || 'Demo';
-  return `<div class="rail-logo" title="Dashboard">${LOGO}</div><nav class="sb-nav">${TRACKER_TABS.map(([id, ic, n, sh]) => `<a class="sb-item" href="../" data-tracker="${id}" title="${n}"><i class="fa-solid ${ic}"></i><span class="sb-label">${sh ? `<span class="l-full">${n}</span><span class="l-short">${sh}</span>` : n}</span></a>`).join('')}
-    <a class="sb-item active" href="./" title="Mail"><i class="fa-solid fa-envelope-open-text"></i><span class="sb-label">Mail</span></a></nav>
+  return `<div class="rail-logo" title="Dashboard">${LOGO}</div><nav class="sb-nav">${TRACKER_TABS.slice(0, 1).map(([id, ic, n, sh]) => `<a class="sb-item" href="../" data-tracker="${id}" title="${n}"><i class="fa-solid ${ic}"></i><span class="sb-label">${sh ? `<span class="l-full">${n}</span><span class="l-short">${sh}</span>` : n}</span></a>`).join('')}
+    <a class="sb-item active" href="./" title="Mail"><i class="fa-solid fa-envelope-open-text"></i><span class="sb-label">Mail</span></a>${TRACKER_TABS.slice(1).map(([id, ic, n, sh]) => `<a class="sb-item" href="../" data-tracker="${id}" title="${n}"><i class="fa-solid ${ic}"></i><span class="sb-label">${sh ? `<span class="l-full">${n}</span><span class="l-short">${sh}</span>` : n}</span></a>`).join('')}</nav>
     <div class="rail-bottom"><button class="sb-avatar" data-act="settings" title="${esc(nm)} · Settings">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : esc(nm[0].toUpperCase())}</button></div>`;
 }
 const DEFAULTS = {cats: DEFAULT_CATS, rules: [], accounts: [], ai: false, autoLabel: true, prefix: 'Surat', days: 30, max: 100, clientId: '', showImgs: true, imgSenders: []};
@@ -310,6 +360,7 @@ const S = {
   labels: load('labels', {}),
   local: load('local', {}),          // key -> {cat, why:'you'|'ai'} when a label isn't (yet) in Gmail
   view: localStorage.getItem(K('view2')) || 'all',
+  picked: new Set(),
   sideShut: localStorage.getItem(K('sideShut')) === '1',
   acct: null, cat: null, unread: false, q: '', open: null, openData: null, imgs: new Set(),
   shut: new Set(load('shut', [])), status: {}, syncing: false, busy: '', aiStatus: null,
@@ -696,8 +747,8 @@ function groupTitle(g){
 function row(t){
   const c = catById(t.cat), multi = S.set.accounts.length > 1;
   const why = {ai: 'AI', you: 'you', rule: 'rule', guess: 'guess'}[t.why];
-  return `<button class="mrow${t.unread ? ' unread' : ''}${S.open === t.key ? ' sel' : ''}" data-open="${esc(t.key)}">
-    <span class="av" style="--c:${acctColor(t.acct)}">${esc((t.from.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase())}</span>
+  return `<button class="mrow${t.unread ? ' unread' : ''}${S.open === t.key ? ' sel' : ''}${S.picked.has(t.key) ? ' picked' : ''}" data-open="${esc(t.key)}">
+    <span class="av" style="--c:${acctColor(t.acct)}" data-pick-row="${esc(t.key)}" title="Select">${esc((t.from.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase())}<span class="ck"><i class="fa-solid fa-check"></i></span></span>
     <span class="mid"><span class="l1"><b>${esc(t.from)}</b>${t.n > 1 ? `<span class="n">${t.n}</span>` : ''}<time>${fmtDate(t.date)}</time></span>
     <span class="subj">${esc(t.subject)}</span><span class="snip">${esc(t.snippet)}</span>
     <span class="tags">${S.view !== 'cats' ? `<span class="tag" style="--c:${c.color}"><i class="fa-solid ${c.icon}"></i>${esc(c.name)}</span>` : ''}${multi && S.view !== 'accounts' && !S.acct ? `<span class="tag" style="--c:${acctColor(t.acct)}">${esc(acctShort(t.acct))}</span>` : ''}${why && S.view === 'cats' && t.why !== 'label' ? `<span class="tag why" title="Not labelled in Gmail yet">sorted by ${why}</span>` : ''}</span></span>
@@ -711,7 +762,8 @@ function listHTML(){
   if (need.length) h += `<div class="banner warn"><i class="fa-solid fa-key"></i><span class="grow">${need.length === 1 ? esc(need[0].email) + ' needs' : need.length + ' accounts need'} a quick reconnect (Google asks every hour).</span>${need.map(a => `<button class="btn sm" data-reconnect="${esc(a.email)}">${need.length > 1 ? esc(acctShort(a.email)) : 'Reconnect'}</button>`).join('')}</div>`;
   const errs = S.set.accounts.filter(a => /^⚠/.test(S.status[a.email] || ''));
   errs.forEach(a => h += `<div class="banner warn"><span class="grow">${esc(a.email)}: ${esc(S.status[a.email].slice(2))}</span></div>`);
-  if (S.syncing || S.aiStatus) h += `<div class="banner"><span class="spin"></span><span class="grow">${esc(S.aiStatus || 'Checking ' + S.set.accounts.filter(a => S.status[a.email] === 'sync').map(a => acctShort(a.email)).join(', ') + '…')}</span></div>`;
+  if (!v.length && S.syncing) return h + `<div class="list">${Array.from({length: 7}, (_, i) => `<div class="skel"><span class="a shim"></span><span class="ls"><span class="l shim" style="width:${40 + (i * 17) % 30}%"></span><span class="l shim" style="width:${70 + (i * 11) % 25}%"></span><span class="l shim" style="width:${55 + (i * 23) % 35}%"></span></span></div>`).join('')}</div>`;
+  if (S.aiStatus) h += `<div class="banner"><span class="spin"></span><span class="grow">${esc(S.aiStatus)}</span></div>`;
   if (!v.length && !S.syncing) return h + `<div class="empty"><i class="fa-regular fa-circle-check"></i><b>${S.q ? 'Nothing matches' : S.unread ? 'All read' : 'Nothing here'}</b>${S.q ? 'Try another word.' : 'Nice and quiet.'}</div>`;
   for (const g of gs) {
     const gid = S.view + ':' + g.id, shut = S.shut.has(gid), un = g.items.filter(t => t.unread).length;
@@ -749,7 +801,25 @@ function headHTML(){
     <div style="display:flex;gap:6px"><button class="iconbtn" data-act="readall" title="Mark everything shown here as read" ${un ? '' : 'disabled'}><i class="fa-solid fa-check-double"></i><span class="lbl">Mark all read</span></button><button class="iconbtn" data-act="refresh" title="Refresh (R)" ${S.syncing ? 'disabled' : ''}><i class="fa-solid fa-rotate-right"></i></button><button class="iconbtn mtop" data-act="settings" title="Settings"><i class="fa-solid fa-gear"></i></button></div></div>
     <div class="row2"><div class="search"><input type="text" id="q" placeholder="Search sender, subject…" value="${esc(S.q)}" autocomplete="off"><button class="chip${S.unread ? ' on' : ''}" data-act="unread">Unread</button></div>
     <div class="chips mtop">${[['', 'All']].concat(S.set.accounts.length > 1 ? S.set.accounts.map(a => [a.email, acctShort(a.email)]) : []).map(([e, n]) => `<button class="chip${(S.acct || '') === e ? ' on' : ''}" data-acct="${esc(e)}">${e ? `<span class="dot" style="--c:${acctColor(e)}"></span>` : ''}${esc(n)}</button>`).join('')}${S.cat ? `<button class="chip on" data-cat="">${esc(catById(S.cat).name)} <i class="fa-solid fa-xmark"></i></button>` : ''}</div>
-    <div class="seg">${[['all', 'Newest'], ['cats', 'Categories'], ['senders', 'Senders'], ['accounts', 'Accounts']].map(([v, n]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${n}</button>`).join('')}</div></div>`;
+    <div class="seg">${[['all', 'Newest'], ['cats', 'Categories'], ['senders', 'Senders'], ['accounts', 'Accounts']].map(([v, n]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${n}</button>`).join('')}</div></div><div class="progress${S.syncing ? ' on' : ''}"></div>`;
+}
+function selbarHTML(){
+  const n = S.picked.size; if (!n) return '';
+  const ts = [...S.picked].map(k => S.threads.get(k)).filter(Boolean), anyUn = ts.some(t => t.unread);
+  return `<div class="selbar"><b>${n} selected</b><button data-sel="all" title="Select everything shown"><i class="fa-solid fa-list-check"></i><span class="t">All</span></button>${anyUn ? `<button data-sel="read" title="Mark read"><i class="fa-regular fa-envelope-open"></i><span class="t">Read</span></button>` : `<button data-sel="unread" title="Mark unread"><i class="fa-solid fa-envelope"></i><span class="t">Unread</span></button>`}<button data-sel="archive" title="Archive"><i class="fa-solid fa-box-archive"></i><span class="t">Archive</span></button><button class="del" data-sel="trash" title="Delete"><i class="fa-solid fa-trash-can"></i><span class="t">Delete</span></button><button data-sel="clear" title="Clear selection (Esc)"><i class="fa-solid fa-xmark"></i></button></div>`;
+}
+function selAct(a){
+  const ts = [...S.picked].map(k => S.threads.get(k)).filter(Boolean);
+  if (a === 'all') { visible().forEach(t => S.picked.add(t.key)); return render(); }
+  S.picked.clear();
+  if (a === 'read') markRead(ts, true); else if (a === 'unread') markRead(ts, false);
+  else if (a === 'archive') return archive(ts); else if (a === 'trash') return trash(ts);
+  render();
+}
+let lastPick = null;
+function pickRow(key, range){
+  if (range && lastPick) { const v = visible().map(t => t.key), a = v.indexOf(lastPick), b = v.indexOf(key); if (a > -1 && b > -1) { v.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(k => S.picked.add(k)); lastPick = key; return render(); } }
+  S.picked.has(key) ? S.picked.delete(key) : S.picked.add(key); lastPick = key; render();
 }
 function toggleSide(){ S.sideShut = !S.sideShut; localStorage.setItem(K('sideShut'), S.sideShut ? '1' : '0'); render(); }
 function render(){
@@ -765,7 +835,9 @@ function render(){
   const pos = focus ? document.activeElement.selectionStart : 0;
   lh.innerHTML = headHTML();
   if (focus) { const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); }
-  app.querySelector('.scroll').innerHTML = listHTML();
+  for (const k of [...S.picked]) if (!S.threads.has(k)) S.picked.delete(k);
+  const sc = app.querySelector('.scroll'); sc.classList.toggle('selmode', S.picked.size > 0);
+  sc.innerHTML = listHTML() + selbarHTML();
   renderReader();
 }
 
@@ -812,11 +884,11 @@ function renderReader(){
   const R = $('.reader'); if (!R) return;
   const t = S.open && S.threads.get(S.open);
   R.classList.toggle('show', !!t);
-  if (!t) { R.innerHTML = `<div class="rempty"><i class="fa-regular fa-envelope-open"></i>Pick an email to read it here.<div class="sub" style="margin-top:6px">Keys: J/K move · E archive · # delete · U unread · M move · R refresh · [ mailboxes</div></div>`; return; }
+  if (!t) { R.innerHTML = `<div class="rempty"><i class="fa-regular fa-envelope-open"></i>Pick an email to read it here.<div class="sub" style="margin-top:6px">Keys: J/K move · E archive · # delete · U unread · M move · R refresh · X select · [ mailboxes</div></div>`; return; }
   const c = catById(t.cat), d = S.openData;
   let h = `<div class="rbar"><button class="iconbtn back" data-act="close"><i class="fa-solid fa-chevron-left"></i>Back</button><button class="iconbtn" data-act="archive" title="Archive (E)"><i class="fa-solid fa-box-archive"></i>Archive</button><button class="iconbtn" data-act="trash" title="Delete (#)"><i class="fa-solid fa-trash-can"></i>Delete</button><button class="iconbtn" data-act="toggleread" title="Mark unread (U)"><i class="fa-${t.unread ? 'regular fa-envelope-open' : 'solid fa-envelope'}"></i>${t.unread ? 'Mark read' : 'Mark unread'}</button><button class="iconbtn" data-act="move" title="Move (M)"><i class="fa-solid fa-folder-open"></i>Move</button><span class="grow"></span><a class="iconbtn" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(t.acct)}#all/${t.id}" target="_blank" rel="noopener" title="Open in Gmail"><i class="fa-solid fa-arrow-up-right-from-square"></i>Gmail</a></div>`;
   h += `<div class="rsubj">${esc(t.subject)}</div><div class="tags"><span class="tag" style="--c:${c.color}"><i class="fa-solid ${c.icon}"></i>${esc(c.name)}</span><span class="tag" style="--c:${acctColor(t.acct)}">${esc(t.acct)}</span></div>`;
-  if (!d) h += `<div class="banner" style="margin-top:14px"><span class="spin"></span>Opening…</div>`;
+  if (!d) h += `<div class="rskel"><span class="l shim" style="width:38%"></span><span class="l shim" style="width:24%"></span><span style="height:10px"></span><span class="l shim" style="width:92%"></span><span class="l shim" style="width:86%"></span><span class="l shim" style="width:70%"></span><span class="l shim" style="width:80%"></span></div>`;
   else if (d.err === 'auth') h += `<div class="banner warn" style="margin-top:14px"><span class="grow">${esc(t.acct)} needs a quick reconnect.</span><button class="btn sm" data-reconnect="${esc(t.acct)}">Reconnect</button></div>`;
   else if (d.err) h += `<div class="banner warn" style="margin-top:14px">⚠ ${esc(d.err)}</div>`;
   else {
@@ -937,10 +1009,12 @@ async function loadLinks(sh){
 
 // ---------- events ----------
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-open],[data-acct],[data-cat],[data-view],[data-shut],[data-gread],[data-garch],[data-act],[data-reconnect],[data-toggle],[data-imgs],[data-imgsender]');
+  const b = e.target.closest('[data-sel],[data-pick-row],[data-open],[data-acct],[data-cat],[data-view],[data-shut],[data-gread],[data-garch],[data-act],[data-reconnect],[data-toggle],[data-imgs],[data-imgsender]');
   if (!b || b.closest('.sheet') && !b.dataset.reconnect && b.dataset.act !== 'add') return;
   const d = b.dataset;
-  if (d.open) return openThread(d.open);
+  if (d.sel) return selAct(d.sel);
+  if (d.pickRow) return pickRow(d.pickRow, e.shiftKey);
+  if (d.open) return S.picked.size ? pickRow(d.open, e.shiftKey) : openThread(d.open);
   if (d.acct !== undefined) { S.acct = d.acct || null; return render(); }
   if (d.cat !== undefined) { S.cat = d.cat || null; return render(); }
   if (d.view) { S.view = d.view; localStorage.setItem(K('view2'), d.view); return render(); }
@@ -983,6 +1057,8 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'm' && t) openMove(t);
   else if (e.key === 'r') syncAll();
   else if (e.key === '[') toggleSide();
+  else if (e.key === 'x' && t) pickRow(t.key);
+  else if (e.key === 'Escape' && S.picked.size) { S.picked.clear(); render(); }
   else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
   else if (e.key === 'Escape') closeReader();
   else return;
