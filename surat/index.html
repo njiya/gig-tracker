@@ -286,7 +286,7 @@ function railHTML(){
     <a class="sb-item active" href="./" title="Mail"><i class="fa-solid fa-envelope-open-text"></i><span class="sb-label">Mail</span></a></nav>
     <div class="rail-bottom"><button class="sb-avatar" data-act="settings" title="${esc(nm)} · Settings">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : esc(nm[0].toUpperCase())}</button></div>`;
 }
-const DEFAULTS = {cats: DEFAULT_CATS, rules: [], accounts: [], ai: false, autoLabel: true, prefix: 'Surat', days: 30, max: 100, clientId: ''};
+const DEFAULTS = {cats: DEFAULT_CATS, rules: [], accounts: [], ai: false, autoLabel: true, prefix: 'Surat', days: 30, max: 100, clientId: '', showImgs: true, imgSenders: []};
 
 const S = {
   set: null, sb: null, user: null,
@@ -793,9 +793,9 @@ function renderReader(){
   else {
     d.msgs.forEach((m, i) => {
       const open = i === d.msgs.length - 1 || m.forceOpen;
-      const hasImg = /<img[^>]+src=["']?https?:/i.test(m.html), imgs = S.imgs.has(m.id);
+      const hasImg = /<img[^>]+src=["']?https?:/i.test(m.html), imgs = imgsOk(m);
       h += `<div class="msg${open ? '' : ' closed'}" data-mi="${i}"><button class="mh" data-toggle="${i}"><span class="av" style="--c:${acctColor(t.acct)}">${esc((m.from.name.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase())}</span><span class="mid"><b>${esc(m.from.name)}</b> <span class="muted" style="font-size:12.5px">&lt;${esc(m.from.email)}&gt;</span><span class="to">to ${esc(m.to)}${m.cc ? ', cc ' + esc(m.cc) : ''}</span><span class="snip">${esc(m.snippet)}</span></span><time>${fmtDate(m.date, true)}</time></button>
-        <div class="mb">${hasImg && !imgs ? `<div class="imgbar"><i class="fa-regular fa-image"></i>Pictures are hidden so senders can’t tell you opened this. <button class="linkbtn" data-imgs="${m.id}">Show pictures</button></div>` : ''}${m.unsub ? `<div class="imgbar"><i class="fa-regular fa-newspaper"></i>A mailing list. <a class="linkbtn" href="${esc(m.unsub)}" target="_blank" rel="noopener">Unsubscribe</a></div>` : ''}
+        <div class="mb">${hasImg && !imgs ? `<div class="imgbar"><i class="fa-regular fa-image"></i>Pictures are hidden so senders can’t tell you opened this. <button class="linkbtn" data-imgsender="${esc(m.from.email)}">Always show from this sender</button><button class="linkbtn" data-imgs="${m.id}">Show pictures</button></div>` : ''}${m.unsub ? `<div class="imgbar"><i class="fa-regular fa-newspaper"></i>A mailing list. <a class="linkbtn" href="${esc(m.unsub)}" target="_blank" rel="noopener">Unsubscribe</a></div>` : ''}
         <iframe sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" data-fi="${i}"></iframe>
         ${m.files.length ? `<div class="files">${m.files.map(f => `<span class="file"><i class="fa-solid fa-paperclip"></i>${esc(f.name)}</span>`).join('')}</div>` : ''}</div></div>`;
     });
@@ -805,9 +805,11 @@ function renderReader(){
     const m = d.msgs[+f.dataset.fi];
     const fit = () => { try { f.style.height = Math.max(60, f.contentDocument.documentElement.scrollHeight) + 'px'; } catch (e) {} };
     f.onload = () => { fit(); setTimeout(fit, 400); setTimeout(fit, 1500); try { f.contentDocument.querySelectorAll('img').forEach(i => i.addEventListener('load', fit)); } catch (e) {} };
-    f.srcdoc = frameDoc(m.html || `<pre>${linkify(esc(m.text || m.snippet))}</pre>`, S.imgs.has(m.id));
+    f.srcdoc = frameDoc(m.html || `<pre>${linkify(esc(m.text || m.snippet))}</pre>`, imgsOk(m));
   });
 }
+
+function imgsOk(m){ return S.set.showImgs || S.imgs.has(m.id) || (S.set.imgSenders || []).includes(m.from.email); }
 
 // ---------- sheets ----------
 function sheet(title, html){
@@ -834,6 +836,7 @@ function openSettings(){
     <h4>Sorting</h4><div class="list">
       <div class="srow"><span class="mid">Put labels back in Gmail<small>Each email gets a <b>${esc(s.prefix)}/…</b> label, so Gmail on any device shows the same groups.</small></span>${sw('autoLabel', s.autoLabel)}</div>
       <div class="srow"><span class="mid">Label folder name</span><input type="text" data-set="prefix" value="${esc(s.prefix)}" style="width:130px"></div>
+      <div class="srow"><span class="mid">Show pictures automatically<small>Off hides pictures until you ask, so senders can’t track when you open their mail.${s.imgSenders && s.imgSenders.length ? ` Always shown for ${s.imgSenders.length} sender${s.imgSenders.length > 1 ? 's' : ''}.` : ''}</small></span>${sw('showImgs', s.showImgs)}</div>
       <div class="srow"><span class="mid">Sort with AI (Gemini)<small>For mail your rules don’t cover. Sends only the sender, subject and preview line to Gemini through your own Supabase function. <span id="aistat"></span></small></span>${sw('ai', s.ai)}</div>
       <div class="srow"><span class="mid">Look back</span><select data-set="days" style="width:120px">${[7, 14, 30, 60, 90].map(n => `<option value="${n}" ${s.days === n ? 'selected' : ''}>${n} days</option>`).join('')}</select></div>
       <div class="srow"><span class="mid">Conversations per account</span><select data-set="max" style="width:100px">${[50, 100, 200, 300].map(n => `<option value="${n}" ${s.max === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -857,6 +860,7 @@ function openSettings(){
       S.set[k] = v; saveSettings();
       if (k === 'ai' && v) toast('🤖 AI sorting is on');
       if (['autoLabel', 'ai', 'days', 'max', 'prefix'].includes(k)) syncAll();
+      if (k === 'showImgs') renderReader();
       if (k === 'ai') openSettings();
     }
     if (x.dataset.cname) { const c = catById(x.dataset.cname), v = x.value.trim(); if (v && v !== c.name) { c.aliases = [...new Set([...(c.aliases || []), c.name])]; c.name = v; saveSettings(); render(); } }
@@ -904,7 +908,7 @@ async function loadLinks(sh){
 
 // ---------- events ----------
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-open],[data-acct],[data-cat],[data-view],[data-shut],[data-gread],[data-garch],[data-act],[data-reconnect],[data-toggle],[data-imgs]');
+  const b = e.target.closest('[data-open],[data-acct],[data-cat],[data-view],[data-shut],[data-gread],[data-garch],[data-act],[data-reconnect],[data-toggle],[data-imgs],[data-imgsender]');
   if (!b || b.closest('.sheet') && !b.dataset.reconnect && b.dataset.act !== 'add') return;
   const d = b.dataset;
   if (d.open) return openThread(d.open);
@@ -921,6 +925,7 @@ document.addEventListener('click', e => {
   if (d.reconnect) return connect(d.reconnect);
   if (d.toggle !== undefined) { const m = S.openData.msgs[+d.toggle]; if (+d.toggle === S.openData.msgs.length - 1) return; m.forceOpen = !m.forceOpen; return renderReader(); }
   if (d.imgs) { S.imgs.add(d.imgs); return renderReader(); }
+  if (d.imgsender) { S.set.imgSenders = [...new Set([...(S.set.imgSenders || []), d.imgsender])]; saveSettings(); toast('Pictures from ' + d.imgsender + ' will always show'); return renderReader(); }
   const t = S.open && S.threads.get(S.open);
   switch (d.act) {
     case 'add': return connect();
