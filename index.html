@@ -956,6 +956,35 @@ label > i.fa-solid,label > i.fa-brands,label > i.fa-regular{display:none}
   .proj-card-meta,.proj-card-desc{padding-left:0}
   .bt-right{width:100%}
 }
+
+/* To-Do header remarks + area progress */
+.tdh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.tdh-date{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;color:var(--label);margin-right:6px}
+.tdh-date i{color:var(--label-3);font-size:12px}
+.tdh-pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:999px;font-size:12.5px;background:var(--surface);border:1px solid var(--hairline);color:var(--label-2)}
+.tdh-pill b{font-weight:600;font-variant-numeric:tabular-nums}
+.tdh-pill.blue{background:var(--accent-tint);border-color:transparent;color:var(--accent)}
+.tdh-pill.amber{background:#FFF4E0;border-color:transparent;color:#9A5B00}
+.tdh-pill.red{background:#FFEDEC;border-color:transparent;color:#C4161C}
+.tdh-pill.green{background:#E9F7EE;border-color:transparent;color:#1A7F3C}
+.td-areas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.td-area{display:flex;flex-direction:column;gap:7px;text-align:left;background:var(--surface);border:var(--card-border);border-radius:var(--r-xl);box-shadow:var(--card-shadow);padding:14px 16px;cursor:pointer;transition:box-shadow .15s,opacity .15s,transform .1s;font:inherit;color:inherit}
+.td-area:hover{box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.td-area:active{transform:scale(.99)}
+.td-area.on{box-shadow:0 0 0 2px var(--c),var(--card-shadow)}
+.td-area.dim{opacity:.55}
+.ta-top{display:flex;align-items:center;gap:9px}
+.ta-ic{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 13%,#fff);color:var(--c);font-size:13px;flex:none}
+.ta-name{flex:1;font-weight:600;font-size:14px}
+.ta-pct{font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--c)}
+.ta-bar{display:block;height:6px;border-radius:6px;background:var(--fill);overflow:hidden}
+.ta-bar i{display:block;height:100%;border-radius:6px;background:var(--c);transition:width .4s ease}
+.ta-rem{font-size:12.5px;font-weight:500;color:var(--label)}
+.ta-rem.red{color:#C4161C}
+.ta-sub{font-size:11.5px;color:var(--label-3);margin-top:-4px}
+.td-area-tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 11%,#fff);color:var(--c);white-space:nowrap}
+.td-area-tag i{font-size:10px}
+@media(max-width:900px){.td-areas{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -1284,20 +1313,21 @@ label > i.fa-solid,label > i.fa-brands,label > i.fa-regular{display:none}
     <div class="page-header">
       <div>
         <h1><i class="fa-solid fa-list-check"></i> To-Do</h1>
-        <p id="td-date">Everything on your plate, across four areas</p>
+        <div class="tdh" id="td-date"></div>
       </div>
       <div class="ph-actions">
-        <button class="btn btn-primary" onclick="document.getElementById('td-new').focus()"><i class="fa-solid fa-plus"></i> New task</button>
+        <button class="btn btn-primary" id="td-newtask"><i class="fa-solid fa-plus"></i> New task</button>
       </div>
     </div>
 
     <div class="td-today" id="td-today"></div>
 
     <div class="td-tabs" id="td-tabs"></div>
-    <div class="pg-stats c3" id="td-stats"></div>
+    <div class="td-areas" id="td-stats"></div>
 
     <div class="td-add-row">
       <input type="text" id="td-new" placeholder="Add a task and press Return">
+      <select id="td-new-sec" title="Area"></select>
       <select id="td-new-pri">
         <option value="normal">Normal</option>
         <option value="high">High</option>
@@ -3127,7 +3157,7 @@ const TD_PRI = {
   low:    ['var(--gray-100)','var(--gray-400)','var(--gray-100)'],
 };
 const TD_CACHE_KEY = 'sidegig_todo_cache';
-let todos = [], tdSection = 'main';
+let todos = [], tdSection = 'all';
 const tdOpenSubs = new Set();
 
 async function loadTodo(){
@@ -3170,31 +3200,64 @@ function tdDueStyle(urg){
 }
 const tdSec = id => TD_SECTIONS.find(s=>s.id===id) || TD_SECTIONS[0];
 
+function tdOverdue(t){ const d = !tdIsDone(t) && t.due && tdDueInfo(t.due); return !!(d && d.urg==='overdue'); }
+function tdDueToday(t){ const d = !tdIsDone(t) && t.due && tdDueInfo(t.due); return !!(d && d.urg==='today'); }
+function tdAreaStats(list){
+  const live = list.filter(t=>!['cancelled','archived'].includes(tdStatusOf(t)));
+  const done = live.filter(t=>tdStatusOf(t)==='completed').length;
+  const open = live.length - done;
+  const prog = live.filter(t=>tdStatusOf(t)==='inprogress').length;
+  const overdue = list.filter(tdOverdue).length;
+  const pct = live.length ? Math.round(done/live.length*100) : 0;
+  const next = list.filter(t=>!tdIsDone(t) && t.due).sort((a,b)=>a.due.localeCompare(b.due))[0];
+  let remark;
+  if(!live.length) remark = 'No tasks yet';
+  else if(!open) remark = 'All done, nice work';
+  else if(overdue) remark = `${overdue} overdue, catch up first`;
+  else if(next) remark = `Next due ${tdDueInfo(next.due).rel}`;
+  else if(prog) remark = `${prog} in progress`;
+  else remark = `${open} to start`;
+  return {total:live.length, done, open, overdue, pct, remark};
+}
 function renderTodo(){
   renderTodoToday();
   const dEl = document.getElementById('td-date');
   if(dEl){
     const openAll = todos.filter(t=>!tdIsDone(t)).length;
-    dEl.textContent = new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})
-      + ` · ${openAll} open across four areas`;
+    const od = todos.filter(tdOverdue).length, today = todos.filter(tdDueToday).length;
+    const doneAll = todos.filter(t=>tdStatusOf(t)==='completed').length;
+    dEl.innerHTML = `<span class="tdh-date"><i class="fa-regular fa-calendar"></i>${esc(new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}))}</span>
+      <span class="tdh-pill blue"><b>${openAll}</b> open</span>
+      ${today?`<span class="tdh-pill amber"><b>${today}</b> due today</span>`:''}
+      ${od?`<span class="tdh-pill red"><b>${od}</b> overdue</span>`:''}
+      <span class="tdh-pill green"><b>${doneAll}</b> done</span>`;
   }
-  // tabs
-  document.getElementById('td-tabs').innerHTML = TD_SECTIONS.map(s=>{
-    const open = todos.filter(t=>t.section===s.id && !tdIsDone(t)).length;
-    const on = s.id===tdSection;
-    return `<button data-td-tab="${s.id}" class="${on?'on':''}">
+  // tabs: All + each area
+  const tabs = [{id:'all', label:'All', icon:'fa-layer-group'}, ...TD_SECTIONS];
+  document.getElementById('td-tabs').innerHTML = tabs.map(s=>{
+    const open = todos.filter(t=>(s.id==='all'||t.section===s.id) && !tdIsDone(t)).length;
+    return `<button data-td-tab="${s.id}" class="${s.id===tdSection?'on':''}">
       <i class="fa-solid ${s.icon}"></i> ${s.label}
       <span class="tcount">${open}</span></button>`;
   }).join('');
-  // stats for the active section
-  const list = todos.filter(t=>t.section===tdSection);
-  const open = list.filter(t=>!tdIsDone(t)).length;
-  const overdue = list.filter(t=>!tdIsDone(t) && t.due && tdDueInfo(t.due) && tdDueInfo(t.due).urg==='overdue').length;
-  const done = list.filter(t=>tdStatusOf(t)==='completed').length;
-  document.getElementById('td-stats').innerHTML =
-    `<div class="pg-stat"><b>${open}</b><span>Open</span></div>
-     <div class="pg-stat"><b class="${overdue?'neg':''}">${overdue}</b><span>Overdue</span></div>
-     <div class="pg-stat"><b>${done}</b><span>Done</span></div>`;
+  // progress card for each area
+  document.getElementById('td-stats').innerHTML = TD_SECTIONS.map(sec=>{
+    const st = tdAreaStats(todos.filter(t=>t.section===sec.id));
+    const on = tdSection===sec.id;
+    return `<button class="td-area${on?' on':''}${tdSection!=='all'&&!on?' dim':''}" data-td-tab="${on?'all':sec.id}" style="--c:${sec.color}" title="${on?'Show all areas':'Show only '+esc(sec.label)}">
+      <span class="ta-top"><span class="ta-ic"><i class="fa-solid ${sec.icon}"></i></span><span class="ta-name">${esc(sec.label)}</span><span class="ta-pct">${st.total?st.pct+'%':'–'}</span></span>
+      <span class="ta-bar"><i style="width:${st.pct}%"></i></span>
+      <span class="ta-rem${st.overdue?' red':''}">${esc(st.remark)}</span>
+      <span class="ta-sub">${st.done} of ${st.total} done</span>
+    </button>`;
+  }).join('');
+  // quick-add area picker only matters on All
+  const secSel = document.getElementById('td-new-sec');
+  if(secSel){
+    if(!secSel.options.length) secSel.innerHTML = TD_SECTIONS.map(x=>`<option value="${x.id}">${esc(x.label)}</option>`).join('');
+    secSel.style.display = tdSection==='all' ? '' : 'none';
+  }
+  const list = todos.filter(t=>tdSection==='all' || t.section===tdSection);
   // task list — open first (by due date), then done
   const sorted = list.slice().sort((a,b)=>{
     const ad=tdIsDone(a), bd=tdIsDone(b);
@@ -3205,7 +3268,7 @@ function renderTodo(){
   });
   const el = document.getElementById('td-list');
   if(!sorted.length){
-    el.innerHTML = `<div class="empty">No tasks in ${esc(tdSec(tdSection).label)} yet — add one above.</div>`;
+    el.innerHTML = `<div class="empty">${tdSection==='all' ? 'No tasks yet. Press New task or type one above.' : 'No tasks in ' + esc(tdSec(tdSection).label) + ' yet. Add one above.'}</div>`;
     return;
   }
   el.innerHTML = sorted.map(t=>{
@@ -3260,7 +3323,7 @@ function renderTodo(){
         ${t.note?`<div class="td-note">${esc(t.note)}</div>`:''}
         ${imgHtml}${attHtml}${toggleSubs}${subsHtml}
       </div>
-      <div class="td-meta">${statusPill}${priBadge}${dueBadge}</div>
+      <div class="td-meta">${tdSection==='all'?`<span class="td-area-tag" style="--c:${tdSec(t.section).color}"><i class="fa-solid ${tdSec(t.section).icon}"></i>${esc(tdSec(t.section).label)}</span>`:''}${statusPill}${priBadge}${dueBadge}</div>
       <span class="td-edit" data-td-edit="${t.id}" title="Edit"><i class="fa-solid fa-pen-to-square"></i></span>
       <span class="td-del" data-td-del="${t.id}" title="Delete"><i class="fa-solid fa-trash-can"></i></span>
     </div>`;
@@ -3326,7 +3389,7 @@ function renderTodoToday(){
         <div class="td-today-list">
           ${top3.map(t=>chipHtml(t)).join('')}
           ${extra>0?`<div class="td-more">
-            +${extra} more — switch to the ${esc(secDef.label)} tab to see all</div>`:''}
+            +${extra} more in ${esc(secDef.label)}</div>`:''}
         </div>
       </div>`;
   });
@@ -3352,8 +3415,12 @@ function attLabel(u){
 }
 
 function openTodoModal(id){
-  const t = todos.find(x=>x.id===id); if(!t) return;
-  document.getElementById('todoModalTitle').textContent = 'Edit task';
+  const isNew = !id;
+  const t = isNew
+    ? {id:'td_'+Date.now(), text:'', section: tdSection==='all' ? 'main' : tdSection, priority:'normal', due:'', note:'', atts:[], subs:[], status:'notstarted', done:false, added:Date.now()}
+    : todos.find(x=>x.id===id);
+  if(!t) return;
+  document.getElementById('todoModalTitle').textContent = isNew ? 'New task' : 'Edit task';
   const secOpts = TD_SECTIONS.map(s=>
     `<option value="${s.id}"${s.id===t.section?' selected':''}>${esc(s.label)}</option>`).join('');
   const priOpts = ['high','normal','low'].map(p=>
@@ -3364,7 +3431,7 @@ function openTodoModal(id){
   const body = document.getElementById('todoModalBody');
   body.innerHTML = `
     <div class="form-group"><label><i class="fa-solid fa-pen"></i> Task</label>
-      <input type="text" id="tm-text" value="${esc(t.text)}"></div>
+      <input type="text" id="tm-text" value="${esc(t.text)}" placeholder="What needs doing?"></div>
     <div class="form-group"><label><i class="fa-solid fa-align-left"></i> Details <span class="opt">(optional)</span></label>
       <textarea id="tm-note" placeholder="Extra context, steps, links">${esc(t.note||'')}</textarea></div>
     <div class="row2">
@@ -3436,6 +3503,7 @@ function openTodoModal(id){
     t.atts = body.querySelector('#tm-atts').value.split('\n').map(s=>s.trim()).filter(Boolean);
     t.subs = draftSubs.filter(s=>s.text.trim()).map(s=>({...s, text:s.text.trim()}));
     tdSetStatus(t, body.querySelector('#tm-status').value);
+    if(isNew && !todos.includes(t)) todos.unshift(t);
     saveTodo(); renderTodo(); showTodoModal(false);
   };
 }
@@ -3468,7 +3536,7 @@ function tdAdd(){
   const text = inp.value.trim();
   if(!text){ inp.focus(); return }
   todos.unshift({
-    id:'td_'+Date.now(), text, section:tdSection,
+    id:'td_'+Date.now(), text, section: tdSection==='all' ? (document.getElementById('td-new-sec').value || 'main') : tdSection,
     priority:document.getElementById('td-new-pri').value,
     due:document.getElementById('td-new-due').value,
     note:'', atts:[], subs:[], status:'notstarted', done:false, added:Date.now()
@@ -3483,6 +3551,11 @@ document.getElementById('td-tabs').addEventListener('click',e=>{
   tdSection = b.dataset.tdTab; renderTodo();
 });
 document.getElementById('td-add').onclick = tdAdd;
+document.getElementById('td-newtask').onclick = ()=>openTodoModal(null);
+document.getElementById('td-stats').addEventListener('click',e=>{
+  const b = e.target.closest('[data-td-tab]'); if(!b) return;
+  tdSection = b.dataset.tdTab; renderTodo();
+});
 document.getElementById('td-new').addEventListener('keydown',e=>{ if(e.key==='Enter') tdAdd() });
 document.getElementById('todo-panel').addEventListener('click',e=>{
   const tg = e.target.closest('[data-td-toggle]');
