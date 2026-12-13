@@ -88,7 +88,18 @@ h1{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
 .sb-avatar{width:40px;height:40px;border-radius:50%;background:#D1E4FA;color:#004A99;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;overflow:hidden;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--hairline)}
 .sb-avatar img{width:100%;height:100%;object-fit:cover}
 /* mail layout */
-.app{flex:1;min-width:0;display:grid;grid-template-columns:232px minmax(340px,420px) 1fr;grid-template-rows:minmax(0,1fr);height:100%;overflow:hidden}
+.app{flex:1;min-width:0;display:grid;grid-template-columns:232px 1fr;grid-template-rows:minmax(0,1fr);height:100%;overflow:hidden;transition:grid-template-columns .2s}
+.app.noside{grid-template-columns:0 1fr}
+.app.noside .side{visibility:hidden;padding:0;border:0}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--window)}
+.split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(340px,420px) 1fr;grid-template-rows:minmax(0,1fr);border-top:1px solid var(--hairline)}
+.split>*{min-height:0}
+.lhead .row2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lhead .row2 .search{flex:1 1 320px;margin-top:10px}
+.lhead .row2 .seg{flex:0 1 420px}
+.lhead .ttl{display:flex;align-items:center;gap:10px}
+.sidetog{width:32px;height:32px;border-radius:8px;color:var(--label-2);display:flex;align-items:center;justify-content:center;flex:none}
+.sidetog:hover{background:var(--fill)}
 .app>*{min-height:0}
 .side{background:#FBFBFD;border-right:1px solid var(--hairline);padding:22px 10px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:1px}
 .side h3{font-size:12px;font-weight:600;color:var(--label-3);margin:16px 10px 4px;display:flex;justify-content:space-between;align-items:center}
@@ -104,7 +115,7 @@ h1{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
 .nav .warn{font-size:11px;color:var(--orange);font-weight:600}
 .side .grow{flex:1;min-height:12px}
 .listcol{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--hairline);height:100%;background:var(--window)}
-.lhead{padding:22px 16px 8px}
+.lhead{padding:22px 24px 12px}
 .lhead .top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
 .search{position:relative;display:flex;align-items:center;gap:8px;margin-top:14px}
 .search input{height:36px;padding:0 12px 0 35px;border:1px solid var(--hairline);border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.03);
@@ -232,10 +243,13 @@ button.srow:hover{background:#FAFAFC}
   .sb-item.active,.sb-item:hover{background:transparent}
   .l-full{display:none}.l-short{display:inline}
   .rail-bottom{display:none}
-  .app{display:block;height:auto;overflow:visible}
+  .app,.app.noside{display:block;height:auto;overflow:visible}
   .side{display:none}
+  .main,.split{display:block;border:0}
+  .sidetog{display:none}
+  .lhead .row2{display:block}
   .listcol{border:0;height:auto;min-height:100vh}
-  .lhead{position:sticky;top:0;background:rgba(245,245,247,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);z-index:5;padding-top:calc(14px + env(safe-area-inset-top))}
+  .lhead{padding-left:16px;padding-right:16px;position:sticky;top:0;background:rgba(245,245,247,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);z-index:5;padding-top:calc(14px + env(safe-area-inset-top))}
   .scroll{overflow:visible;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
   .mtop{display:flex}
   .reader{position:fixed;inset:0;z-index:600;padding:0 14px calc(40px + env(safe-area-inset-bottom));display:none}
@@ -295,7 +309,8 @@ const S = {
   threads: new Map((load('cache', []) || []).map(t => [t.key, t])),
   labels: load('labels', {}),
   local: load('local', {}),          // key -> {cat, why:'you'|'ai'} when a label isn't (yet) in Gmail
-  view: localStorage.getItem(K('view')) || 'cats',
+  view: localStorage.getItem(K('view2')) || 'all',
+  sideShut: localStorage.getItem(K('sideShut')) === '1',
   acct: null, cat: null, unread: false, q: '', open: null, openData: null, imgs: new Set(),
   shut: new Set(load('shut', [])), status: {}, syncing: false, busy: '', aiStatus: null,
 };
@@ -310,8 +325,6 @@ function fmtDate(ms, long){
   const d = new Date(ms), now = new Date();
   if (long) return d.toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric', hour:'2-digit', minute:'2-digit'});
   if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
-  const days = (now - d) / 864e5;
-  if (days < 6) return d.toLocaleDateString('en-GB', {weekday:'short'});
   return d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year: d.getFullYear() === now.getFullYear() ? undefined : '2-digit'});
 }
 const decodeEnt = (() => { const t = document.createElement('textarea'); return s => { t.innerHTML = s; return t.value; }; })();
@@ -715,7 +728,7 @@ function sideHTML(){
   h += nav('data-acct=""', !S.acct, '<i class="fa-solid fa-inbox"></i>', 'All inboxes', {n: un(all) || all.length, u: un(all)});
   for (const a of S.set.accounts) {
     const ts = all.filter(t => t.acct === a.email), bad = !tokOk(a.email);
-    h += nav(`data-acct="${esc(a.email)}"`, S.acct === a.email, `<span class="dot" style="--c:${a.color}"></span>`, esc(a.email), bad ? null : {n: un(ts) || ts.length, u: un(ts)}, bad ? '<span class="warn">reconnect</span>' : '');
+    h += nav(`data-acct="${esc(a.email)}"`, S.acct === a.email, `<span class="dot" style="--c:${a.color}"></span>`, esc(acctShort(a.email)), bad ? null : {n: un(ts) || ts.length, u: un(ts)}, bad ? '<span class="warn">reconnect</span>' : '');
   }
   h += `<button class="nav" data-act="add"><span class="em"><i class="fa-solid fa-plus"></i></span><span class="nm muted">Add Gmail account</span></button>`;
   h += `<h3>Categories ${S.cat ? '<button class="linkbtn" data-cat="">Show all</button>' : ''}</h3>`;
@@ -732,19 +745,21 @@ function sideHTML(){
 function headHTML(){
   const all = [...S.threads.values()], un = all.filter(t => t.unread).length;
   const title = S.cat ? esc(catById(S.cat).name) : S.acct ? esc(acctShort(S.acct)) : 'Mail';
-  return `<div class="top"><div><h1>${title}</h1><div class="sub">${un ? un + ' unread · ' : ''}${all.length} conversations · ${S.set.accounts.length} account${S.set.accounts.length === 1 ? '' : 's'}</div></div>
+  return `<div class="top"><div class="ttl"><button class="sidetog" data-act="side" title="${S.sideShut ? 'Show' : 'Hide'} mailboxes ([)"><i class="fa-solid fa-table-columns"></i></button><div><h1>${title}</h1><div class="sub">${un ? un + ' unread · ' : ''}${all.length} conversations · ${S.set.accounts.length} account${S.set.accounts.length === 1 ? '' : 's'}</div></div></div>
     <div style="display:flex;gap:6px"><button class="iconbtn" data-act="readall" title="Mark everything shown here as read" ${un ? '' : 'disabled'}><i class="fa-solid fa-check-double"></i><span class="lbl">Mark all read</span></button><button class="iconbtn" data-act="refresh" title="Refresh (R)" ${S.syncing ? 'disabled' : ''}><i class="fa-solid fa-rotate-right"></i></button><button class="iconbtn mtop" data-act="settings" title="Settings"><i class="fa-solid fa-gear"></i></button></div></div>
-    <div class="search"><input type="text" id="q" placeholder="Search sender, subject…" value="${esc(S.q)}" autocomplete="off"><button class="chip${S.unread ? ' on' : ''}" data-act="unread">Unread</button></div>
+    <div class="row2"><div class="search"><input type="text" id="q" placeholder="Search sender, subject…" value="${esc(S.q)}" autocomplete="off"><button class="chip${S.unread ? ' on' : ''}" data-act="unread">Unread</button></div>
     <div class="chips mtop">${[['', 'All']].concat(S.set.accounts.length > 1 ? S.set.accounts.map(a => [a.email, acctShort(a.email)]) : []).map(([e, n]) => `<button class="chip${(S.acct || '') === e ? ' on' : ''}" data-acct="${esc(e)}">${e ? `<span class="dot" style="--c:${acctColor(e)}"></span>` : ''}${esc(n)}</button>`).join('')}${S.cat ? `<button class="chip on" data-cat="">${esc(catById(S.cat).name)} <i class="fa-solid fa-xmark"></i></button>` : ''}</div>
-    <div class="seg">${[['cats', 'Categories'], ['senders', 'Senders'], ['accounts', 'Accounts'], ['all', 'Newest']].map(([v, n]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${n}</button>`).join('')}</div>`;
+    <div class="seg">${[['all', 'Newest'], ['cats', 'Categories'], ['senders', 'Senders'], ['accounts', 'Accounts']].map(([v, n]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${n}</button>`).join('')}</div></div>`;
 }
+function toggleSide(){ S.sideShut = !S.sideShut; localStorage.setItem(K('sideShut'), S.sideShut ? '1' : '0'); render(); }
 function render(){
   if (!S.set) return;
   const app = $('#app');
   if (!app.querySelector('.app')) {
-    app.innerHTML = `<div class="app-shell"><aside class="sidebar"></aside><div class="app"><nav class="side"></nav><div class="listcol"><div class="lhead"></div><div class="scroll"></div></div><main class="reader"></main></div></div>`;
+    app.innerHTML = `<div class="app-shell"><aside class="sidebar"></aside><div class="app"><nav class="side"></nav><div class="main"><div class="lhead"></div><div class="split"><div class="listcol"><div class="scroll"></div></div><main class="reader"></main></div></div></div></div>`;
   }
   const rail = app.querySelector('.sidebar'); if (!rail.innerHTML) rail.innerHTML = railHTML();
+  app.querySelector('.app').classList.toggle('noside', !!S.sideShut);
   app.querySelector('.side').innerHTML = sideHTML();
   const lh = app.querySelector('.lhead'), focus = document.activeElement && document.activeElement.id === 'q';
   const pos = focus ? document.activeElement.selectionStart : 0;
@@ -797,7 +812,7 @@ function renderReader(){
   const R = $('.reader'); if (!R) return;
   const t = S.open && S.threads.get(S.open);
   R.classList.toggle('show', !!t);
-  if (!t) { R.innerHTML = `<div class="rempty"><i class="fa-regular fa-envelope-open"></i>Pick an email to read it here.<div class="sub" style="margin-top:6px">Keys: J/K move · E archive · # delete · U unread · M move · R refresh</div></div>`; return; }
+  if (!t) { R.innerHTML = `<div class="rempty"><i class="fa-regular fa-envelope-open"></i>Pick an email to read it here.<div class="sub" style="margin-top:6px">Keys: J/K move · E archive · # delete · U unread · M move · R refresh · [ mailboxes</div></div>`; return; }
   const c = catById(t.cat), d = S.openData;
   let h = `<div class="rbar"><button class="iconbtn back" data-act="close"><i class="fa-solid fa-chevron-left"></i>Back</button><button class="iconbtn" data-act="archive" title="Archive (E)"><i class="fa-solid fa-box-archive"></i>Archive</button><button class="iconbtn" data-act="trash" title="Delete (#)"><i class="fa-solid fa-trash-can"></i>Delete</button><button class="iconbtn" data-act="toggleread" title="Mark unread (U)"><i class="fa-${t.unread ? 'regular fa-envelope-open' : 'solid fa-envelope'}"></i>${t.unread ? 'Mark read' : 'Mark unread'}</button><button class="iconbtn" data-act="move" title="Move (M)"><i class="fa-solid fa-folder-open"></i>Move</button><span class="grow"></span><a class="iconbtn" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(t.acct)}#all/${t.id}" target="_blank" rel="noopener" title="Open in Gmail"><i class="fa-solid fa-arrow-up-right-from-square"></i>Gmail</a></div>`;
   h += `<div class="rsubj">${esc(t.subject)}</div><div class="tags"><span class="tag" style="--c:${c.color}"><i class="fa-solid ${c.icon}"></i>${esc(c.name)}</span><span class="tag" style="--c:${acctColor(t.acct)}">${esc(t.acct)}</span></div>`;
@@ -928,7 +943,7 @@ document.addEventListener('click', e => {
   if (d.open) return openThread(d.open);
   if (d.acct !== undefined) { S.acct = d.acct || null; return render(); }
   if (d.cat !== undefined) { S.cat = d.cat || null; return render(); }
-  if (d.view) { S.view = d.view; localStorage.setItem(K('view'), d.view); return render(); }
+  if (d.view) { S.view = d.view; localStorage.setItem(K('view2'), d.view); return render(); }
   if (d.shut) { S.shut.has(d.shut) ? S.shut.delete(d.shut) : S.shut.add(d.shut); store('shut', [...S.shut]); return render(); }
   if (d.gread || d.garch) {
     const id = d.gread || d.garch, g = groups(visible()).find(x => x.id === id); if (!g) return;
@@ -946,6 +961,7 @@ document.addEventListener('click', e => {
     case 'settings': return openSettings();
     case 'refresh': return syncAll();
     case 'unread': S.unread = !S.unread; return render();
+    case 'side': return toggleSide();
     case 'close': return closeReader();
     case 'archive': return t && archive([t]);
     case 'trash': return t && trash([t]);
@@ -966,6 +982,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'u' && t) markRead([t], t.unread);
   else if (e.key === 'm' && t) openMove(t);
   else if (e.key === 'r') syncAll();
+  else if (e.key === '[') toggleSide();
   else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
   else if (e.key === 'Escape') closeReader();
   else return;
