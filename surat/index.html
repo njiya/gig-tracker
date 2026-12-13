@@ -842,7 +842,7 @@ function openSettings(){
     <h4>Rules (checked before AI)</h4><div class="list">${s.rules.length ? s.rules.map(r => `<div class="srow"><span class="mid">${{from: 'From', domain: 'Anything from @', subject: 'Subject has'}[r.field]} <b>${esc(r.value)}</b><small>→ ${esc(catById(r.cat).name)}</small></span><button class="x" data-rdel="${r.id}" title="Delete"><i class="fa-solid fa-xmark"></i></button></div>`).join('') : '<div class="srow muted">No rules yet. Use Move on an email and keep “Always” ticked, or add one here.</div>'}
       <div class="srow" style="flex-wrap:wrap"><select id="rf"><option value="from">From address</option><option value="domain">From domain</option><option value="subject">Subject has</option></select><input type="text" id="rv" class="grow" placeholder="e.g. tokopedia.com"><select id="rc">${s.cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><button class="btn sm" data-act="addrule">Add</button></div></div>
     ${CFG.googleClientId ? '' : `<h4>Google client ID</h4><div class="list"><div class="srow"><input type="text" class="grow" data-set="clientId" value="${esc(s.clientId)}" placeholder="1234-abc.apps.googleusercontent.com"></div></div>`}
-    <h4>Maintenance</h4><div class="list"><button class="srow" data-act="resort"><i class="fa-solid fa-rotate"></i>Sort again now</button></div>`);
+    <h4>Maintenance</h4><div class="list"><button class="srow" data-act="resort"><i class="fa-solid fa-rotate"></i>Sort again now</button>${DEMO ? '' : '<button class="srow" data-act="signout" style="color:var(--red)"><i class="fa-solid fa-right-from-bracket"></i>Sign out of Mail on this device</button>'}</div>`);
   if (S.set.ai && !DEMO && S.sb) S.sb.functions.invoke('surat-sort', {body: {ping: true}}).then(({data, error}) => {
     const el = sh.querySelector('#aistat'); if (!el) return;
     el.textContent = error ? '⚠ The surat-sort function isn’t deployed yet.' : data && data.hasKey ? '✅ Ready.' : '⚠ GEMINI_API_KEY isn’t set.';
@@ -879,6 +879,7 @@ function openSettings(){
       saveSettings(); [...S.threads.values()].forEach(t => { if (S.local[t.key] && S.local[t.key].why === 'ai') delete S.local[t.key]; });
       categorize().then(() => { saveCache(); render(); }); openSettings(); toast('✅ Rule added');
     }
+    if (act === 'signout') { Object.keys(localStorage).filter(k => k.startsWith('surat-')).forEach(k => localStorage.removeItem(k)); S.sb.auth.signOut().finally(() => location.reload()); return; }
     if (act === 'resort') { closeSheet(); S.local = Object.fromEntries(Object.entries(S.local).filter(([, v]) => v.why === 'you')); syncAll(); }
   });
 }
@@ -949,6 +950,12 @@ async function start(){
     return;
   }
   S.user = session.user;
+  // Linked inboxes, Gmail access and cached mail on this device belong to one Surat sign-in only.
+  if (load('owner', null) !== S.user.id) {
+    ['settings', 'cache', 'labels', 'local', 'tokens'].forEach(k => localStorage.removeItem(K(k)));
+    S.tok = {}; S.threads = new Map(); S.labels = {}; S.local = {};
+    store('owner', S.user.id);
+  }
   // Ask the tracker's allowlist. If the check itself can't run (old function, no permission), carry on:
   // the database rules on surat_docs still keep everyone else out.
   const {data: ok, error: mErr} = await S.sb.rpc(CFG.memberCheck || 'is_tracker_member');
