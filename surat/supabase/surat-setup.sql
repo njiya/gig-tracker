@@ -18,3 +18,7 @@ create policy "surat own rows" on public.surat_docs
 
 -- Lets the signed-in app ask "am I a member?"
 grant execute on function public.dompet_is_member() to authenticated;
+
+-- Signed-in users may use the table (the policy above still limits them to their own row)
+grant select, insert, update, delete on public.surat_docs to authenticated;
+notify pgrst, 'reload schema';
