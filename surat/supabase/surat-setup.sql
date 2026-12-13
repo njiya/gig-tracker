@@ -65,4 +65,5 @@ create table if not exists public.surat_tokens (
 );
 alter table public.surat_tokens enable row level security;
 revoke all on public.surat_tokens from anon, authenticated;
+grant select, insert, update, delete on public.surat_tokens to service_role;
 notify pgrst, 'reload schema';
