@@ -52,3 +52,17 @@ create policy "surat own rows" on public.surat_docs
   using (user_id = public.surat_owner() and public.dompet_is_member())
   with check (user_id = public.surat_owner() and public.dompet_is_member());
 notify pgrst, 'reload schema';
+
+-- Stay connected: each Gmail account's Google renewal key. No policies on purpose:
+-- only the surat-google edge function (service role) can read or write this table.
+create table if not exists public.surat_tokens (
+  owner uuid not null,
+  email text not null,
+  refresh_token text not null,
+  client_id text,
+  updated_at timestamptz not null default now(),
+  primary key (owner, email)
+);
+alter table public.surat_tokens enable row level security;
+revoke all on public.surat_tokens from anon, authenticated;
+notify pgrst, 'reload schema';

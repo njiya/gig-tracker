@@ -19,11 +19,13 @@ Try it without any setup: open the site with `?demo` at the end of the address. 
 
 ## How Gmail access works
 
-Each Gmail account is linked with Google's own pop-up, asking for permission to read and label your mail (`gmail.modify`). Surat can't delete mail or send mail.
-The key Google gives back lasts about an hour and is kept only in that browser. After that, Surat shows a **Reconnect** button for the account (one tap, no password if you're still signed in to Google).
-Nothing from your mail is stored in Supabase: only your settings, categories, rules and the list of linked addresses.
+Each Gmail account is linked with Google's own pop-up, asking for permission to read and label your mail (`gmail.modify`) and to see your profile picture.
 
-Because nothing runs on a server, Surat sorts and labels new mail when you open it (and every few minutes while it's open), not in the background.
+**Stay connected (recommended, step 5):** the `surat-google` function keeps each account's Google renewal key in table `surat_tokens`, which only that function can read. Mail asks it for a fresh 1-hour pass whenever the old one runs out, so there's no hourly Reconnect. Removing an account in Settings deletes its key and cancels it at Google.
+Without step 5, the pass Google gives the browser lasts about an hour, and Mail shows a **Reconnect** button after that.
+
+Nothing from your mail is stored in Supabase: only your settings, categories, rules, the list of linked addresses and (with step 5) the renewal keys.
+Surat sorts and labels new mail when you open it (and every few minutes while it's open), not in the background.
 
 ## Setup (about 15 minutes)
 
@@ -45,5 +47,15 @@ Supabase → **Authentication → URL Configuration → Redirect URLs** → add 
 ### 4. AI sorting (optional)
 The Beres/Dompet project already has the `GEMINI_API_KEY` secret from Dompet's receipt scanner.
 **Edge Functions → Deploy a new function → Via Editor** → name it `surat-sort` → paste **`supabase/surat-sort.ts`** → Deploy. Then switch on **Settings → Sort with AI**.
+
+### 5. Stay connected (no hourly Reconnect)
+1. Run **`supabase/surat-setup.sql`** again (it adds the `surat_tokens` table; the rest is safe to re-run).
+2. Google Cloud → **Clients** → your **Web application** client → copy the **Client secret** (or add a new one).
+3. Supabase → **Edge Functions → Secrets** → add `GOOGLE_CLIENT_SECRET` with that value.
+4. **Edge Functions → Deploy a new function → Via Editor** → name it exactly `surat-google` → paste **`supabase/surat-google.ts`** → Deploy. In its **Details**, turn **Verify JWT with legacy secret** off.
+5. Google Cloud → **Google Auth Platform → Audience** → **Publish app**. While the app is in Testing, Google cancels renewal keys after 7 days; once published they last until you remove them. Google keeps showing the "unverified app" screen at linking time, which is fine for your own use.
+6. In Mail, press **Reconnect** (or remove and add) once per account. Settings → Gmail accounts then says **Stays connected**.
+
+If an account still says "connected for 1 hour", Google didn't hand out a renewal key because it had already given one before: open myaccount.google.com/permissions for that account, remove the app, and add the account in Mail again.
 
 GitHub Pages publishes the page itself on every push to `main`; nothing to do there.

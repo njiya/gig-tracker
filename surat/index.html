@@ -431,17 +431,44 @@ const saveTok = () => store('tokens', S.tok);
 function saveCache(){ if (DEMO) return; store('cache', [...S.threads.values()]); store('labels', S.labels); store('local', S.local); }
 
 // ---------- Gmail ----------
+// ---------- stay connected (surat-google keeps each account's renewal key) ----------
+const renewing = {};
+function serverTok(email){
+  const a = S.set && S.set.accounts.find(x => x.email === email);
+  if (DEMO || !a || !a.kept || !S.sb) return Promise.resolve(false);
+  return renewing[email] = renewing[email] || (async () => {
+    try {
+      const {data, error} = await S.sb.functions.invoke('surat-google', {body: {action: 'token', email}});
+      if (error || !data || !data.access_token) {
+        if (data && data.error === 'reconnect') { a.kept = false; saveSettings(); }
+        return false;
+      }
+      S.tok[email] = {token: data.access_token, exp: Date.now() + (+data.expires_in || 3600) * 1000}; saveTok();
+      if (S.status[email] === 'auth') S.status[email] = null;
+      return true;
+    } catch (e) { return false; } finally { delete renewing[email]; }
+  })();
+}
+async function renewAll(){
+  if (!S.set) return;
+  const due = S.set.accounts.filter(a => a.kept && !(S.tok[a.email] && S.tok[a.email].exp > Date.now() + 10 * 60e3));
+  if (!due.length) return;
+  const got = await Promise.all(due.map(a => serverTok(a.email)));
+  if (got.some(Boolean)) render();
+}
+setInterval(renewAll, 5 * 60e3);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') renewAll(); });
 function authErr(a){ const e = new Error('needs-auth'); e.acct = a; return e; }
 async function gm(acct, path, opt = {}){
   if (DEMO) return Demo.call(acct, path, opt.method || 'GET', opt.body);
-  if (!tokOk(acct)) throw authErr(acct);
-  for (let i = 0; i < 4; i++) {
+  if (!tokOk(acct) && !(await serverTok(acct))) throw authErr(acct);
+  for (let i = 0, renewed = false; i < 4; i++) {
     const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + path, {
       method: opt.method || 'GET',
       headers: Object.assign({Authorization: 'Bearer ' + S.tok[acct].token}, opt.body ? {'Content-Type': 'application/json'} : {}),
       body: opt.body ? JSON.stringify(opt.body) : undefined,
     });
-    if (r.status === 401) { delete S.tok[acct]; saveTok(); throw authErr(acct); }
+    if (r.status === 401) { delete S.tok[acct]; saveTok(); if (!renewed && (renewed = true) && await serverTok(acct)) { i--; continue; } throw authErr(acct); }
     if (r.status === 429 || r.status >= 500) { await sleep(700 * 2 ** i); continue; }
     if (r.status === 204) return {};
     const j = await r.json().catch(() => ({}));
@@ -505,7 +532,7 @@ function parseThread(acct, j){
   };
 }
 async function syncAcct(acct){
-  if (!tokOk(acct)) { S.status[acct] = 'auth'; return; }
+  if (!tokOk(acct) && !(await serverTok(acct))) { S.status[acct] = 'auth'; return; }
   S.status[acct] = 'sync'; render();
   await loadLabels(acct);
   const q = encodeURIComponent(`in:inbox newer_than:${S.set.days}d`);
@@ -715,12 +742,48 @@ function acctAv(email, cls = ''){
   const a = S.set.accounts.find(x => x.email === email) || {}, c = a.color || '#66729c';
   return `<span class="aav ${cls}" style="--c:${c}" title="${esc(email)}">${a.pic ? `<img src="${esc(a.pic)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<span>${esc(email[0].toUpperCase())}</span></span>`;
 }
+async function connectKept(cid, hint){
+  const r = await new Promise((res, rej) => {
+    const cc = google.accounts.oauth2.initCodeClient({client_id: cid, scope: SCOPE, ux_mode: 'popup', login_hint: hint || undefined, select_account: !hint,
+      callback: res, error_callback: e => rej(new Error(e.type === 'popup_closed' ? 'closed' : (e.message || e.type)))});
+    cc.requestCode();
+  });
+  if (r.error) throw new Error(r.error_description || r.error);
+  const {data, error} = await S.sb.functions.invoke('surat-google', {body: {action: 'exchange', code: r.code, client_id: cid}});
+  if (error) {
+    const st = error.context && error.context.status;
+    if (error.name === 'FunctionsFetchError' || error.name === 'FunctionsRelayError' || st === 404) throw new Error('not-deployed');
+    throw new Error(error.message);
+  }
+  if (!data || data.error) throw new Error((data && data.error) || 'Couldn’t connect');
+  const email = data.email;
+  S.tok[email] = {token: data.access_token, exp: Date.now() + (+data.expires_in || 3600) * 1000}; saveTok();
+  let a = S.set.accounts.find(x => x.email === email);
+  if (!a) {
+    const used = S.set.accounts.map(x => x.color);
+    a = {email, color: ACOLORS.find(c => !used.includes(c)) || ACOLORS[S.set.accounts.length % ACOLORS.length]};
+    S.set.accounts.push(a);
+  }
+  a.kept = !!data.kept; if (data.pic) a.pic = data.pic; if (data.name) a.name = data.name;
+  saveSettings();
+  toast(data.kept ? '✅ ' + email + ' stays connected' : '✅ ' + email + ' connected for 1 hour. To stay connected, remove Surat at myaccount.google.com/permissions and add it again.');
+  S.status[email] = null; closeSheet(); render();
+  await syncAll(email);
+}
 async function connect(hint){
   if (DEMO) return toast('This is the demo, so the accounts are pretend');
   const cid = (CFG.googleClientId || S.set.clientId || '').trim();
   if (!cid) { openSettings(); return toast('Paste your Google client ID first (bottom of Settings)'); }
+  try { await gisReady(); } catch (e) { return toast('⚠ ' + e.message); }
+  if (S.set.keep !== false) {
+    try { return await connectKept(cid, hint); }
+    catch (e) {
+      if (e.message === 'closed') return;
+      if (e.message !== 'not-deployed') return toast('⚠ ' + e.message);
+      toast('Stay connected isn’t set up yet (surat-google), so this connects for 1 hour');
+    }
+  }
   try {
-    await gisReady();
     const r = await new Promise((res, rej) => {
       const tc = google.accounts.oauth2.initTokenClient({client_id: cid, scope: SCOPE, hint: hint || undefined,
         prompt: hint ? '' : 'select_account', callback: res, error_callback: e => rej(new Error(e.type === 'popup_closed' ? 'closed' : (e.message || e.type)))});
@@ -744,7 +807,8 @@ async function connect(hint){
 }
 function removeAccount(email){
   if (!confirm(`Remove ${email} from Surat? Your mail and labels in Gmail stay as they are.`)) return;
-  if (!DEMO && window.google && google.accounts && google.accounts.oauth2 && S.tok[email]) google.accounts.oauth2.revoke(S.tok[email].token);
+  if (!DEMO && S.sb && (S.set.accounts.find(a => a.email === email) || {}).kept) S.sb.functions.invoke('surat-google', {body: {action: 'forget', email}}).catch(() => {});
+  else if (!DEMO && window.google && google.accounts && google.accounts.oauth2 && S.tok[email]) google.accounts.oauth2.revoke(S.tok[email].token);
   S.set.accounts = S.set.accounts.filter(a => a.email !== email); delete S.tok[email]; delete S.labels[email]; saveTok();
   for (const k of [...S.threads.keys()]) if (k.startsWith(email + '|')) S.threads.delete(k);
   if (S.acct === email) S.acct = null;
@@ -790,7 +854,7 @@ function listHTML(){
   if (!S.set.accounts.length) return `<div class="empty"><i class="fa-regular fa-envelope"></i><b>Link your Gmail accounts</b>Add every Gmail address you use. Surat reads their inboxes, sorts the mail into groups, and can put the same labels back in Gmail.<br><br><button class="btn" data-act="add"><i class="fa-solid fa-plus"></i>Add a Gmail account</button></div>`;
   const v = visible(), gs = groups(v);
   let h = '';
-  const need = S.set.accounts.filter(a => S.status[a.email] === 'auth' || !tokOk(a.email));
+  const need = S.set.accounts.filter(a => S.status[a.email] === 'auth' || (!a.kept && !tokOk(a.email)));
   if (need.length) h += `<div class="banner warn"><i class="fa-solid fa-key"></i><span class="grow">${need.length === 1 ? esc(need[0].email) + ' needs' : need.length + ' accounts need'} a quick reconnect (Google asks every hour).</span>${need.map(a => `<button class="btn sm" data-reconnect="${esc(a.email)}">${need.length > 1 ? esc(acctShort(a.email)) : 'Reconnect'}</button>`).join('')}</div>`;
   const errs = S.set.accounts.filter(a => /^⚠/.test(S.status[a.email] || ''));
   errs.forEach(a => h += `<div class="banner warn"><span class="grow">${esc(a.email)}: ${esc(S.status[a.email].slice(2))}</span></div>`);
@@ -811,7 +875,7 @@ function sideHTML(){
   let h = `<h3>Mailboxes</h3>`;
   h += nav('data-acct=""', !S.acct, '<i class="fa-solid fa-inbox"></i>', 'All inboxes', {n: un(all) || all.length, u: un(all)});
   for (const a of S.set.accounts) {
-    const ts = all.filter(t => t.acct === a.email), bad = !tokOk(a.email);
+    const ts = all.filter(t => t.acct === a.email), bad = S.status[a.email] === 'auth' || (!a.kept && !tokOk(a.email));
     h += nav(`data-acct="${esc(a.email)}"`, S.acct === a.email, acctAv(a.email, 'sm'), esc(acctShort(a.email)), bad ? null : {n: un(ts) || ts.length, u: un(ts)}, bad ? '<span class="warn">reconnect</span>' : '');
   }
   h += `<button class="nav" data-act="add"><span class="em"><i class="fa-solid fa-plus"></i></span><span class="nm muted">Add Gmail account</span></button>`;
@@ -967,7 +1031,7 @@ function sw(id, on){ return `<label class="switch"><input type="checkbox" data-s
 function openSettings(){
   const s = S.set;
   const sh = sheet('<i class="fa-solid fa-gear"></i>Mail settings', `
-    <h4>Gmail accounts</h4><div class="list">${s.accounts.map(a => `<div class="srow"><span class="dot" style="--c:${a.color}"></span><span class="mid">${esc(a.email)}<small>${tokOk(a.email) ? 'Connected' : 'Needs a reconnect'}</small></span>${tokOk(a.email) ? '' : `<button class="btn sm" data-reconnect="${esc(a.email)}">Reconnect</button>`}<button class="x" data-rmacct="${esc(a.email)}" title="Remove"><i class="fa-solid fa-xmark"></i></button></div>`).join('')}
+    <h4>Gmail accounts</h4><div class="list">${s.accounts.map(a => `<div class="srow"><span class="dot" style="--c:${a.color}"></span><span class="mid">${esc(a.email)}<small>${a.kept ? 'Stays connected' : tokOk(a.email) ? 'Connected for now (hourly)' : 'Needs a reconnect'}</small></span>${tokOk(a.email) ? '' : `<button class="btn sm" data-reconnect="${esc(a.email)}">Reconnect</button>`}<button class="x" data-rmacct="${esc(a.email)}" title="Remove"><i class="fa-solid fa-xmark"></i></button></div>`).join('')}
       <button class="srow" data-act="add" style="color:var(--accent);font-weight:500"><i class="fa-solid fa-plus"></i>Add a Gmail account</button></div>
     ${DEMO ? '' : `<h4>Shared sign-ins</h4><div class="list" id="links">${S.owner && S.owner !== S.user.id ? `<div class="srow"><span class="mid">You’re signed in as ${esc(S.user.email)}<small>This is a shared mailbox. The sign-in that owns it can change who shares it.</small></span></div>` : `<div class="srow muted">Loading…</div>`}</div>`}
     <h4>Sorting</h4><div class="list">
@@ -1140,6 +1204,7 @@ async function start(){
   else if (data) { S.set = fixSettings(data.data); store('settings', S.set); }
   for (const k of [...S.threads.values()]) [k.cat, k.why] = decide(k);
   render();
+  await renewAll();
   if (S.set.accounts.some(a => tokOk(a.email))) syncAll();
 }
 
