@@ -333,7 +333,7 @@ function saveSettings(){
   if (DEMO || !S.sb || !S.user) return;
   clearTimeout(saveT);
   saveT = setTimeout(async () => {
-    const {error} = await S.sb.from('surat_docs').upsert({user_id: S.user.id, id: 'settings', data: S.set, updated_at: new Date().toISOString()});
+    const {error} = await S.sb.from('surat_docs').upsert({user_id: S.owner || S.user.id, id: 'settings', data: S.set, updated_at: new Date().toISOString()});
     if (error) toast('⚠ Couldn’t save settings: ' + error.message);
   }, 500);
 }
@@ -830,6 +830,7 @@ function openSettings(){
   const sh = sheet('<i class="fa-solid fa-gear"></i>Mail settings', `
     <h4>Gmail accounts</h4><div class="list">${s.accounts.map(a => `<div class="srow"><span class="dot" style="--c:${a.color}"></span><span class="mid">${esc(a.email)}<small>${tokOk(a.email) ? 'Connected' : 'Needs a reconnect'}</small></span>${tokOk(a.email) ? '' : `<button class="btn sm" data-reconnect="${esc(a.email)}">Reconnect</button>`}<button class="x" data-rmacct="${esc(a.email)}" title="Remove"><i class="fa-solid fa-xmark"></i></button></div>`).join('')}
       <button class="srow" data-act="add" style="color:var(--accent);font-weight:500"><i class="fa-solid fa-plus"></i>Add a Gmail account</button></div>
+    ${DEMO ? '' : `<h4>Shared sign-ins</h4><div class="list" id="links">${S.owner && S.owner !== S.user.id ? `<div class="srow"><span class="mid">You’re signed in as ${esc(S.user.email)}<small>This is a shared mailbox. The sign-in that owns it can change who shares it.</small></span></div>` : `<div class="srow muted">Loading…</div>`}</div>`}
     <h4>Sorting</h4><div class="list">
       <div class="srow"><span class="mid">Put labels back in Gmail<small>Each email gets a <b>${esc(s.prefix)}/…</b> label, so Gmail on any device shows the same groups.</small></span>${sw('autoLabel', s.autoLabel)}</div>
       <div class="srow"><span class="mid">Label folder name</span><input type="text" data-set="prefix" value="${esc(s.prefix)}" style="width:130px"></div>
@@ -842,7 +843,8 @@ function openSettings(){
     <h4>Rules (checked before AI)</h4><div class="list">${s.rules.length ? s.rules.map(r => `<div class="srow"><span class="mid">${{from: 'From', domain: 'Anything from @', subject: 'Subject has'}[r.field]} <b>${esc(r.value)}</b><small>→ ${esc(catById(r.cat).name)}</small></span><button class="x" data-rdel="${r.id}" title="Delete"><i class="fa-solid fa-xmark"></i></button></div>`).join('') : '<div class="srow muted">No rules yet. Use Move on an email and keep “Always” ticked, or add one here.</div>'}
       <div class="srow" style="flex-wrap:wrap"><select id="rf"><option value="from">From address</option><option value="domain">From domain</option><option value="subject">Subject has</option></select><input type="text" id="rv" class="grow" placeholder="e.g. tokopedia.com"><select id="rc">${s.cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><button class="btn sm" data-act="addrule">Add</button></div></div>
     ${CFG.googleClientId ? '' : `<h4>Google client ID</h4><div class="list"><div class="srow"><input type="text" class="grow" data-set="clientId" value="${esc(s.clientId)}" placeholder="1234-abc.apps.googleusercontent.com"></div></div>`}
-    <h4>Maintenance</h4><div class="list"><button class="srow" data-act="resort"><i class="fa-solid fa-rotate"></i>Sort again now</button></div>`);
+    <h4>Maintenance</h4><div class="list"><button class="srow" data-act="resort"><i class="fa-solid fa-rotate"></i>Sort again now</button>${DEMO ? '' : '<button class="srow" data-act="signout" style="color:var(--red)"><i class="fa-solid fa-right-from-bracket"></i>Sign out of Mail on this device</button>'}</div>`);
+  if (!DEMO && S.sb && S.owner === S.user.id) loadLinks(sh);
   if (S.set.ai && !DEMO && S.sb) S.sb.functions.invoke('surat-sort', {body: {ping: true}}).then(({data, error}) => {
     const el = sh.querySelector('#aistat'); if (!el) return;
     el.textContent = error ? '⚠ The surat-sort function isn’t deployed yet.' : data && data.hasKey ? '✅ Ready.' : '⚠ GEMINI_API_KEY isn’t set.';
@@ -879,8 +881,25 @@ function openSettings(){
       saveSettings(); [...S.threads.values()].forEach(t => { if (S.local[t.key] && S.local[t.key].why === 'ai') delete S.local[t.key]; });
       categorize().then(() => { saveCache(); render(); }); openSettings(); toast('✅ Rule added');
     }
+    if (b.dataset.unlink) { S.sb.from('surat_links').delete().eq('email', b.dataset.unlink).then(({error}) => { if (error) toast('⚠ ' + error.message); loadLinks(sh); }); return; }
+    if (act === 'addlink') {
+      const v = (sh.querySelector('#lv').value || '').trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+$/.test(v)) return toast('⚠ Type a Google email address');
+      if (v === (S.user.email || '').toLowerCase()) return toast('⚠ That’s the account you’re signed in with');
+      S.sb.from('surat_links').upsert({email: v, owner: S.user.id}).then(({error}) => { if (error) toast('⚠ Couldn’t share: ' + error.message + (/surat_links/.test(error.message) ? ' (run the new SQL)' : '')); else toast('✅ ' + v + ' now opens this mailbox'); loadLinks(sh); });
+      return;
+    }
+    if (act === 'signout') { Object.keys(localStorage).filter(k => k.startsWith('surat-')).forEach(k => localStorage.removeItem(k)); S.sb.auth.signOut().finally(() => location.reload()); return; }
     if (act === 'resort') { closeSheet(); S.local = Object.fromEntries(Object.entries(S.local).filter(([, v]) => v.why === 'you')); syncAll(); }
   });
+}
+
+async function loadLinks(sh){
+  const box = sh.querySelector('#links'); if (!box) return;
+  const {data, error} = await S.sb.from('surat_links').select('email').eq('owner', S.user.id).order('email');
+  if (error) { box.innerHTML = `<div class="srow muted">${/surat_links/.test(error.message) ? 'Run the shared sign-ins SQL in Supabase to turn this on.' : esc(error.message)}</div>`; return; }
+  box.innerHTML = `<div class="srow"><span class="mid">${esc(S.user.email)}<small>This sign-in owns the mailbox</small></span></div>` +
+    (data || []).map(r => `<div class="srow"><span class="mid">${esc(r.email)}<small>Opens this same mailbox</small></span><button class="x" data-unlink="${esc(r.email)}" title="Stop sharing"><i class="fa-solid fa-xmark"></i></button></div>`).join('') +
+    `<div class="srow"><input type="text" id="lv" class="grow" placeholder="another Google email you sign in with"><button class="btn sm" data-act="addlink">Share</button></div>`;
 }
 
 // ---------- events ----------
@@ -949,6 +968,15 @@ async function start(){
     return;
   }
   S.user = session.user;
+  // Whose mailbox is this? Your own, or the one another sign-in shared with you (Settings → Shared sign-ins).
+  const {data: own, error: oErr} = await S.sb.rpc('surat_owner');
+  S.owner = (!oErr && own) || S.user.id;
+  // Linked inboxes, Gmail access and cached mail on this device belong to one mailbox only.
+  if (load('owner', null) !== S.owner) {
+    ['settings', 'cache', 'labels', 'local', 'tokens'].forEach(k => localStorage.removeItem(K(k)));
+    S.tok = {}; S.threads = new Map(); S.labels = {}; S.local = {};
+    store('owner', S.owner);
+  }
   // Ask the tracker's allowlist. If the check itself can't run (old function, no permission), carry on:
   // the database rules on surat_docs still keep everyone else out.
   const {data: ok, error: mErr} = await S.sb.rpc(CFG.memberCheck || 'is_tracker_member');

@@ -22,3 +22,33 @@ grant execute on function public.dompet_is_member() to authenticated;
 -- Signed-in users may use the table (the policy above still limits them to their own row)
 grant select, insert, update, delete on public.surat_docs to authenticated;
 notify pgrst, 'reload schema';
+
+-- Shared sign-ins: other Google emails that open the same mailbox (Settings → Shared sign-ins)
+create table if not exists public.surat_links (
+  email text primary key,
+  owner uuid not null references auth.users (id) on delete cascade
+);
+alter table public.surat_links enable row level security;
+drop policy if exists "surat links owner" on public.surat_links;
+create policy "surat links owner" on public.surat_links
+  for all to authenticated
+  using (owner = auth.uid() and public.dompet_is_member())
+  with check (owner = auth.uid() and public.dompet_is_member());
+grant select, insert, update, delete on public.surat_links to authenticated;
+
+-- The mailbox this sign-in uses: the one shared with its email, otherwise its own
+create or replace function public.surat_owner()
+returns uuid language sql stable security definer set search_path = public as $$
+  select coalesce(
+    (select owner from public.surat_links where email = lower(coalesce(auth.jwt() ->> 'email', ''))),
+    auth.uid());
+$$;
+revoke all on function public.surat_owner() from public, anon;
+grant execute on function public.surat_owner() to authenticated;
+
+drop policy if exists "surat own rows" on public.surat_docs;
+create policy "surat own rows" on public.surat_docs
+  for all to authenticated
+  using (user_id = public.surat_owner() and public.dompet_is_member())
+  with check (user_id = public.surat_owner() and public.dompet_is_member());
+notify pgrst, 'reload schema';
