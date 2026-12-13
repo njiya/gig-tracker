@@ -219,6 +219,7 @@ button.srow:hover{background:#FAFAFC}
 .authcard p{color:var(--label-2);margin:0 0 20px;font-size:13.5px}
 .authcard .btn{width:100%;padding:10px}
 .mtop{display:none}
+@media (max-width:1180px){.iconbtn .lbl{display:none}}
 /* phone: the rail becomes the tracker's bottom tab bar */
 @media (max-width:899px){
   .app-shell{display:block;height:auto}
@@ -589,8 +590,21 @@ async function archive(list){
     await modify(list, ['INBOX'], []); list.forEach(t => S.threads.set(t.key, t)); saveCache(); render();
   }});
 }
+async function trash(list){
+  list = list.filter(t => tokOk(t.acct)); if (!list.length) return toast('⚠ Reconnect that account first');
+  const done = [];
+  await pool(list, 4, async t => { try { await gm(t.acct, `threads/${t.id}/trash`, {method: 'POST'}); done.push(t); } catch (e) { toast('⚠ ' + e.message); } });
+  if (!done.length) return;
+  done.forEach(t => S.threads.delete(t.key));
+  if (S.open && done.some(t => t.key === S.open)) closeReader();
+  saveCache(); render();
+  toast(done.length === 1 ? 'Moved to Gmail’s Trash' : `Moved ${done.length} to Gmail’s Trash`, {label: 'Undo', fn: async () => {
+    await pool(done, 4, t => gm(t.acct, `threads/${t.id}/untrash`, {method: 'POST'}));
+    done.forEach(t => S.threads.set(t.key, t)); saveCache(); render();
+  }});
+}
 async function markRead(list, read){
-  list = list.filter(t => t.unread === !read && tokOk(t.acct)); if (!list.length) return;
+  list = list.filter(t => t.unread === read && tokOk(t.acct)); if (!list.length) return;
   list.forEach(t => t.unread = !read); render();
   try { await modify(list, read ? [] : ['UNREAD'], read ? ['UNREAD'] : []); } catch (e) { list.forEach(t => t.unread = read); render(); toast('⚠ ' + e.message); }
   saveCache();
@@ -719,7 +733,7 @@ function headHTML(){
   const all = [...S.threads.values()], un = all.filter(t => t.unread).length;
   const title = S.cat ? esc(catById(S.cat).name) : S.acct ? esc(acctShort(S.acct)) : 'Mail';
   return `<div class="top"><div><h1>${title}</h1><div class="sub">${un ? un + ' unread · ' : ''}${all.length} conversations · ${S.set.accounts.length} account${S.set.accounts.length === 1 ? '' : 's'}</div></div>
-    <div style="display:flex;gap:6px"><button class="iconbtn" data-act="refresh" title="Refresh (R)" ${S.syncing ? 'disabled' : ''}><i class="fa-solid fa-rotate-right"></i></button><button class="iconbtn mtop" data-act="settings" title="Settings"><i class="fa-solid fa-gear"></i></button></div></div>
+    <div style="display:flex;gap:6px"><button class="iconbtn" data-act="readall" title="Mark everything shown here as read" ${un ? '' : 'disabled'}><i class="fa-solid fa-check-double"></i><span class="lbl">Mark all read</span></button><button class="iconbtn" data-act="refresh" title="Refresh (R)" ${S.syncing ? 'disabled' : ''}><i class="fa-solid fa-rotate-right"></i></button><button class="iconbtn mtop" data-act="settings" title="Settings"><i class="fa-solid fa-gear"></i></button></div></div>
     <div class="search"><input type="text" id="q" placeholder="Search sender, subject…" value="${esc(S.q)}" autocomplete="off"><button class="chip${S.unread ? ' on' : ''}" data-act="unread">Unread</button></div>
     <div class="chips mtop">${[['', 'All']].concat(S.set.accounts.length > 1 ? S.set.accounts.map(a => [a.email, acctShort(a.email)]) : []).map(([e, n]) => `<button class="chip${(S.acct || '') === e ? ' on' : ''}" data-acct="${esc(e)}">${e ? `<span class="dot" style="--c:${acctColor(e)}"></span>` : ''}${esc(n)}</button>`).join('')}${S.cat ? `<button class="chip on" data-cat="">${esc(catById(S.cat).name)} <i class="fa-solid fa-xmark"></i></button>` : ''}</div>
     <div class="seg">${[['cats', 'Categories'], ['senders', 'Senders'], ['accounts', 'Accounts'], ['all', 'Newest']].map(([v, n]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${n}</button>`).join('')}</div>`;
@@ -783,9 +797,9 @@ function renderReader(){
   const R = $('.reader'); if (!R) return;
   const t = S.open && S.threads.get(S.open);
   R.classList.toggle('show', !!t);
-  if (!t) { R.innerHTML = `<div class="rempty"><i class="fa-regular fa-envelope-open"></i>Pick an email to read it here.<div class="sub" style="margin-top:6px">Keys: J/K move · E archive · U unread · M move · R refresh</div></div>`; return; }
+  if (!t) { R.innerHTML = `<div class="rempty"><i class="fa-regular fa-envelope-open"></i>Pick an email to read it here.<div class="sub" style="margin-top:6px">Keys: J/K move · E archive · # delete · U unread · M move · R refresh</div></div>`; return; }
   const c = catById(t.cat), d = S.openData;
-  let h = `<div class="rbar"><button class="iconbtn back" data-act="close"><i class="fa-solid fa-chevron-left"></i>Back</button><button class="iconbtn" data-act="archive" title="Archive (E)"><i class="fa-solid fa-box-archive"></i>Archive</button><button class="iconbtn" data-act="toggleread" title="Mark unread (U)"><i class="fa-${t.unread ? 'regular fa-envelope-open' : 'solid fa-envelope'}"></i>${t.unread ? 'Mark read' : 'Mark unread'}</button><button class="iconbtn" data-act="move" title="Move (M)"><i class="fa-solid fa-folder-open"></i>Move</button><span class="grow"></span><a class="iconbtn" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(t.acct)}#all/${t.id}" target="_blank" rel="noopener" title="Open in Gmail"><i class="fa-solid fa-arrow-up-right-from-square"></i>Gmail</a></div>`;
+  let h = `<div class="rbar"><button class="iconbtn back" data-act="close"><i class="fa-solid fa-chevron-left"></i>Back</button><button class="iconbtn" data-act="archive" title="Archive (E)"><i class="fa-solid fa-box-archive"></i>Archive</button><button class="iconbtn" data-act="trash" title="Delete (#)"><i class="fa-solid fa-trash-can"></i>Delete</button><button class="iconbtn" data-act="toggleread" title="Mark unread (U)"><i class="fa-${t.unread ? 'regular fa-envelope-open' : 'solid fa-envelope'}"></i>${t.unread ? 'Mark read' : 'Mark unread'}</button><button class="iconbtn" data-act="move" title="Move (M)"><i class="fa-solid fa-folder-open"></i>Move</button><span class="grow"></span><a class="iconbtn" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(t.acct)}#all/${t.id}" target="_blank" rel="noopener" title="Open in Gmail"><i class="fa-solid fa-arrow-up-right-from-square"></i>Gmail</a></div>`;
   h += `<div class="rsubj">${esc(t.subject)}</div><div class="tags"><span class="tag" style="--c:${c.color}"><i class="fa-solid ${c.icon}"></i>${esc(c.name)}</span><span class="tag" style="--c:${acctColor(t.acct)}">${esc(t.acct)}</span></div>`;
   if (!d) h += `<div class="banner" style="margin-top:14px"><span class="spin"></span>Opening…</div>`;
   else if (d.err === 'auth') h += `<div class="banner warn" style="margin-top:14px"><span class="grow">${esc(t.acct)} needs a quick reconnect.</span><button class="btn sm" data-reconnect="${esc(t.acct)}">Reconnect</button></div>`;
@@ -934,6 +948,8 @@ document.addEventListener('click', e => {
     case 'unread': S.unread = !S.unread; return render();
     case 'close': return closeReader();
     case 'archive': return t && archive([t]);
+    case 'trash': return t && trash([t]);
+    case 'readall': { const u = visible().filter(x => x.unread); if (u.length > 20 && !confirm(`Mark all ${u.length} unread conversations shown here as read?`)) return; return markRead(u, true); }
     case 'toggleread': return t && markRead([t], t.unread);
     case 'move': return t && openMove(t);
   }
@@ -945,6 +961,7 @@ document.addEventListener('keydown', e => {
   const v = visible(), i = v.findIndex(t => t.key === S.open), t = S.open && S.threads.get(S.open);
   if (e.key === 'j' || e.key === 'ArrowDown') { const n = v[Math.min(v.length - 1, i + 1)]; if (n) { openThread(n.key); document.querySelector(`[data-open="${CSS.escape(n.key)}"]`)?.scrollIntoView({block: 'nearest'}); } }
   else if (e.key === 'k' || e.key === 'ArrowUp') { const n = v[Math.max(0, i - 1)]; if (n) { openThread(n.key); document.querySelector(`[data-open="${CSS.escape(n.key)}"]`)?.scrollIntoView({block: 'nearest'}); } }
+  else if ((e.key === '#' || e.key === 'Delete') && t) { const n = v[i + 1] || v[i - 1]; trash([t]).then(() => n && openThread(n.key)); }
   else if (e.key === 'e' && t) { const n = v[i + 1] || v[i - 1]; archive([t]).then(() => n && openThread(n.key)); }
   else if (e.key === 'u' && t) markRead([t], t.unread);
   else if (e.key === 'm' && t) openMove(t);
@@ -1058,6 +1075,9 @@ const Demo = (() => {
       if (path === 'labels' && method === 'POST') { const l = {id: 'Label_' + uid(), name: body.name}; L.push(l); return l; }
       if (path.startsWith('labels/')) { const l = L.find(x => x.id === path.slice(7)); l.name = body.name; return l; }
       if (path.startsWith('threads?')) return {threads: th.filter(t => t.messages.some(m => m.labelIds.includes('INBOX'))).map(t => ({id: t.id, historyId: t.historyId}))};
+      if (/^threads\/[^/?]+\/(un)?trash$/.test(path)) { const [, id, act] = path.split('/'), t = th.find(x => x.id === id);
+        t.messages.forEach(m => { m.labelIds = act === 'trash' ? m.labelIds.filter(l => l !== 'INBOX').concat('TRASH') : m.labelIds.filter(l => l !== 'TRASH').concat('INBOX'); });
+        t.historyId = String(+t.historyId + 1); return t; }
       if (path.startsWith('threads/')) { const id = path.slice(8).split('?')[0], t = th.find(x => x.id === id); return /format=full/.test(path) ? t : meta(t); }
       if (path === 'messages/batchModify') {
         th.forEach(t => { let ch = false; t.messages.forEach(m => { if (!body.ids.includes(m.id)) return; ch = true;
