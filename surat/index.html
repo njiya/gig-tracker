@@ -424,7 +424,7 @@ const DEFAULT_CATS = [
 ];
 const ICONS = ['fa-folder','fa-file-invoice-dollar','fa-building-columns','fa-box','fa-plane','fa-briefcase','fa-heart','fa-shield-halved','fa-newspaper','fa-tag','fa-comments','fa-inbox','fa-receipt','fa-house','fa-car','fa-graduation-cap','fa-heart-pulse','fa-utensils','fa-user-group','fa-gamepad','fa-star','fa-bolt'];
 const cic = (c, cls = '') => `<span class="ci ${cls}" style="--c:${c.color}"><i class="fa-solid ${c.icon || 'fa-folder'}"></i></span>`;
-const TRACKER_TABS = [['todo', 'fa-list-check', 'To-Do'], ['gigs', 'fa-briefcase', 'Side Gigs', 'Gigs'], ['content', 'fa-clapperboard', 'Content Studio', 'Content'], ['bank', 'fa-lightbulb', 'Idea Bank', 'Ideas'], ['brand', 'fa-palette', 'Brand']];
+const TRACKER_TABS = [['todo', 'fa-list-check', 'To-Do'], ['gigs', 'fa-briefcase', 'Side Gigs', 'Gigs'], ['create', 'fa-clapperboard', 'Content Creating', 'Content']];
 const LOGO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5C10.7 9.6 13.4 12.3 18.5 13C13.4 13.7 10.7 16.4 10 21.5C9.3 16.4 6.6 13.7 1.5 13C6.6 12.3 9.3 9.6 10 4.5Z"/><path d="M18.5 1.8C18.8 4 19.9 5.1 22.2 5.4C19.9 5.7 18.8 6.8 18.5 9C18.2 6.8 17.1 5.7 14.8 5.4C17.1 5.1 18.2 4 18.5 1.8Z"/></svg>';
 function railHTML(){
   const u = (S.user && S.user.user_metadata) || {}, pic = u.avatar_url || u.picture || '', nm = u.full_name || u.name || (S.user && S.user.email) || 'Demo';

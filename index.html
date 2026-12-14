@@ -1101,6 +1101,9 @@ html.booting #gate{display:none!important}
 html.booting #app{display:block!important}
 html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility:hidden}
 [id$="-panel"]{transition:opacity .2s cubic-bezier(.22,1,.36,1)}
+.cc-tabs{margin:4px 0 20px}
+#addBankBtn{display:none!important}
+@media(max-width:600px){.cc-tabs{gap:6px}.cc-tabs button{flex:1 1 0;min-width:0;justify-content:center;padding-left:8px;padding-right:8px}.cc-tabs .tt-ic{display:none}.cc-tabs .tt-l{white-space:nowrap}}
 /* ---- Phone polish ---- */
 @media(max-width:820px){
   .sb-item{min-width:0}
@@ -1169,14 +1172,8 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
       <button class="sb-item" id="tab-gigs" onclick="switchTab('gigs')" title="Side Gigs">
         <i class="fa-solid fa-briefcase"></i><span class="sb-label"><span class="l-full">Side Gigs</span><span class="l-short">Gigs</span></span>
       </button>
-      <button class="sb-item" id="tab-content" onclick="switchTab('content')" title="Content Studio">
-        <i class="fa-solid fa-clapperboard"></i><span class="sb-label"><span class="l-full">Content Studio</span><span class="l-short">Content</span></span>
-      </button>
-      <button class="sb-item" id="tab-bank" onclick="switchTab('bank')" title="Idea Bank">
-        <i class="fa-solid fa-lightbulb"></i><span class="sb-label"><span class="l-full">Idea Bank</span><span class="l-short">Ideas</span></span>
-      </button>
-      <button class="sb-item" id="tab-brand" onclick="switchTab('brand')" title="Brand Guide">
-        <i class="fa-solid fa-palette"></i><span class="sb-label">Brand</span>
+      <button class="sb-item" id="tab-content" onclick="switchTab('create')" title="Content Creating">
+        <i class="fa-solid fa-clapperboard"></i><span class="sb-label"><span class="l-full">Content Creating</span><span class="l-short">Content</span></span>
       </button>
     </nav>
     <div class="rail-bottom">
@@ -1267,10 +1264,11 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
     <!-- Studio header -->
     <div class="page-header">
       <div>
-        <h1><i class="fa-solid fa-clapperboard"></i> Content Studio</h1>
+        <h1>Content Creating</h1>
         <p>Projects, ideas and your channels in one place</p>
       </div>
     </div>
+    <div class="td-tabs cc-tabs" data-cc></div>
     <button class="td-fab" id="qa-proj" title="New project (N)" aria-label="New project" onclick="openProjModal(null)"><i class="fa-solid fa-plus"></i><span>Add a project</span><b class="qa-sub" role="button" tabindex="0" onclick="event.stopPropagation();openIdeaModal(null)"><i class="fa-solid fa-lightbulb"></i>Idea<kbd>I</kbd></b><kbd>N</kbd></button>
 
     <!-- Platform quick-links -->
@@ -1385,10 +1383,11 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
   <div id="bank-panel" class="page-wrap" style="display:none">
     <div class="page-header">
       <div>
-        <h1><i class="fa-solid fa-bookmark"></i> Idea Bank</h1>
+        <h1>Content Creating</h1>
         <p>Inspiration saved from TikTok, Instagram and YouTube</p>
       </div>
     </div>
+    <div class="td-tabs cc-tabs" data-cc></div>
 
     <div class="pg-stats c4" id="bank-stats"></div>
     <button class="td-fab" id="qa-bank" title="Add inspo (N)" aria-label="Add inspo" onclick="openBankModal(null)"><i class="fa-solid fa-plus"></i><span>Save an inspo link</span><kbd>N</kbd></button>
@@ -1435,10 +1434,11 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
   <div id="brand-panel" class="page-wrap" style="display:none">
     <div class="page-header">
       <div>
-        <h1><i class="fa-solid fa-palette"></i> Brand Guide</h1>
+        <h1>Content Creating</h1>
         <p>Your look for TikTok and IG Reels. Keep this open while you edit in CapCut.</p>
       </div>
     </div>
+    <div class="td-tabs cc-tabs" data-cc></div>
 
     <div id="br-body"><div class="br-card"><p class="br-sub" id="br-empty">Loading your brand guide.</p></div></div>
   </div><!-- /brand-panel -->
@@ -1869,7 +1869,22 @@ function renderBrand(){
    TAB SWITCHING
 ================================================================ */
 let activeTab = 'todo';
+const CC_SUBS = [
+  {id:'content', label:'Studio',    icon:'fa-clapperboard', c:'var(--accent-purple)', n:()=>(projects||[]).length+(ideas||[]).filter(i=>!i.posted).length},
+  {id:'bank',    label:'Idea Bank', icon:'fa-lightbulb',    c:'#C77700',             n:()=>(ideaBank||[]).length},
+  {id:'brand',   label:'Brand',     icon:'fa-palette',      c:'var(--teal-accent)',  n:()=>null},
+];
+function renderCCTabs(){
+  const cur = activeTab;
+  document.querySelectorAll('[data-cc]').forEach(el=>{
+    el.innerHTML = CC_SUBS.map(x=>{ const n=x.n();
+      return `<button type="button" class="${x.id===cur?'on':''}" data-cc-go="${x.id}" style="--c:${x.c}"><span class="tt-ic"><i class="fa-solid ${x.icon}"></i></span><span class="tt-l">${x.label}</span>${n!=null?`<span class="tcount">${n}</span>`:''}</button>` }).join('');
+  });
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-cc-go]'); if(b) switchTab(b.dataset.ccGo) });
 function switchTab(tab){
+  if(tab==='create'){ try{ tab = localStorage.getItem('cc_sub')||'content' }catch(e){ tab='content' } }
+  if(!['todo','gigs','content','bank','brand'].includes(tab)) tab='todo';
   activeTab = tab;
   [['todo','tab-todo'],['gigs','tab-gigs'],['content','tab-content'],['bank','tab-bank'],['brand','tab-brand']]
     .forEach(([id,el])=>{
@@ -1882,7 +1897,10 @@ function switchTab(tab){
   document.getElementById('brand-panel').style.display = tab==='brand' ? '' : 'none';
   document.getElementById('todo-panel').style.display = tab==='todo' ? '' : 'none';
   document.getElementById('addFab').style.display = tab==='gigs' ? '' : 'none';
-  try{ localStorage.setItem('sidegig_tab', tab) }catch(e){}
+  const inCC = ['content','bank','brand'].includes(tab);
+  document.getElementById('tab-content').classList.toggle('active', inCC);
+  try{ localStorage.setItem('sidegig_tab', tab); if(inCC) localStorage.setItem('cc_sub', tab) }catch(e){}
+  if(inCC) renderCCTabs();
   if(tab==='content') renderCS();
   if(tab==='bank') renderBank();
   if(tab==='brand') renderBrand();
@@ -4080,6 +4098,7 @@ function showDailySummary(){
     item: c===1?notifItems[0]:null});
 }
 /* keep the badge fresh: after every save, and once a minute */
+['saveCS'].forEach(name=>{ const f=window[name]; if(typeof f!=='function') return; window[name]=function(...a){ const r=f.apply(this,a); try{ if(['content','bank','brand'].includes(activeTab)) renderCCTabs() }catch(e){} return r } });
 ['saveGigs','saveCS','saveTodo'].forEach(name=>{
   const f=window[name]; if(typeof f!=='function') return;
   window[name]=function(...args){ const r=f.apply(this,args); try{ refreshNotifs() }catch(e){} return r };
