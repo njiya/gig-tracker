@@ -1010,7 +1010,9 @@ label > i.fa-solid,label > i.fa-brands,label > i.fa-regular{display:none}
   .td-fab i{color:#fff;font-size:18px}.td-fab span,.td-fab kbd{display:none}.td-fab:active{transform:scale(.97)}}
 
 /* To-Do task form */
-.td-modal{max-width:620px}
+.td-modal{max-width:740px}
+.tdm-chips.tdm-oneline{flex-wrap:nowrap}
+@media(max-width:760px){.tdm-chips.tdm-oneline{flex-wrap:wrap}}
 .td-modal .modal-body{gap:18px;padding:18px 22px 20px}
 .td-modal .modal-header{padding:16px 22px}
 .td-modal .modal-footer{padding:12px 22px;align-items:center}
@@ -3526,7 +3528,7 @@ function openTodoModal(id){
 
     <div class="tdm-sec"><div class="tdm-lab"><i class="fa-solid fa-circle-half-stroke"></i>Status</div>
       <input type="hidden" id="tm-status" value="${esc(curStat)}">
-      <div class="tdm-chips" data-pick="tm-status">${TD_STATUS.map(x=>`<button type="button" class="tdm-chip st${x.id===curStat?' on':''}" data-v="${x.id}" style="--c:${x.bd}"><i class="fa-solid ${x.icon}"></i>${esc(x.label)}</button>`).join('')}</div></div>
+      <div class="tdm-chips tdm-oneline" data-pick="tm-status">${TD_STATUS.map(x=>`<button type="button" class="tdm-chip st${x.id===curStat?' on':''}" data-v="${x.id}" style="--c:${x.bd}"><i class="fa-solid ${x.icon}"></i>${esc(x.label)}</button>`).join('')}</div></div>
 
     <div class="tdm-sec"><div class="tdm-lab"><i class="fa-solid fa-list-check"></i>Subtasks <span class="tdm-pg" id="tm-pg"></span></div>
       <div id="tm-subs" class="tdm-subs"></div>
