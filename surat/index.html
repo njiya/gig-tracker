@@ -365,6 +365,32 @@ button.srow:hover{background:#FAFAFC}
 @media (max-width:1180px){.selbar button .t{display:none}}
 @media (max-width:899px){.selbar{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom))}.selbar button .t{display:none}}
 
+/* ---- Phone polish ---- */
+@media (max-width:899px){
+  html,body{overflow-x:hidden}
+  .sb-item{min-width:0}
+  .sb-label{white-space:nowrap}
+  .lhead{overflow-x:clip;padding-bottom:10px}
+  .progress{margin:0 -16px -10px}
+  .lhead .top{align-items:flex-start}
+  .lhead .ttl{flex:1;min-width:0;gap:10px;align-items:flex-start}
+  .lhead .ttl>div{min-width:0}
+  .lhead h1{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lhead .stack{display:none}
+  .lhead .ttl>.ci{width:32px;height:32px;font-size:14px;margin-top:2px}
+  .stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}
+  .stats::-webkit-scrollbar{display:none}
+  .stats{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .lhead .top>div:last-child{flex:none}
+  .lhead .iconbtn{width:36px;height:36px;padding:0;justify-content:center}
+  .search{margin-top:12px}
+  .lhead .row2 .seg{margin-top:10px}
+  .chips.mtop{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px}
+  .chips.mtop::-webkit-scrollbar{display:none}
+  .chips.mtop .chip{flex:none}
+  .reader{width:100vw}
+}
+@media (max-width:480px){.seg button i{display:none}.seg button span{font-size:13px}}
 </style>
 </head>
 <body>
@@ -398,7 +424,7 @@ const DEFAULT_CATS = [
 ];
 const ICONS = ['fa-folder','fa-file-invoice-dollar','fa-building-columns','fa-box','fa-plane','fa-briefcase','fa-heart','fa-shield-halved','fa-newspaper','fa-tag','fa-comments','fa-inbox','fa-receipt','fa-house','fa-car','fa-graduation-cap','fa-heart-pulse','fa-utensils','fa-user-group','fa-gamepad','fa-star','fa-bolt'];
 const cic = (c, cls = '') => `<span class="ci ${cls}" style="--c:${c.color}"><i class="fa-solid ${c.icon || 'fa-folder'}"></i></span>`;
-const TRACKER_TABS = [['todo', 'fa-list-check', 'To-Do'], ['gigs', 'fa-briefcase', 'Side Gigs'], ['content', 'fa-clapperboard', 'Content Studio', 'Content'], ['bank', 'fa-lightbulb', 'Idea Bank'], ['brand', 'fa-palette', 'Brand']];
+const TRACKER_TABS = [['todo', 'fa-list-check', 'To-Do'], ['gigs', 'fa-briefcase', 'Side Gigs', 'Gigs'], ['content', 'fa-clapperboard', 'Content Studio', 'Content'], ['bank', 'fa-lightbulb', 'Idea Bank', 'Ideas'], ['brand', 'fa-palette', 'Brand']];
 const LOGO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5C10.7 9.6 13.4 12.3 18.5 13C13.4 13.7 10.7 16.4 10 21.5C9.3 16.4 6.6 13.7 1.5 13C6.6 12.3 9.3 9.6 10 4.5Z"/><path d="M18.5 1.8C18.8 4 19.9 5.1 22.2 5.4C19.9 5.7 18.8 6.8 18.5 9C18.2 6.8 17.1 5.7 14.8 5.4C17.1 5.1 18.2 4 18.5 1.8Z"/></svg>';
 function railHTML(){
   const u = (S.user && S.user.user_metadata) || {}, pic = u.avatar_url || u.picture || '', nm = u.full_name || u.name || (S.user && S.user.email) || 'Demo';
