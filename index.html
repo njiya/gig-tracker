@@ -1005,12 +1005,40 @@ label > i.fa-solid,label > i.fa-brands,label > i.fa-regular{display:none}
 .td-fab:hover{border-color:rgba(0,104,214,.4);box-shadow:0 8px 24px rgba(0,0,0,.10),0 1px 2px rgba(0,0,0,.05)}
 .td-fab:active{transform:translateX(-50%) scale(.99)}
 .td-fab:focus-visible{outline:2px solid #0068D6;outline-offset:2px}
-#todo-panel{padding-bottom:96px}
+#todo-panel,#gigs-panel,#cs-panel,#bank-panel{padding-bottom:96px}
 @media(max-width:820px){.td-fab{left:auto;right:16px;transform:none;bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;padding:0;justify-content:center;border-radius:50%;border:0;background:#0068D6;box-shadow:0 8px 24px rgba(0,0,0,.14)}
   .td-fab i{color:#fff;font-size:18px}.td-fab span,.td-fab kbd{display:none}.td-fab:active{transform:scale(.97)}}
 
 /* To-Do task form */
 .td-modal{max-width:740px}
+/* Shared quick-add bar extras */
+.td-fab .qa-sub{height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--hairline);background:var(--fill);color:var(--label-2);font:500 13px inherit;font-family:inherit;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.td-fab .qa-sub i{color:var(--label-3);width:auto;font-size:12px}
+.td-fab .qa-sub:hover{color:var(--label);border-color:rgba(0,104,214,.4)}
+@media(max-width:820px){.td-fab .qa-sub{display:none}}
+/* Shared form look (gig, project, idea, inspo) */
+.fx .modal-body>.form-group,.fx .modal-body>.row2,.fx .modal-body>.tdm-sec{padding-top:16px;border-top:1px solid var(--hairline)}
+.fx .modal-body>.form-group{gap:8px}
+.fx .modal-body>:first-child{border-top:0!important;padding-top:0!important}
+.fx .row2{gap:20px}
+.fx .row2 .form-group{gap:8px}
+.fx .form-group>label{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:600;color:var(--label-2);text-transform:uppercase;letter-spacing:.04em}
+.fx .form-group>label>i:first-child{font-size:12px;color:var(--label-3);width:14px;text-align:center}
+.fx .form-group>label .opt{text-transform:none;letter-spacing:0;font-weight:400;font-size:12px}
+.fx .form-group .form-hint{margin-top:0;color:var(--label-3)}
+.fx .check-group{gap:6px;margin:0}
+.fx .check-pill{height:34px;padding:0 13px;gap:7px;border-radius:10px;border:1px solid var(--hairline);background:var(--surface);font-size:13px;font-weight:500;color:var(--label-2)}
+.fx .check-pill i{font-size:12px;color:var(--label-3)}
+.fx .check-pill:hover{background:var(--surface);border-color:rgba(0,104,214,.45);color:var(--label)}
+.fx .check-pill.selected{background:color-mix(in srgb,var(--accent) 12%,#fff);border-color:var(--accent);color:var(--label);box-shadow:0 0 0 1px var(--accent) inset}
+.fx .check-pill.selected i{color:var(--accent)}
+.tdm-chip input{display:none}
+label.tdm-chip>i.fa-solid,label.tdm-chip>i.fa-brands,label.tdm-chip>i.fa-regular{display:inline-block;font-size:12px;color:var(--c)}
+.tdm-chip:has(input:checked){background:color-mix(in srgb,var(--c) 12%,#fff);border-color:var(--c);color:var(--label);box-shadow:0 0 0 1px var(--c) inset}
+.fx .tdm-chip{cursor:pointer}
+.fx .form-group label.tdm-chip{font-weight:500;font-size:13px;margin:0;text-transform:none;letter-spacing:0}
+.tdm-head{display:flex;flex-direction:column;gap:10px}
+.fx .tdm-head .tdm-note{margin-top:0}
 .tdm-chips.tdm-oneline{flex-wrap:nowrap}
 @media(max-width:760px){.tdm-chips.tdm-oneline{flex-wrap:wrap}}
 .td-modal .modal-body{gap:18px;padding:18px 22px 20px}
@@ -1170,11 +1198,9 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
         <h1>Side Gigs</h1>
         <p>Every gig from discovery to payday</p>
       </div>
-      <div class="ph-actions">
-        <button class="btn btn-primary" onclick="openGigModal(null)"><i class="fa-solid fa-plus"></i> New gig</button>
-      </div>
     </div>
     <div class="pg-stats c4" id="tally"></div>
+    <button class="td-fab" id="qa-gig" title="New gig (N)" aria-label="New gig" onclick="openGigModal(null)"><i class="fa-solid fa-plus"></i><span>Add a gig</span><kbd>N</kbd></button>
     <div class="deadlines-strip" id="deadlines"></div>
     <div class="toolbar">
       <div class="search-box">
@@ -1221,11 +1247,8 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
         <h1><i class="fa-solid fa-clapperboard"></i> Content Studio</h1>
         <p>Projects, ideas and your channels in one place</p>
       </div>
-      <div class="ph-actions">
-        <button class="btn btn-outline" onclick="openIdeaModal(null)">New idea</button>
-        <button class="btn btn-primary" onclick="openProjModal(null)"><i class="fa-solid fa-plus"></i> New project</button>
-      </div>
     </div>
+    <button class="td-fab" id="qa-proj" title="New project (N)" aria-label="New project" onclick="openProjModal(null)"><i class="fa-solid fa-plus"></i><span>Add a project</span><b class="qa-sub" role="button" tabindex="0" onclick="event.stopPropagation();openIdeaModal(null)"><i class="fa-solid fa-lightbulb"></i>Idea<kbd>I</kbd></b><kbd>N</kbd></button>
 
     <!-- Platform quick-links -->
     <div class="cs-platform-bar">
@@ -1345,6 +1368,7 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
     </div>
 
     <div class="pg-stats c4" id="bank-stats"></div>
+    <button class="td-fab" id="qa-bank" title="Add inspo (N)" aria-label="Add inspo" onclick="openBankModal(null)"><i class="fa-solid fa-plus"></i><span>Save an inspo link</span><kbd>N</kbd></button>
 
     <!-- Bank toolbar -->
     <div class="bank-toolbar">
@@ -1378,7 +1402,7 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
       <div class="bt-right">
       <button class="btn btn-ghost btn-sm" id="importSheetBtn"><i class="fa-solid fa-file-import"></i> Import sheet</button>
       <button class="btn btn-ghost btn-sm" id="refreshThumbsBtn" title="Re-fetch YouTube thumbnails for cards missing one"><i class="fa-solid fa-rotate"></i> Refresh thumbnails</button>
-      <button class="btn btn-primary btn-sm" id="addBankBtn"><i class="fa-solid fa-plus"></i> Add inspo</button>
+      <button class="btn btn-primary btn-sm" id="addBankBtn" hidden><i class="fa-solid fa-plus"></i> Add inspo</button>
       </div>
     </div>
 
@@ -1421,13 +1445,14 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
 
 <!-- Bank modal -->
 <div class="modal-overlay" id="bankModal">
-  <div class="modal-container">
+  <div class="modal-container td-modal fx">
     <div class="modal-header">
       <h3 id="bankModalTitle">Add inspo</h3>
       <button id="bankModalClose"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="modal-body" id="bankModalBody"></div>
     <div class="modal-footer">
+      <span class="tdm-hint">⌘/Ctrl + Enter to save</span>
       <button class="btn btn-ghost" id="bank-cancel">Cancel</button>
       <button class="btn btn-primary" id="bank-save">Save</button>
     </div>
@@ -1448,14 +1473,15 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
 
 <!-- Gig Modal -->
 <div class="modal-overlay" id="gigModal">
-  <div class="modal-container">
+  <div class="modal-container td-modal fx">
     <div class="modal-header">
       <h3 id="gigModalTitle">Add gig</h3>
       <button id="gigModalClose"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="modal-body" id="gigModalBody"></div>
     <div class="modal-footer">
-      <button class="btn btn-danger" id="gig-delete" style="margin-right:auto;display:none"><i class="fa-solid fa-trash-can"></i> Delete</button>
+      <button class="btn btn-ghost tdm-del" id="gig-delete" style="display:none"><i class="fa-solid fa-trash-can"></i> Delete</button>
+      <span class="tdm-hint">⌘/Ctrl + Enter to save</span>
       <button class="btn btn-ghost" id="gig-cancel">Cancel</button>
       <button class="btn btn-primary" id="gig-save">Save</button>
     </div>
@@ -1533,13 +1559,14 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
 
 <!-- Project Modal -->
 <div class="modal-overlay" id="projModal">
-  <div class="modal-container">
+  <div class="modal-container td-modal fx">
     <div class="modal-header">
       <h3 id="projModalTitle">Add project</h3>
       <button id="projModalClose"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="modal-body" id="projModalBody"></div>
     <div class="modal-footer">
+      <span class="tdm-hint">⌘/Ctrl + Enter to save</span>
       <button class="btn btn-ghost" id="proj-cancel">Cancel</button>
       <button class="btn btn-primary" id="proj-save">Save</button>
     </div>
@@ -1548,13 +1575,14 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
 
 <!-- Idea Modal -->
 <div class="modal-overlay" id="ideaModal">
-  <div class="modal-container">
+  <div class="modal-container td-modal fx">
     <div class="modal-header">
       <h3 id="ideaModalTitle">Add idea</h3>
       <button id="ideaModalClose"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="modal-body" id="ideaModalBody"></div>
     <div class="modal-footer">
+      <span class="tdm-hint">⌘/Ctrl + Enter to save</span>
       <button class="btn btn-ghost" id="idea-cancel">Cancel</button>
       <button class="btn btn-primary" id="idea-save">Save</button>
     </div>
@@ -2545,34 +2573,23 @@ function openBankModal(id){
   const catOpts = ['', ...BANK_CATEGORIES].map(o=>
     `<option value="${esc(o)}" ${o===it.category?'selected':''}>${o||'— no category —'}</option>`).join('');
   const ctypes = ['video','carousel','story'];
-  const ctypeHtml = ctypes.map(ct=>`
-    <label style="display:inline-flex;align-items:center;gap:.35rem;cursor:pointer;
-      font-size:.78rem;font-weight:600;padding:.35rem .7rem;
-      border:var(--border-width) solid var(--border-light);
-      background:${it.contentType===ct?'var(--primary-accent)':'var(--putih-coway)'};
-      color:${it.contentType===ct?'#fff':'var(--slate-700)'};
-      transition:background-color .15s,color .15s">
-      <input type="radio" name="bk-ctype" value="${ct}" ${it.contentType===ct?'checked':''}
-        style="display:none">
-      <i class="fa-solid fa-${ct==='video'?'video':ct==='carousel'?'layer-group':'circle-play'}"></i> ${ct.charAt(0).toUpperCase()+ct.slice(1)}
-    </label>`).join('');
-
+  const ctypeHtml = ctypes.map(ct=>`<label class="tdm-chip" style="--c:var(--accent)"><input type="radio" name="bk-ctype" value="${ct}" ${it.contentType===ct?'checked':''}><i class="fa-solid fa-${ct==='video'?'video':ct==='carousel'?'layer-group':'circle-play'}"></i>${cap(ct)}</label>`).join('');
   document.getElementById('bankModalBody').innerHTML=`
-    <div class="form-group"><label><i class="fa-solid fa-link"></i> Video or post URL</label>
+    <div class="form-group"><label><i class="fa-solid fa-link"></i> Video or post link</label>
       <input type="url" id="bk-url" value="${esc(it.url)}" placeholder="https://www.tiktok.com/@…">
-      <span class="form-hint">YouTube thumbnails are fetched automatically. For TikTok &amp; Instagram, paste a thumbnail URL in the field below.</span></div>
-    <div class="form-group"><label><i class="fa-solid fa-heading"></i> Title <span class="opt">(opt.)</span></label>
+      <span class="form-hint">YouTube thumbnails are fetched for you. For TikTok and Instagram, add one below.</span></div>
+    <div class="form-group"><label><i class="fa-solid fa-heading"></i> Title <span class="opt">(optional)</span></label>
       <input type="text" id="bk-title" value="${esc(it.title||'')}" placeholder="e.g. POV: solo date in Jakarta"></div>
     <div class="form-group"><label><i class="fa-solid fa-film"></i> Content type</label>
-      <div id="bk-ctype-wrap" style="display:flex;gap:.4rem;flex-wrap:wrap">${ctypeHtml}</div></div>
+      <div id="bk-ctype-wrap" class="tdm-chips">${ctypeHtml}</div></div>
     <div class="row2">
-      <div class="form-group"><label><i class="fa-solid fa-share-nodes"></i> Platform <span class="opt">(opt.)</span></label>
+      <div class="form-group"><label><i class="fa-solid fa-share-nodes"></i> Platform <span class="opt">(optional)</span></label>
         <select id="bk-platform">${platOpts}</select></div>
-      <div class="form-group"><label><i class="fa-solid fa-tag"></i> Category <span class="opt">(opt.)</span></label>
+      <div class="form-group"><label><i class="fa-solid fa-tag"></i> Category <span class="opt">(optional)</span></label>
         <select id="bk-cat">${catOpts}</select></div>
     </div>
     <div class="form-group" id="bk-thumb-upload-wrap" style="display:${(it.platform==='tiktok'||it.platform==='instagram')?'block':'none'}">
-      <label><i class="fa-solid fa-image"></i> Thumbnail <span class="opt">(opt.)</span></label>
+      <label><i class="fa-solid fa-image"></i> Thumbnail <span class="opt">(optional)</span></label>
       <input type="url" id="bk-thumb-url" value="${esc(!it.thumbnail||it.thumbnail.startsWith('data:')?'':it.thumbnail)}" placeholder="https://… paste image URL">
       <div style="display:flex;align-items:center;gap:.5rem;margin:.35rem 0;font-size:.72rem;color:var(--gray-400)">
         <span style="flex:1;height:1px;background:var(--border-light)"></span> or <span style="flex:1;height:1px;background:var(--border-light)"></span>
@@ -2583,22 +2600,13 @@ function openBankModal(id){
     </div>
     <div class="form-group">
       <label><i class="fa-solid fa-circle-dot"></i> Post status</label>
-      <div id="bk-status-wrap" style="display:flex;gap:.4rem;flex-wrap:wrap">
-        ${[['','Not Created','fa-hourglass-start','var(--gray-400)','var(--border-light)'],
-           ['created','Created','fa-pen-ruler','var(--info-blue)','var(--info-blue)'],
-           ['posted','Posted','fa-circle-check','var(--success-green)','var(--success-green)']].map(([val,label,icon,col,bcol])=>`
-          <label style="display:inline-flex;align-items:center;gap:.35rem;cursor:pointer;
-            font-size:.78rem;font-weight:600;padding:.35rem .7rem;
-            border:var(--border-width) solid ${it.postStatus===val?bcol:'var(--border-light)'};
-            background:${it.postStatus===val?col:'var(--putih-coway)'};
-            color:${it.postStatus===val?'#fff':'var(--slate-700)'};transition:background-color .15s,color .15s">
-            <input type="radio" name="bk-pstatus" value="${val}" ${it.postStatus===val?'checked':''}
-              style="display:none">
-            <i class="fa-solid ${icon}"></i> ${label}
-          </label>`).join('')}
+      <div id="bk-status-wrap" class="tdm-chips">
+        ${[['','Not created','fa-hourglass-start','var(--label-3)'],
+           ['created','Created','fa-pen-ruler','var(--info-blue)'],
+           ['posted','Posted','fa-circle-check','var(--success-dark)']].map(([val,label,icon,col])=>`<label class="tdm-chip" style="--c:${col}"><input type="radio" name="bk-pstatus" value="${val}" ${(it.postStatus||'')===val?'checked':''}><i class="fa-solid ${icon}"></i>${label}</label>`).join('')}
       </div>
     </div>
-    <div class="form-group"><label><i class="fa-solid fa-note-sticky"></i> Note <span class="opt">(opt.)</span></label>
+    <div class="form-group"><label><i class="fa-solid fa-note-sticky"></i> Note <span class="opt">(optional)</span></label>
       <textarea id="bk-note" placeholder="What caught your eye">${esc(it.note)}</textarea></div>`;
   showBankModal(true);
   document.getElementById('bk-url').focus();
@@ -2611,28 +2619,6 @@ function openBankModal(id){
   }
   document.getElementById('bk-platform').addEventListener('change', updateThumbUploadVisibility);
   document.getElementById('bk-ctype-wrap').addEventListener('change', updateThumbUploadVisibility);
-
-  // Style content type radio buttons on change
-  document.getElementById('bk-ctype-wrap').addEventListener('change', ()=>{
-    document.querySelectorAll('#bk-ctype-wrap label').forEach(l=>{
-      const inp = l.querySelector('input');
-      l.style.background = inp.checked?'var(--primary-accent)':'var(--putih-coway)';
-      l.style.color = inp.checked?'#fff':'var(--slate-700)';
-      l.style.borderColor = inp.checked?'var(--primary-accent)':'var(--border-light)';
-    });
-  });
-
-  // Style post status radio buttons on change
-  const statusColors = {'':{bg:'var(--gray-400)',bc:'var(--border-light)'},created:{bg:'var(--info-blue)',bc:'var(--info-blue)'},posted:{bg:'var(--success-green)',bc:'var(--success-green)'}};
-  document.getElementById('bk-status-wrap').addEventListener('change', ()=>{
-    document.querySelectorAll('#bk-status-wrap label').forEach(l=>{
-      const inp = l.querySelector('input');
-      const c = statusColors[inp.value]||statusColors[''];
-      l.style.background = inp.checked?c.bg:'var(--putih-coway)';
-      l.style.color = inp.checked?'#fff':'var(--slate-700)';
-      l.style.borderColor = inp.checked?c.bc:'var(--border-light)';
-    });
-  });
 
   // auto-detect platform from URL
   document.getElementById('bk-url').addEventListener('blur', ()=>{
@@ -2844,22 +2830,21 @@ function openProjModal(id){
   document.getElementById('projModalTitle').textContent = p ? 'Edit Project' : 'Add project';
   const platOpts = PROJ_PLATFORM_OPTIONS.map(o=>`<option value="${esc(o)}" ${o===pj.platform?'selected':''}>${o}</option>`).join('');
   const statOpts = PROJ_STATUS_OPTIONS.map(o=>`<option value="${esc(o)}" ${o===pj.status?'selected':''}>${o}</option>`).join('');
+  const PLAT_IC={youtube:'fa-brands fa-youtube',instagram:'fa-brands fa-instagram',tiktok:'fa-brands fa-tiktok','instagram & tiktok':'fa-solid fa-share-nodes'};
   document.getElementById('projModalBody').innerHTML = `
+    <div class="tdm-head">
+      <input type="text" id="pf-title" class="tdm-title" value="${esc(pj.title)}" placeholder="What are you making?" autocomplete="off">
+      <textarea id="pf-desc" class="tdm-note" placeholder="Add a description (optional)">${esc(pj.desc)}</textarea></div>
     <div class="form-group"><label><i class="fa-solid fa-video"></i> Platform</label>
-      <select id="pf-platform">${platOpts}</select></div>
-    <div class="form-group"><label><i class="fa-solid fa-heading"></i> Title</label>
-      <input type="text" id="pf-title" value="${esc(pj.title)}" placeholder="Content title"></div>
+      ${pickChips('pf-platform', PROJ_PLATFORM_OPTIONS.map(v=>[v, v.replace(/\b\w/g,c=>c.toUpperCase()).replace('Youtube','YouTube').replace('Tiktok','TikTok'), PLAT_IC[v]]), pj.platform)}</div>
+    <div class="form-group"><label><i class="fa-solid fa-circle-half-stroke"></i> Status</label>
+      ${pickChips('pf-status', [['','No status'],...PROJ_STATUS_OPTIONS.map(v=>[v,cap(v)])], pj.status)}</div>
     <div class="row2">
-      <div class="form-group"><label><i class="fa-solid fa-photo-film"></i> Form <span class="opt">(opt.)</span></label>
-        <input type="text" id="pf-form" value="${esc(pj.form)}" placeholder="e.g. youtube videos"></div>
-      <div class="form-group"><label><i class="fa-solid fa-list-check"></i> Status</label>
-        <select id="pf-status">${statOpts}</select></div>
-    </div>
-    <div class="form-group"><label><i class="fa-solid fa-calendar-days"></i> Scheduled date <span class="opt">(opt.)</span></label>
-      <input type="datetime-local" id="pf-date" value="${esc(pj.scheduledDate||'')}">
-      <span class="form-hint">Sets a posting deadline visible in the Posting schedule strip.</span></div>
-    <div class="form-group"><label><i class="fa-solid fa-align-left"></i> Description <span class="opt">(opt.)</span></label>
-      <textarea id="pf-desc">${esc(pj.desc)}</textarea></div>`;
+      <div class="form-group"><label><i class="fa-solid fa-photo-film"></i> Form <span class="opt">(optional)</span></label>
+        <input type="text" id="pf-form" value="${esc(pj.form)}" placeholder="e.g. YouTube video"></div>
+      <div class="form-group"><label><i class="fa-solid fa-calendar-days"></i> Scheduled <span class="opt">(optional)</span></label>
+        <input type="datetime-local" id="pf-date" value="${esc(pj.scheduledDate||'')}"></div>
+    </div>`;
   showProjModal(true);
   document.getElementById('pf-title').focus();
   document.getElementById('proj-save').onclick = ()=>{
@@ -2923,18 +2908,18 @@ function openIdeaModal(id){
   const statOpts = ['','ideating','filming','editing','schedule upload','posted'].map(o=>
     `<option value="${esc(o)}" ${o===ij.status?'selected':''}>${o||'— none —'}</option>`).join('');
   document.getElementById('ideaModalBody').innerHTML = `
-    <div class="form-group"><label><i class="fa-solid fa-lightbulb"></i> Idea</label>
-      <input type="text" id="if-idea" value="${esc(ij.idea)}" placeholder="Your content idea"></div>
-    <div class="form-group"><label><i class="fa-solid fa-share-nodes"></i> Platform <span class="opt">(opt.)</span></label>
-      ${buildCheckPills('if-platform-pills', IDEA_PLATFORMS, ij.platform)}</div>
-    <div class="form-group"><label><i class="fa-solid fa-photo-film"></i> Form <span class="opt">(opt.)</span></label>
+    <div class="tdm-head">
+      <input type="text" id="if-idea" class="tdm-title" value="${esc(ij.idea)}" placeholder="What's the idea?" autocomplete="off"></div>
+    <div class="row2">
+      <div class="form-group"><label><i class="fa-solid fa-share-nodes"></i> Platform <span class="opt">(optional)</span></label>
+        ${buildCheckPills('if-platform-pills', IDEA_PLATFORMS, ij.platform)}</div>
+      <div class="form-group"><label><i class="fa-solid fa-circle-check"></i> Posted</label>
+        <label class="tdm-chip" style="--c:var(--success-dark);align-self:flex-start;text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--label-2)"><input type="checkbox" id="if-posted" ${ij.posted?'checked':''}><i class="fa-solid fa-check"></i>Mark as posted</label></div>
+    </div>
+    <div class="form-group"><label><i class="fa-solid fa-photo-film"></i> Form <span class="opt">(optional)</span></label>
       ${buildCheckPills('if-form-pills', IDEA_FORMS, ij.form)}</div>
-    <div class="form-group"><label><i class="fa-solid fa-list-check"></i> Status</label>
-      <select id="if-status">${statOpts}</select></div>
-    <div class="form-group" style="flex-direction:row;align-items:center;gap:.625rem">
-      <input type="checkbox" id="if-posted" style="width:auto;padding:0" ${ij.posted?'checked':''}>
-      <label for="if-posted" style="margin:0;text-transform:none;letter-spacing:0;font-size:.85rem">Mark as posted</label>
-    </div>`;
+    <div class="form-group"><label><i class="fa-solid fa-circle-half-stroke"></i> Status</label>
+      ${pickChips('if-status', ['','ideating','filming','editing','schedule upload','posted'].map(v=>[v, v?cap(v):'No status']), ij.status)}</div>`;
   initCheckPills('if-platform-pills');
   initCheckPills('if-form-pills');
   showIdeaModal(true);
@@ -3033,29 +3018,36 @@ function openGigModal(id){
   const statusOpts = STATUS_OPTIONS.map(s=>`<option value="${esc(s)}" ${s===j.status?'selected':''}>${s||'— none (Available) —'}</option>`).join('');
   const payList = PAYMENT_SUGGEST.map(p=>`<option value="${esc(p)}">`).join('');
   const body = document.getElementById('gigModalBody');
+  const GIG_ST = STATUS_OPTIONS.map(v=>{const g=STATUS_GROUP[v]||'available';
+    const c={available:'var(--label-3)',applied:'var(--info-blue)',working:'#E8890C',done:'var(--success-dark)'}[g]||'var(--accent)';
+    return [v, v?cap(v):'Available', '', v==='declined'?'#D70015':c]});
   body.innerHTML=`
-    <div class="form-group"><label><i class="fa-solid fa-building"></i> Platform name</label>
-      ${buildOtherSelect('f-platform','f-platform-other',PLATFORM_OPTIONS,j.platform,'Type platform name…')}</div>
-    <div class="form-group"><label><i class="fa-solid fa-briefcase"></i> Job role <span class="opt">(optional)</span></label>
-      ${buildOtherSelect('f-job','f-job-other',ROLE_OPTIONS,j.job,'Type job role…')}</div>
-    <div class="form-group"><label><i class="fa-solid fa-link"></i> Link <span class="opt">(optional)</span></label>
-      <input type="url" id="f-url" value="${esc(j.url)}" placeholder="https://…"></div>
     <div class="row2">
-      <div class="form-group"><label><i class="fa-solid fa-coins"></i> Pay / Rate <span class="opt">(opt.)</span></label>
+      <div class="form-group"><label><i class="fa-solid fa-building"></i> Platform</label>
+        ${buildOtherSelect('f-platform','f-platform-other',PLATFORM_OPTIONS,j.platform,'Type platform name…')}</div>
+      <div class="form-group"><label><i class="fa-solid fa-briefcase"></i> Job role <span class="opt">(optional)</span></label>
+        ${buildOtherSelect('f-job','f-job-other',ROLE_OPTIONS,j.job,'Type job role…')}</div>
+    </div>
+    <div class="form-group"><label><i class="fa-solid fa-circle-half-stroke"></i> Status</label>
+      ${pickChips('f-status', GIG_ST, j.status)}
+      <span class="form-hint">Applied, verified, assessment and declined count as Applied. Accepted and on progress count as Working. Finished and paid count as Done.</span></div>
+    <div class="row2">
+      <div class="form-group"><label><i class="fa-solid fa-coins"></i> Pay / rate <span class="opt">(optional)</span></label>
         <input type="text" id="f-pay" value="${esc(j.pay)}" placeholder="e.g. $18/hr"></div>
-      <div class="form-group"><label><i class="fa-solid fa-credit-card"></i> Payment method <span class="opt">(opt.)</span></label>
+      <div class="form-group"><label><i class="fa-solid fa-credit-card"></i> Payment method <span class="opt">(optional)</span></label>
         <input type="text" id="f-payment" list="pay-methods" value="${esc(j.payment)}" placeholder="e.g. PayPal">
         <datalist id="pay-methods">${payList}</datalist></div>
     </div>
-    <div class="form-group"><label><i class="fa-solid fa-list-check"></i> Status</label><select id="f-status">${statusOpts}</select>
-      <span class="form-hint">Applied, verified, assessment and declined count as Applied. Accepted and in progress count as Working. Finished and paid count as Done.</span></div>
-    <div class="form-group"><label><i class="fa-solid fa-calendar-days"></i> Deadline <span class="opt">(optional)</span></label>
-      <input type="datetime-local" id="f-deadline" value="${esc(j.deadline||'')}">
-      <span class="form-hint">Gigs with a deadline appear in Upcoming deadlines</span></div>
-    <div class="form-group"><label><i class="fa-solid fa-file-arrow-up"></i> Attachments <span class="opt">(one link per line)</span></label>
-      <textarea id="f-attach" placeholder="https://drive.google.com/…">${esc((j.attachments||[]).join('\n'))}</textarea></div>
+    <div class="row2">
+      <div class="form-group"><label><i class="fa-solid fa-calendar-days"></i> Deadline <span class="opt">(optional)</span></label>
+        <input type="datetime-local" id="f-deadline" value="${esc(j.deadline||'')}"></div>
+      <div class="form-group"><label><i class="fa-solid fa-link"></i> Link <span class="opt">(optional)</span></label>
+        <input type="url" id="f-url" value="${esc(j.url)}" placeholder="https://…"></div>
+    </div>
     <div class="form-group"><label><i class="fa-solid fa-note-sticky"></i> Notes <span class="opt">(optional)</span></label>
-      <textarea id="f-notes" placeholder="Deadlines, task type, contacts">${esc(j.notes)}</textarea></div>`;
+      <textarea id="f-notes" placeholder="Deadlines, task type, contacts">${esc(j.notes)}</textarea></div>
+    <div class="form-group"><label><i class="fa-solid fa-paperclip"></i> Attachments <span class="opt">(one link per line)</span></label>
+      <textarea id="f-attach" placeholder="https://drive.google.com/…">${esc((j.attachments||[]).join('\n'))}</textarea></div>`;
   const delBtn = document.getElementById('gig-delete');
   delBtn.style.display = editing ? '' : 'none';
   delBtn.onclick = ()=>{if(confirm('Delete this gig?')){jobs=jobs.filter(x=>x.id!==editing.id);saveGigs();renderGigs();showGigModal(false)}};
@@ -3637,6 +3629,31 @@ document.addEventListener('keydown',e=>{
   if((e.key==='n'||e.key==='N') && !e.metaKey && !e.ctrlKey && !e.altKey && document.getElementById('todo-panel').style.display!=='none'
      && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('.modal-overlay.active')){ e.preventDefault(); openTodoModal(null); }
 });
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.querySelector('.modal-overlay.active')) return;
+  const k=e.key.toLowerCase(), vis=id=>document.getElementById(id).style.display!=='none';
+  if(k==='n'){
+    if(vis('gigs-panel')){e.preventDefault();openGigModal(null)}
+    else if(vis('cs-panel')){e.preventDefault();openProjModal(null)}
+    else if(vis('bank-panel')){e.preventDefault();openBankModal(null)}
+  } else if(k==='i' && vis('cs-panel')){e.preventDefault();openIdeaModal(null)}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!(e.metaKey||e.ctrlKey)) return;
+  const m=document.querySelector('.modal-overlay.active .fx'); if(!m) return;
+  e.preventDefault(); m.querySelector('.modal-footer .btn-primary')?.click();
+});
+/* Single-choice chips that fill a hidden input */
+function pickChips(id, opts, cur){
+  return `<input type="hidden" id="${id}" value="${esc(cur||'')}"><div class="tdm-chips" data-pick-into="${id}">${opts.map(([v,l,ic,c])=>
+    `<button type="button" class="tdm-chip${v===(cur||'')?' on':''}" data-v="${esc(v)}" style="--c:${c||'var(--accent)'}">${ic?`<i class="${ic}"></i>`:''}${esc(l)}</button>`).join('')}</div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-pick-into] .tdm-chip'); if(!b) return;
+  const g=b.parentElement; g.querySelectorAll('.tdm-chip').forEach(x=>x.classList.toggle('on',x===b));
+  const inp=document.getElementById(g.dataset.pickInto); inp.value=b.dataset.v; inp.dispatchEvent(new Event('change',{bubbles:true}));
+});
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 document.getElementById('td-stats').addEventListener('click',e=>{
   const b = e.target.closest('[data-td-tab]'); if(!b) return;
   tdSection = b.dataset.tdTab; renderTodo();
