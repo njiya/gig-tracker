@@ -1062,6 +1062,16 @@ label > i.fa-solid,label > i.fa-brands,label > i.fa-regular{display:none}
 .tdm-hint{font-size:12px;color:var(--label-3);margin-right:6px}
 @media(max-width:600px){.tdm-two{grid-template-columns:1fr;gap:0}.tdm-two .tdm-sec+.tdm-sec{border-top:1px solid var(--hairline)}.tdm-hint{display:none}}
 </style>
+<script>
+/* If a sign-in is saved, skip the sign-in screen while the app loads */
+try{ if(localStorage.getItem('sb-mjfsihoqcuwhgnchgsgz-auth-token')) document.documentElement.classList.add('booting') }catch(e){}
+</script>
+<style>
+html.booting #gate{display:none!important}
+html.booting #app{display:block!important}
+html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility:hidden}
+[id$="-panel"]{transition:opacity .2s cubic-bezier(.22,1,.36,1)}
+</style>
 </head>
 <body>
 
@@ -4036,13 +4046,19 @@ setInterval(()=>{ try{ refreshNotifs() }catch(e){} }, 60000);
 async function boot(){
   document.querySelectorAll('#viewSwitch button').forEach(b=>
     b.classList.toggle('on', b.dataset.view===gigView));
-  if(!ensureClient()) return;
+  if(!ensureClient()){ document.documentElement.classList.remove('booting'); return; }
   sb.auth.onAuthStateChange(async (_e, session)=>{
     if(session && !passHash) await enterApp(session);
   });
-  const {data:{session}} = await sb.auth.getSession();
+  const booting = document.documentElement.classList.contains('booting');
+  if(booting){
+    try{ const t=localStorage.getItem('sidegig_tab')||'todo'; switchTab(t) }catch(e){}
+  }
+  let session = null;
+  try{ ({data:{session}} = await sb.auth.getSession()) }catch(e){}
+  if(!session){ document.documentElement.classList.remove('booting'); showApp(false); }
   if(session){
-    await enterApp(session);
+    try{ await enterApp(session) }finally{ document.documentElement.classList.remove('booting') }
     // offer migration if legacy password data is still around
     // legacy password data may still exist — surface an import option in the gate
     if(localStorage.getItem(HASH_KEY)){
