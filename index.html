@@ -1102,6 +1102,7 @@ html.booting #app{display:block!important}
 html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility:hidden}
 [id$="-panel"]{transition:opacity .2s cubic-bezier(.22,1,.36,1)}
 .cc-tabs{margin:4px 0 20px}
+.br-import{display:flex;flex-direction:column;gap:14px}
 #addBankBtn{display:none!important}
 @media(max-width:600px){.cc-tabs{gap:6px}.cc-tabs button{flex:1 1 0;min-width:0;justify-content:center;padding-left:8px;padding-right:8px}.cc-tabs .tt-ic{display:none}.cc-tabs .tt-l{white-space:nowrap}}
 /* ---- Phone polish ---- */
@@ -1850,7 +1851,17 @@ function renderBrand(){
   if(brandDrawn) return;
   const host = document.getElementById('br-body');
   if(!brandData || !brandData.html){
-    host.innerHTML = '<div class="br-card"><p class="br-sub">No brand guide saved yet.</p></div>';
+    host.innerHTML = `<div class="br-card br-import"><p class="br-sub">No brand guide saved in your account yet. Import the brand guide file you already have (brand-guide.sql or .html) and it's saved privately to your account.</p>
+      <label class="btn btn-primary" style="align-self:flex-start;cursor:pointer"><i class="fa-solid fa-file-import"></i> Import brand guide<input type="file" id="br-file" accept=".sql,.html,.htm,.txt" hidden></label></div>`;
+    document.getElementById('br-file').onchange = async e=>{
+      const f = e.target.files[0]; if(!f) return;
+      let t = await f.text();
+      const m = t.match(/\$brand\$([\s\S]*?)\$brand\$/); if(m) t = m[1];
+      t = t.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/\son\w+="[^"]*"/gi,'');
+      if(!/br-hero|br-swatches/.test(t)){ flash("That file doesn't look like the brand guide"); return; }
+      brandData = {html: t.trim()}; brandDrawn = false;
+      await saveCS(true); renderBrand(); flash('Brand guide saved');
+    };
     return;
   }
   brandDrawn = true;
