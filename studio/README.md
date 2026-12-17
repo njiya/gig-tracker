@@ -15,6 +15,28 @@ Data: titles, scripts, shots and checklists live in the tracker's private `cs_da
 (same Google sign-in as the tracker). Video and audio files never leave the computer.
 `?demo` opens it with sample data and no sign-in.
 
+## Assets (fonts, sound effects, elements)
+
+The Assets page reads one folder, in Google Drive or on this computer (Chrome or Edge), with
+`Fonts`, `Sounds` and `Elements` inside. Subfolders become groups. Studio copies each file into
+IndexedDB on the device, so edits keep working offline. Fonts appear in the editor's font lists and
+the thumbnail maker; sounds in the editor's Audio tab; elements in the editor's Elements tab (placed on
+the Overlay track) and as stickers in the thumbnail maker.
+
+## B-roll auto organizer
+
+B-roll → Auto organize sorts a Drive or local folder into `Topic`, `Topic/Shape`, `Month/Topic` or
+`Shape` folders, optionally renaming to `2026-12-03 cafe 01.mp4`. Topics come from words in file and
+folder names, or optionally from a small image AI (CLIP via transformers.js, runs in the browser).
+Every move is listed first; the last run can be undone. Organized clips can be linked into Studio's
+B-roll without copies (local files are read in place; Drive files download on first use).
+
+## Google Drive
+
+Uses the Google Cloud project Mail already uses: enable the Google Drive API, add the
+`https://www.googleapis.com/auth/drive` scope, and paste the Web client ID on the Assets page
+(stored in `cs_data.studio.gClientId`). Sign-in is a pop-up token that lasts about an hour.
+
 ## PC helper (optional)
 
 `helper/studio-helper.zip` holds a small Node.js server for Windows that adds yt-dlp

@@ -32,7 +32,7 @@ function go() {
 }
 async function render() {
   if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
-  const railKey = route.page === 'v' ? 'home' : route.page === 'bank' ? 'ideas' : route.page;
+  const railKey = route.page === 'v' ? 'home' : route.page === 'bank' ? 'ideas' : route.page === 'organize' ? 'broll' : route.page;
   $$('.rail .ri').forEach(a => a.classList.toggle('on', a.dataset.r === railKey));
   main.className = 'main';
   const fn = pages[route.page] || pages.home;
@@ -421,6 +421,8 @@ export const BRAND = {
 pages.edit = async (id) => { main.className = 'main full'; const m = await import('./editor.js'); return m.editorPage(main, id); };
 pages.broll = async () => { const m = await import('./media.js'); return m.brollPage(main); };
 pages.thumbs = async (id) => { const m = await import('./thumbs.js'); return m.thumbsPage(main, id); };
+pages.assets = async () => { const m = await import('./assets.js'); return m.assetsPage(main); };
+pages.organize = async () => { const m = await import('./organize.js'); return m.organizePage(main); };
 
 /* ================= SETTINGS / PC helper ================= */
 pages.settings = async () => {

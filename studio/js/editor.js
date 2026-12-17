@@ -2,7 +2,8 @@
 import { $, $$, esc, toast, modal, uid, clamp, tc, download, slug } from './ui.js';
 import { db, mediaList, mediaURL } from './db.js';
 import { S, save, touch, stageOf } from './store.js';
-import { layout, duration, drawFrame, clipLen, fontsReady, exportVideo, COLORS, FONTS, FORMATS } from './render.js';
+import { layout, duration, drawFrame, clipLen, fontsReady, exportVideo, COLORS, FONTS, FONT_EXTRA, FORMATS } from './render.js';
+import { loadFonts, assetIndex, assetMedia, assetBlob } from './assets.js';
 import { importFiles, pickFiles, importFromLink, progressToast } from './media.js';
 import { helper } from './helper.js';
 
@@ -38,7 +39,7 @@ export async function editorPage(main, pid) {
   main.innerHTML = `<div class="head" style="align-items:center"><div><a class="quiet" href="${p ? `#/v/${p.id}/edit` : '#/home'}"><i class="fa-solid fa-arrow-left"></i> ${esc(title)}</a></div>
     <div class="acts"><span class="small muted" id="eInfo"></span><button class="btn" id="eCap"><i class="fa-solid fa-closed-captioning"></i>Auto-captions</button><button class="btn p" id="eExp"><i class="fa-solid fa-download"></i>Export</button></div></div>
   <div class="ed" id="ed">
-    <div class="bin"><div class="seg"><button data-bt="media">Media</button><button data-bt="text">Text</button><button data-bt="audio">Audio</button></div><div id="binB" style="display:flex;flex-direction:column;gap:10px;min-height:0;flex:1"></div></div>
+    <div class="bin"><div class="seg"><button data-bt="media">Media</button><button data-bt="text">Text</button><button data-bt="el">Elements</button><button data-bt="audio">Audio</button></div><div id="binB" style="display:flex;flex-direction:column;gap:10px;min-height:0;flex:1"></div></div>
     <div class="stagev"><div class="pv-wrap"><canvas id="pv"></canvas></div>
       <div class="transport"><button class="btn ghost icon sm" id="tBack" title="Back to start"><i class="fa-solid fa-backward-step"></i></button><button class="btn ghost icon" id="tPlay" title="Play (Space)"><i class="fa-solid fa-play"></i></button><button class="btn ghost icon sm" id="tEnd" title="To end"><i class="fa-solid fa-forward-step"></i></button><span class="tc" id="tTc"></span></div></div>
     <div class="props" id="props"></div>
@@ -51,7 +52,9 @@ export async function editorPage(main, pid) {
         <div class="lanes" id="lanes"><div class="lanes-in" id="lanesIn"></div></div></div></div>
   </div>`;
   const cv = $('#pv'), ctx = cv.getContext('2d');
+  await loadFonts().catch(() => {});
   await fontsReady();
+  let assets = await assetIndex(), elGroup = '', sfxPlay = null;
 
   /* ---------------- state + persistence ---------------- */
   const snapshot = () => JSON.stringify(doc);
@@ -66,11 +69,12 @@ export async function editorPage(main, pid) {
   const metaOf = id => media.find(m => m.id === id) || {};
 
   /* ---------------- preview sources ---------------- */
-  const vids = new Map(), imgs = new Map();
+  const vids = new Map(), imgs = new Map(); let warned = false;
   async function ensureSources() {
     const ids = new Set([...doc.clips, ...doc.overlays, ...doc.audio].map(c => c.mid));
     for (const id of ids) {
       const m = metaOf(id); if (!m.id) continue;
+      if (m.link && !imgs.has(id) && !vids.has(id)) { try { await mediaURL(id); } catch (e) { if (!warned) { warned = true; toast(e.message, 6000); } continue; } }
       if (m.kind === 'image' && !imgs.has(id)) { const im = new Image(); im.src = await mediaURL(id); imgs.set(id, im); im.onload = () => paint(); }
       if ((m.kind === 'video' || m.kind === 'audio') && !vids.has(id)) {
         const el = document.createElement(m.kind === 'audio' ? 'audio' : 'video'); el.preload = 'auto'; el.playsInline = true; el.src = await mediaURL(id);
@@ -123,8 +127,8 @@ export async function editorPage(main, pid) {
     $$('[data-bt]').forEach(b => b.classList.toggle('on', b.dataset.bt === binTab));
     const B = $('#binB');
     if (binTab === 'media') {
-      const tags = [...new Set(media.filter(m => m.kind !== 'audio').flatMap(m => m.tags || []))].sort();
-      const list = media.filter(m => m.kind !== 'audio' && (!binTag || (m.tags || []).includes(binTag)));
+      const tags = [...new Set(media.filter(m => m.kind !== 'audio' && !m.asset).flatMap(m => m.tags || []))].sort();
+      const list = media.filter(m => m.kind !== 'audio' && !m.asset && (!binTag || (m.tags || []).includes(binTag)));
       B.innerHTML = `<div class="row" style="gap:6px"><button class="btn sm" id="bImp" style="flex:1"><i class="fa-solid fa-plus"></i>Import</button><button class="btn sm" id="bLink" title="Save from a link with the PC helper"><i class="fa-solid fa-link"></i>Link</button></div>
         ${tags.length ? `<div class="chips">${tags.map(x => `<button class="chip${binTag === x ? ' on' : ''}" data-btag="${esc(x)}" style="height:24px;font-size:11.5px">#${esc(x)}</button>`).join('')}</div>` : ''}
         <div class="g">${list.map(m => `<button class="bi" draggable="true" data-mid="${m.id}" title="${esc(m.name)}">${m.thumb ? `<img src="${m.thumb}" alt="">` : ''}<span class="d">${m.kind === 'image' ? 'photo' : tc(m.dur, true)}</span><span class="add"><i class="fa-solid fa-plus"></i></span></button>`).join('') || `<p class="small muted" style="grid-column:1/3;margin:0">Import clips or drop them here. They stay on this computer.</p>`}</div>`;
@@ -135,9 +139,23 @@ export async function editorPage(main, pid) {
         <button class="btn sm" id="hfBtn"><i class="fa-solid fa-wand-magic-sparkles"></i>Animated title (HyperFrames)</button>
         <p class="small muted" style="margin:0">Click a style to add it at the playhead. Animated titles render on your PC with the helper.</p>`;
       $('#hfBtn').onclick = hyperTitle;
+    } else if (binTab === 'el') {
+      const els = assets.items.filter(i => i.kind === 'element');
+      const groups = [...new Set(els.map(i => i.group).filter(Boolean))].sort();
+      const list = els.filter(i => !elGroup || i.group === elGroup);
+      B.innerHTML = els.length ? `${groups.length ? `<div class="chips">${groups.map(x => `<button class="chip${elGroup === x ? ' on' : ''}" data-elg="${esc(x)}" style="height:24px;font-size:11.5px">${esc(x)}</button>`).join('')}</div>` : ''}
+        <div class="g">${list.map(i => `<button class="bi el" data-asset="${esc(i.id)}" title="${esc(i.name)}">${i.thumb ? `<img src="${i.thumb}" alt="">` : '<i class="fa-solid fa-shapes"></i>'}${i.video ? '<span class="d">video</span>' : ''}<span class="add"><i class="fa-solid fa-plus"></i></span></button>`).join('')}</div>
+        <p class="small muted" style="margin:0">Click to add at the playhead, on the Overlay track. <a href="#/assets">Manage assets</a></p>`
+        : `<div class="small t2" style="display:flex;flex-direction:column;gap:8px"><span>Stickers, arrows and frames from your assets folder show up here.</span><a class="btn sm" href="#/assets"><i class="fa-solid fa-shapes"></i>Set up assets</a></div>`;
     } else {
-      const list = media.filter(m => m.kind === 'audio');
-      B.innerHTML = `<button class="btn sm" id="bImpA"><i class="fa-solid fa-plus"></i>Import music or voiceover</button>
+      const list = media.filter(m => m.kind === 'audio' && !m.asset);
+      const sfx = assets.items.filter(i => i.kind === 'sfx');
+      const groups = [...new Set(sfx.map(i => i.group || 'Sounds'))].sort();
+      B.innerHTML = `<div class="small muted" style="font-weight:500">Sound effects</div>
+        ${sfx.length ? groups.map(g => `${groups.length > 1 ? `<div class="small t2" style="margin-top:2px">${esc(g)}</div>` : ''}<div class="g" style="grid-template-columns:1fr;gap:4px">${sfx.filter(i => (i.group || 'Sounds') === g).map(i => `<div class="bi au sfx"><button class="btn ghost icon sm" data-sfxp="${esc(i.id)}" aria-label="Listen"><i class="fa-solid fa-play"></i></button><button class="nm" data-asset="${esc(i.id)}" title="Add at the playhead">${esc(i.name.replace(/\.[^.]+$/, ''))}</button><span class="d" style="position:static">${i.dur ? (i.dur < 60 ? i.dur.toFixed(1) + 's' : tc(i.dur, true)) : ''}</span></div>`).join('')}</div>`).join('')
+          : `<p class="small muted" style="margin:0">Whooshes, pops and dings from your assets folder show up here. <a href="#/assets">Set up assets</a></p>`}
+        <div class="small muted" style="font-weight:500;margin-top:6px">Music and voiceover</div>
+        <button class="btn sm" id="bImpA"><i class="fa-solid fa-plus"></i>Import music or voiceover</button>
         <div class="g" style="grid-template-columns:1fr">${list.map(m => `<button class="bi au" draggable="true" data-mid="${m.id}"><i class="fa-solid fa-music"></i>${esc(m.name)}<span class="d" style="position:static">${tc(m.dur, true)}</span></button>`).join('') || '<p class="small muted" style="margin:0">No audio yet. Use music you have the rights to.</p>'}</div>`;
       $('#bImpA').onclick = async () => addFiles(await pickFiles('audio/*'));
     }
@@ -184,7 +202,9 @@ export async function editorPage(main, pid) {
 
   /* ---------------- properties ---------------- */
   const swatches = (cur, key) => `<div class="sw">${COLORS.map(c => `<button style="background:${c}" class="${(cur || '').toLowerCase() === c.toLowerCase() ? 'on' : ''}" data-${key}="${c}" title="${c}"></button>`).join('')}</div>`;
-  const fontSel = (cur, key) => `<select class="in" data-${key}>${FONTS.map(f => `<option${f === cur ? ' selected' : ''}>${f}</option>`).join('')}</select>`;
+  const fontSel = (cur, key) => { const opt = f => `<option${f === cur ? ' selected' : ''}>${esc(f)}</option>`; const extra = FONT_EXTRA.filter(f => !FONTS.includes(f));
+    const missing = cur && !FONTS.includes(cur) && !extra.includes(cur) ? `<option selected>${esc(cur)}</option>` : '';
+    return `<select class="in" data-${key}>${extra.length || missing ? `<optgroup label="Brand">${FONTS.map(opt).join('')}</optgroup><optgroup label="Your fonts">${extra.map(opt).join('')}${missing}</optgroup>` : FONTS.map(opt).join('')}</select>`; };
   function selected() { if (!sel) return null; return (doc[sel.type] || []).find(x => x.id === sel.id) || null; }
   function drawProps() {
     const P = $('#props'), x = selected();
@@ -208,7 +228,10 @@ export async function editorPage(main, pid) {
       P.innerHTML = `<h4>${sel.type === 'audio' ? 'Audio' : sel.type === 'overlays' ? 'Overlay' : 'Clip'}</h4><div class="small t2" style="word-break:break-all">${esc(m.name || '')}</div>
         <div class="small muted">Uses ${tc(x.in)} to ${tc(x.out)} of the file · ${tc(clipLen(x))} long</div>
         ${m.kind === 'image' ? `<div class="field"><label>Length (seconds)</label><input class="in" type="number" min=".5" step=".5" value="${clipLen(x).toFixed(1)}" data-len></div>` : `<div class="field"><label>Volume</label><input type="range" min="0" max="150" value="${Math.round((x.vol ?? 1) * 100)}" data-vol></div>`}
-        ${sel.type !== 'audio' && m.kind !== 'audio' ? `<div class="field"><label>Zoom</label><input type="range" min="100" max="200" value="${Math.round((x.scale || 1) * 100)}" data-scale></div>` : ''}
+        ${sel.type === 'overlays' && x.full === false ? `<div class="field"><label>Size</label><input type="range" min="5" max="100" value="${Math.round((x.scale ?? .5) * 100)}" data-osz></div>
+          <div class="field"><label>Left to right</label><input type="range" min="0" max="100" value="${Math.round((x.x ?? .5) * 100)}" data-ox></div>
+          <div class="field"><label>Height on screen</label><input type="range" min="0" max="100" value="${Math.round((x.y ?? .3) * 100)}" data-oy></div>`
+        : sel.type !== 'audio' && m.kind !== 'audio' ? `<div class="field"><label>Zoom</label><input type="range" min="100" max="200" value="${Math.round((x.scale || 1) * 100)}" data-scale></div>` : ''}
         ${sel.type === 'overlays' ? `<label class="check"><input type="checkbox" data-full ${x.full !== false ? 'checked' : ''}><span>Fill the frame</span></label>` : ''}
         <div class="row" style="gap:6px"><button class="btn sm" data-act="split"><i class="fa-solid fa-scissors"></i>Split</button><button class="btn sm danger" data-act="del"><i class="fa-solid fa-trash"></i>Delete</button></div>`;
       return;
@@ -239,6 +262,9 @@ export async function editorPage(main, pid) {
     if (el.dataset.cs) live(() => { cs[el.dataset.cs] = el.dataset.cs === 'y' ? +el.value / 100 : +el.value; });
     else if (el.matches('[data-vol]')) live(() => x.vol = +el.value / 100);
     else if (el.matches('[data-scale]')) live(() => x.scale = +el.value / 100);
+    else if (el.matches('[data-osz]')) live(() => x.scale = +el.value / 100);
+    else if (el.matches('[data-ox]')) live(() => x.x = +el.value / 100);
+    else if (el.matches('[data-oy]')) live(() => x.y = +el.value / 100);
     else if (el.matches('[data-tt]')) live(() => x.text = el.value);
     else if (el.dataset.ts) live(() => { x.style = { ...x.style, [el.dataset.ts]: el.dataset.ts === 'y' ? +el.value / 100 : +el.value }; });
     else if (el.matches('[data-dur]')) live(() => x.dur = Math.max(.3, +el.value || 1));
@@ -249,8 +275,8 @@ export async function editorPage(main, pid) {
     if (el.matches('[data-cf]')) change(() => doc.capStyle.font = el.value);
     else if (el.matches('[data-tf]')) change(() => x.style = { ...x.style, font: el.value });
     else if (el.matches('[data-clow]')) change(() => doc.capStyle.case = el.checked ? 'lower' : 'as-is');
-    else if (el.matches('[data-full]')) change(() => x.full = el.checked);
-    else if (el.matches('[data-vol],[data-scale],[data-tt],[data-ts],[data-dur],[data-len],[data-cs]')) { undo.push(snapshot()); }
+    else if (el.matches('[data-full]')) { change(() => { x.full = el.checked; x.scale = el.checked ? 1 : .5; }); drawProps(); }
+    else if (el.matches('[data-vol],[data-scale],[data-osz],[data-ox],[data-oy],[data-tt],[data-ts],[data-dur],[data-len],[data-cs]')) { undo.push(snapshot()); }
   });
   $('#props').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const x = selected();
@@ -363,7 +389,32 @@ export async function editorPage(main, pid) {
     }));
     await ensureSources(); paint();
   });
+  async function addAsset(id) {
+    const it = assets.items.find(i => i.id === id); if (!it) return;
+    let m;
+    try { m = await assetMedia(it); } catch (er) { toast(er.message || String(er), 4000); return; }
+    if (!m) return;
+    media = await mediaList();
+    if (it.kind === 'sfx') {
+      const a = { id: uid('a'), mid: m.id, kind: 'audio', start: t, in: 0, out: m.dur, vol: 1 };
+      change(() => doc.audio.push(a)); sel = { type: 'audio', id: a.id };
+    } else {
+      const o = { id: uid('o'), mid: m.id, kind: m.kind, start: t, in: 0, out: m.kind === 'image' ? 2 : m.dur, full: false, scale: .45, x: .5, y: .3 };
+      change(() => doc.overlays.push(o)); sel = { type: 'overlays', id: o.id };
+    }
+    await ensureSources(); drawAll(); toast(it.kind === 'sfx' ? 'Sound added at the playhead' : 'Element added at the playhead');
+  }
   $('#binB').addEventListener('click', async e => {
+    const sp = e.target.closest('[data-sfxp]');
+    if (sp) {
+      const was = sfxPlay && sfxPlay.dataset.id; if (sfxPlay) { sfxPlay.pause(); sfxPlay = null; $$('[data-sfxp] i').forEach(i => i.className = 'fa-solid fa-play'); }
+      if (was === sp.dataset.sfxp) return;
+      const it = assets.items.find(i => i.id === sp.dataset.sfxp);
+      try { sfxPlay = new Audio(URL.createObjectURL(await assetBlob(it))); sfxPlay.dataset.id = it.id; sfxPlay.play(); sp.querySelector('i').className = 'fa-solid fa-stop'; sfxPlay.onended = () => { sp.querySelector('i').className = 'fa-solid fa-play'; sfxPlay = null; }; } catch (er) { toast(er.message, 4000); }
+      return;
+    }
+    const as = e.target.closest('[data-asset]'); if (as) { addAsset(as.dataset.asset); return; }
+    const eg = e.target.closest('[data-elg]'); if (eg) { elGroup = elGroup === eg.dataset.elg ? '' : eg.dataset.elg; drawBin(); return; }
     const b = e.target.closest('[data-mid]');
     if (b) { const m = media.find(x => x.id === b.dataset.mid); change(() => appendMedia(m, m.kind === 'audio' ? t : null)); await ensureSources(); paint(); toast(m.kind === 'audio' ? 'Added to Audio at the playhead' : 'Added to the end of the video'); return; }
     const tp = e.target.closest('[data-tp]');
@@ -468,7 +519,7 @@ export async function editorPage(main, pid) {
   await ensureSources();
   drawBin(); drawAll();
   if (!doc.clips.length && p && stageOf(p) !== 'edit') {/* nothing yet */}
-  return () => { setPlaying(false); document.removeEventListener('keydown', key); ro.disconnect(); clearTimeout(persistT); db.put('edits', doc); vids.forEach(v => { v.pause(); v.src = ''; }); };
+  return () => { setPlaying(false); if (sfxPlay) sfxPlay.pause(); document.removeEventListener('keydown', key); ro.disconnect(); clearTimeout(persistT); db.put('edits', doc); vids.forEach(v => { v.pause(); v.src = ''; }); };
 }
 
 function pickVideo(main) {

@@ -6,7 +6,7 @@ import { S } from './store.js';
 
 const kindOf = f => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name) ? 'video' : /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|heic)$/i.test(f.name) ? 'image' : /^audio\//.test(f.type) || /\.(mp3|m4a|wav|aac|ogg|opus)$/i.test(f.name) ? 'audio' : null;
 
-function probeVideo(url) {
+export function probeVideo(url) {
   return new Promise((res, rej) => {
     const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = url;
     const fail = () => rej(new Error('cannot-decode'));
@@ -24,7 +24,7 @@ function probeVideo(url) {
     setTimeout(fail, 20000);
   });
 }
-function probeImage(url) {
+export function probeImage(url) {
   return new Promise((res, rej) => {
     const i = new Image(); i.onload = () => {
       const c = document.createElement('canvas'); const s = 320 / Math.max(i.naturalWidth, i.naturalHeight);
@@ -136,28 +136,32 @@ export function pickFiles(accept = 'video/*,image/*,audio/*', multiple = true) {
 /* ======================= B-roll page ======================= */
 let flt = { kind: 'all', q: '', tag: '', shape: 'all' };
 export async function brollPage(main) {
-  main.innerHTML = `<div class="head"><div><h1>B-roll</h1><div class="sub">Clips and photos on this computer, tagged so you find them when editing</div></div>
-    <div class="acts"><button class="btn" id="bLink"><i class="fa-solid fa-link"></i>Save from link</button><button class="btn p" id="bAdd"><i class="fa-solid fa-plus"></i>Add files</button></div></div>
+  main.innerHTML = `<div class="head"><div><h1>B-roll</h1><div class="sub">Clips and photos for your edits, tagged so you find them fast</div></div>
+    <div class="acts"><a class="btn" href="#/organize"><i class="fa-solid fa-folder-tree"></i>Auto organize</a><button class="btn" id="bLink"><i class="fa-solid fa-link"></i>Save from link</button><button class="btn p" id="bAdd"><i class="fa-solid fa-plus"></i>Add files</button></div></div>
+    <div id="bBan"></div>
     <div class="drop-zone" id="dz"><i class="fa-solid fa-cloud-arrow-up" style="font-size:20px;color:var(--t3)"></i><span>Drop clips here</span><span class="small muted">They stay on this computer and are not uploaded</span></div>
     <div class="toolbar"><div class="seg" id="fk">${[['all', 'All'], ['video', 'Video'], ['image', 'Photo'], ['audio', 'Audio']].map(([v, l]) => `<button data-k="${v}" class="${flt.kind === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="seg" id="fs">${[['all', 'Any shape'], ['v', '9:16'], ['h', '16:9']].map(([v, l]) => `<button data-s="${v}" class="${flt.shape === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       <label class="search" style="margin-left:auto"><i class="fa-solid fa-magnifying-glass"></i><input id="bq" placeholder="Search names and tags" value="${esc(flt.q)}"></label></div>
     <div class="chips" id="tagRow"></div><div id="lib"></div>`;
+  const { brollAccessBanner, allowBroll } = await import('./organize.js');
+  const ban = async () => { $('#bBan').innerHTML = await brollAccessBanner(); const b = $('#bAllow'); if (b) b.onclick = async () => { if (await allowBroll()) ban(); }; };
+  ban();
   const draw = async () => {
-    const all = await mediaList();
+    const all = (await mediaList()).filter(m => !m.asset);
     const tags = [...new Set(all.flatMap(m => m.tags || []))].sort();
     $('#tagRow').innerHTML = tags.length ? tags.map(t => `<button class="chip${flt.tag === t ? ' on' : ''}" data-tag="${esc(t)}">#${esc(t)}</button>`).join('') : '';
     const q = flt.q.toLowerCase();
     const list = all.filter(m => (flt.kind === 'all' || m.kind === flt.kind) && (!flt.tag || (m.tags || []).includes(flt.tag))
       && (flt.shape === 'all' || (flt.shape === 'v' ? m.h > m.w : m.w >= m.h)) && (!q || (m.name + ' ' + (m.tags || []).join(' ')).toLowerCase().includes(q)));
-    $('#lib').innerHTML = list.length ? `<div class="lib">${list.map(m => `<div class="md" data-m="${m.id}" tabindex="0"><div class="im">${m.thumb ? `<img src="${m.thumb}" alt="">` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#aaa"><i class="fa-solid fa-music" style="font-size:22px"></i></div>`}
-      <span class="k">${m.kind === 'video' ? `${m.w}×${m.h}` : m.kind}</span>${m.kind !== 'image' ? `<span class="d">${tc(m.dur, true)}</span>` : ''}</div>
+    $('#lib').innerHTML = list.length ? `<div class="lib">${list.map(m => `<div class="md" data-m="${m.id}" tabindex="0"><div class="im">${m.thumb ? `<img src="${m.thumb}" alt="">` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#aaa"><i class="fa-solid fa-${m.kind === 'video' ? 'film' : m.kind === 'image' ? 'image' : 'music'}" style="font-size:22px"></i></div>`}
+      <span class="k">${m.link ? `<i class="fa-${m.link.src === 'drive' ? 'brands fa-google-drive' : 'solid fa-folder'}" title="${m.link.src === 'drive' ? 'In Google Drive' : 'In a folder on this computer'}"></i> ` : ''}${m.kind === 'video' ? `${m.w}×${m.h}` : m.kind}</span>${m.kind !== 'image' ? `<span class="d">${tc(m.dur, true)}</span>` : ''}</div>
       <div class="bd"><b>${esc(m.name)}</b><div class="tags">${(m.tags || []).map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div></div></div>`).join('')}</div>`
       : `<div class="card empty"><i class="fa-solid fa-photo-film big"></i><b>${all.length ? 'Nothing matches' : 'No clips yet'}</b><span>${all.length ? 'Try another filter.' : 'Drop clips above. Tag them (coffee, commute, sky) and they show up in the editor.'}</span></div>`;
     // play on hover
     $$('.md', $('#lib')).forEach(el => {
-      const m = list.find(x => x.id === el.dataset.m); if (m.kind !== 'video') return;
-      let v; el.onmouseenter = async () => { const u = await mediaURL(m.id); v = document.createElement('video'); v.src = u; v.muted = true; v.loop = true; v.playsInline = true; v.play().catch(() => {}); const im = el.querySelector('.im'); im.prepend(v); im.querySelector('img').style.display = 'none'; };
+      const m = list.find(x => x.id === el.dataset.m); if (m.kind !== 'video' || (m.link && m.link.src === 'drive')) return;
+      let v; el.onmouseenter = async () => { let u; try { u = await mediaURL(m.id); } catch (e) { return; } if (!u) return; v = document.createElement('video'); v.src = u; v.muted = true; v.loop = true; v.playsInline = true; v.play().catch(() => {}); const im = el.querySelector('.im'); im.prepend(v); im.querySelector('img').style.display = 'none'; };
       el.onmouseleave = () => { if (v) { v.remove(); v = null; const i = el.querySelector('.im img'); if (i) i.style.display = ''; } };
     });
   };
@@ -181,15 +185,15 @@ export async function brollPage(main) {
 }
 async function mediaSheet(id, after) {
   const all = await mediaList(); const m = all.find(x => x.id === id); if (!m) return;
-  const url = await mediaURL(id);
+  let url = ''; try { url = await mediaURL(id) || ''; } catch (e) { toast(e.message, 5000); }
   const vids = S.projects.filter(p => p.stage !== 'posted');
   const s = modal({ title: m.name, wide: true, body: `<div style="display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px">
       <div style="background:#111;border-radius:10px;display:flex;align-items:center;justify-content:center;max-height:60vh;overflow:hidden">${m.kind === 'video' ? `<video src="${url}" controls playsinline style="max-width:100%;max-height:60vh"></video>` : m.kind === 'image' ? `<img src="${url}" style="max-width:100%;max-height:60vh">` : `<audio src="${url}" controls style="width:90%;margin:40px 0"></audio>`}</div>
       <div class="sec"><div class="field"><label>Name</label><input id="mn" value="${esc(m.name)}"></div>
       <div class="field"><label>Tags</label><input id="mt" value="${esc((m.tags || []).join(', '))}" placeholder="coffee, commute, sky"></div>
-      <div class="small muted">${m.kind === 'image' ? `${m.w}×${m.h}` : `${tc(m.dur, true)}${m.w ? ` · ${m.w}×${m.h}` : ''}`} · ${(m.size / 1e6).toFixed(1)} MB${m.src ? `<br><a href="${esc(m.src)}" target="_blank" rel="noopener">Source</a>` : ''}</div>
+      <div class="small muted">${m.kind === 'image' ? `${m.w}×${m.h}` : `${tc(m.dur, true)}${m.w ? ` · ${m.w}×${m.h}` : ''}`} · ${(m.size / 1e6).toFixed(1)} MB${m.link ? `<br>${m.link.src === 'drive' ? 'In Google Drive' : 'In a folder on this computer'}${m.folder ? ': ' + esc(m.folder) : ''}` : ''}${m.src ? `<br><a href="${esc(m.src)}" target="_blank" rel="noopener">Source</a>` : ''}</div>
       ${vids.length ? `<div class="field"><label>Add to a video's editor</label><select id="mv"><option value="">Choose a video</option>${vids.map(p => `<option value="${p.id}">${esc(p.title)}</option>`).join('')}</select></div>` : ''}</div></div>`,
-    foot: `<button class="btn danger" id="md"><i class="fa-solid fa-trash"></i>Delete</button><button class="btn" id="mdl"><i class="fa-solid fa-download"></i>Download</button><span class="grow"></span><button class="btn p" id="ms">Save</button>` });
+    foot: `<button class="btn danger" id="md"><i class="fa-solid fa-trash"></i>${m.link ? 'Remove from Studio' : 'Delete'}</button><button class="btn" id="mdl"><i class="fa-solid fa-download"></i>Download</button><span class="grow"></span><button class="btn p" id="ms">Save</button>` });
   $('#ms', s).onclick = async () => {
     await mediaPatch(id, { name: $('#mn', s).value.trim() || m.name, tags: $('#mt', s).value.split(',').map(t => t.trim().replace(/^#/, '').toLowerCase()).filter(Boolean) });
     const v = $('#mv', s) && $('#mv', s).value;
@@ -197,5 +201,5 @@ async function mediaSheet(id, after) {
     s.close(); after && after();
   };
   $('#mdl', s).onclick = async () => download(await mediaBlob(id), m.name);
-  $('#md', s).onclick = async () => { if (await confirmBox(`Delete ${m.name} from this computer?`)) { await mediaDel(id); after && after(); } };
+  $('#md', s).onclick = async () => { if (await confirmBox(m.link ? `Remove ${m.name} from Studio? The file stays in its folder.` : `Delete ${m.name} from this computer?`, m.link ? 'Remove' : 'Delete')) { await mediaDel(id); after && after(); } };
 }

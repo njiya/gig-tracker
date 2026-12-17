@@ -50,10 +50,20 @@ const urls = new Map();
 /** Object URL for a media item's file (kept for the session) */
 export async function mediaURL(id) {
   if (urls.has(id)) return urls.get(id);
-  const m = await db.get('media', id); if (!m || !m.blob) return null;
-  const u = URL.createObjectURL(m.blob); urls.set(id, u); return u;
+  const b = await mediaBlob(id); if (!b) return null;
+  const u = URL.createObjectURL(b); urls.set(id, u); return u;
 }
-export async function mediaBlob(id) { const m = await db.get('media', id); return m && m.blob; }
+/** The file of a media item. Linked items (from the B-roll organizer) are read from their folder:
+ *  files on this computer are read in place, Google Drive files are downloaded once and kept. */
+export async function mediaBlob(id) {
+  const m = await db.get('media', id); if (!m) return null;
+  if (m.blob) return m.blob;
+  if (!m.link) return null;
+  const { linkBlob } = await import('./sources.js');
+  const b = await linkBlob(m.link);
+  if (m.link.src === 'drive') { m.blob = b; await db.put('media', m); metaCache = null; }
+  return b;
+}
 export async function storageInfo() {
   try { const e = await navigator.storage.estimate(); return e; } catch (e) { return null; }
 }

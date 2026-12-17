@@ -2,7 +2,8 @@
 import { $, $$, esc, toast, download, slug } from './ui.js';
 import { mediaList, mediaURL } from './db.js';
 import { S, save, touch } from './store.js';
-import { fontsReady } from './render.js';
+import { fontsReady, FONTS, FONT_EXTRA } from './render.js';
+import { loadFonts, assetIndex, assetBlob } from './assets.js';
 import { importFiles, pickFiles } from './media.js';
 
 const SIZES = { reel: ['Reel cover 9:16', 1080, 1920], post: ['Feed 4:5', 1080, 1350], yt: ['YouTube 16:9', 1280, 720] };
@@ -12,9 +13,14 @@ const BG = ['#C4DAFF', '#FFF3C4', '#FFDDDD', '#2E3440', '#FFFFFF'];
 export async function thumbsPage(main, pid) {
   const p = pid && S.projects.find(x => x.id === pid);
   const st = Object.assign({ size: 'reel', tpl: 'episode', title: p ? p.title.replace(/^EP\s*\d+\s*·\s*/i, '') : 'day in my life', sub: 'jakarta 9–5, and everything after 5',
-    ep: (p && (p.title.match(/EP\s*(\d+)/i) || [])[1]) ? 'ep. ' + p.title.match(/EP\s*(\d+)/i)[1].padStart(2, '0') : 'ep. 01', bg: '#C4DAFF', mid: '', at: .3, dim: 25 }, JSON.parse(localStorage.getItem('studio_thumb') || '{}'));
+    ep: (p && (p.title.match(/EP\s*(\d+)/i) || [])[1]) ? 'ep. ' + p.title.match(/EP\s*(\d+)/i)[1].padStart(2, '0') : 'ep. 01', bg: '#C4DAFF', mid: '', at: .3, dim: 25, font: '', el: '', elPos: 'tr', elSize: 30 }, JSON.parse(localStorage.getItem('studio_thumb') || '{}'));
   if (p) { st.title = p.title.replace(/^EP\s*\d+\s*·\s*/i, '') || st.title; }
-  let media = (await mediaList()).filter(m => m.kind !== 'audio');
+  let media = (await mediaList()).filter(m => m.kind !== 'audio' && !m.asset);
+  await loadFonts().catch(() => {});
+  const els = (await assetIndex()).items.filter(i => i.kind === 'element' && !i.video);
+  const fontList = [...FONTS, ...FONT_EXTRA.filter(f => !FONTS.includes(f))];
+  if (st.font && !fontList.includes(st.font)) st.font = '';
+  if (st.el && !els.find(i => i.id === st.el)) st.el = '';
   main.innerHTML = `<div class="head"><div>${p ? `<a class="quiet" href="#/v/${p.id}/publish"><i class="fa-solid fa-arrow-left"></i> ${esc(p.title)}</a>` : ''}<h1>Thumbnails</h1><div class="sub">Covers for Reels, TikTok and YouTube in your brand style</div></div>
     <div class="acts"><button class="btn" id="tDl"><i class="fa-solid fa-download"></i>Download PNG</button>${p ? '<button class="btn p" id="tSave"><i class="fa-solid fa-check"></i>Use as cover</button>' : ''}</div></div>
     <div class="th-wrap"><div class="th-stage"><canvas id="tc"></canvas></div>
@@ -24,14 +30,23 @@ export async function thumbsPage(main, pid) {
       <div class="field"><label>Title</label><input data-k="title" value="${esc(st.title)}"></div>
       <div class="field"><label>Small line</label><input data-k="sub" value="${esc(st.sub)}"></div>
       <div class="field"><label>Episode</label><input data-k="ep" value="${esc(st.ep)}" placeholder="ep. 02"></div>
+      <div class="field"><label>Title font</label><select class="in" data-k="font"><option value="">Layout default</option>${fontList.map(f => `<option${f === st.font ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></div>
       <div class="field"><label>Background picture</label><div class="row" style="gap:6px"><select class="in" data-k="mid"><option value="">Brand colour</option>${media.map(m => `<option value="${m.id}"${m.id === st.mid ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select><button class="btn icon" id="tImp" title="Add a picture or clip"><i class="fa-solid fa-plus"></i></button></div></div>
       <div class="field" id="atF"><label>Frame from the clip</label><input type="range" min="0" max="100" value="${Math.round(st.at * 100)}" data-k="at"></div>
       <div class="field"><label>Darken the picture</label><input type="range" min="0" max="70" value="${st.dim}" data-k="dim"></div>
+      <div class="field"><label>Element</label>${els.length ? `<select class="in" data-k="el"><option value="">None</option>${els.map(i => `<option value="${esc(i.id)}"${i.id === st.el ? ' selected' : ''}>${esc(i.name.replace(/\.[^.]+$/, ''))}</option>`).join('')}</select>
+        <div id="elOpt"${st.el ? '' : ' hidden'} class="sec" style="gap:8px;margin-top:4px"><div class="chips" id="elPos">${[['tl', 'Top left'], ['tr', 'Top right'], ['c', 'Middle'], ['bl', 'Bottom left'], ['br', 'Bottom right']].map(([k, l]) => `<button class="chip${st.elPos === k ? ' on' : ''}" data-pos="${k}">${l}</button>`).join('')}</div>
+        <input type="range" min="8" max="80" value="${st.elSize}" data-k="elSize" aria-label="Element size"></div>` : `<span class="small muted">Stickers from your <a href="#/assets">assets folder</a> can go here.</span>`}</div>
       <div class="field"><label>Colour</label><div class="sw">${BG.map(c => `<button style="background:${c}" data-bg="${c}" class="${st.bg === c ? 'on' : ''}"></button>`).join('')}</div></div>
     </div></div>`;
   const cv = $('#tc'), ctx = cv.getContext('2d');
   await fontsReady();
-  let pic = null, picKey = '';
+  let pic = null, picKey = '', elImg = null, elKey = '';
+  async function loadEl() {
+    if (st.el === elKey) return; elKey = st.el; elImg = null;
+    const it = els.find(i => i.id === st.el); const o = $('#elOpt'); if (o) o.hidden = !it; if (!it) return;
+    try { const b = await assetBlob(it); elImg = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = URL.createObjectURL(b); }); } catch (e) { toast(e.message, 4000); }
+  }
   async function loadPic() {
     const key = st.mid + ':' + (st.mid ? st.at : '');
     if (key === picKey) return; picKey = key; pic = null;
@@ -42,7 +57,8 @@ export async function thumbsPage(main, pid) {
     else pic = await new Promise(r => { const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = url; v.onloadedmetadata = () => { v.currentTime = Math.max(0, Math.min(v.duration - .05, v.duration * st.at)); }; v.onseeked = () => r(v); v.onerror = () => r(null); });
   }
   async function draw() {
-    await loadPic();
+    await loadPic(); await loadEl();
+    const TF = d => st.font || d;
     localStorage.setItem('studio_thumb', JSON.stringify({ ...st, title: undefined, ep: undefined }));
     const [, W, H] = SIZES[st.size]; cv.width = W; cv.height = H;
     const k = Math.min(W, H) / 1080;
@@ -71,10 +87,10 @@ export async function thumbsPage(main, pid) {
     if (st.tpl === 'episode') {
       const y0 = portrait ? H * .3 : H * .36;
       if (st.ep) pill(st.ep, W / 2, y0 - 150 * k, 34 * k, '#FFF3C4', ink);
-      const h = T(st.title, 'Instrument Serif', (portrait ? 150 : 120) * k, main, W / 2, y0 + 40 * k, 'center', W * .82, .92);
+      const h = T(st.title, TF('Instrument Serif'), (portrait ? 150 : 120) * k, main, W / 2, y0 + 40 * k, 'center', W * .82, .92);
       if (st.sub) T(st.sub, 'Homemade Apple', 38 * k, onPic ? '#F6FFAD' : main, W / 2, y0 + h + 50 * k, 'center', W * .8, 1.6);
     } else if (st.tpl === 'hook') {
-      ctx.font = `700 ${(portrait ? 112 : 96) * k}px "Instrument Sans"`;
+      ctx.font = `${st.font ? 400 : 700} ${(portrait ? 112 : 96) * k}px "${TF('Instrument Sans')}"`;
       const size = (portrait ? 112 : 96) * k, words = st.title.split(/\s+/), lines = []; let line = '';
       for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > W * .8 && line) { lines.push(line); line = w; } else line = t; } lines.push(line);
       let y = (portrait ? H * .34 : H * .32) - (lines.length - 1) * size * .55;
@@ -84,23 +100,29 @@ export async function thumbsPage(main, pid) {
     } else if (st.tpl === 'clean') {
       const x = 80 * k, yb = H - (portrait ? 300 : 90) * k;
       if (st.ep) T(st.ep, 'Homemade Apple', 36 * k, onPic ? '#F6FFAD' : main, x, yb - (portrait ? 260 : 190) * k, 'left');
-      T(st.title, 'Instrument Serif', (portrait ? 120 : 96) * k, main, x, yb - (portrait ? 150 : 90) * k, 'left', W * .8, .95);
+      T(st.title, TF('Instrument Serif'), (portrait ? 120 : 96) * k, main, x, yb - (portrait ? 150 : 90) * k, 'left', W * .8, .95);
       if (st.sub) T(st.sub, 'Instrument Sans', 36 * k, main, x, yb + 40 * k, 'left');
     } else { // split
       const top = H * .42;
       if (st.ep) pill(st.ep, W / 2, top * .24, 30 * k, light ? '#FFF3C4' : '#FFFFFF', ink);
-      T(st.title, 'Instrument Serif', (portrait ? 120 : 80) * k, light ? '#fff' : ink, W / 2, top * .55, 'center', W * .84, .95);
+      T(st.title, TF('Instrument Serif'), (portrait ? 120 : 80) * k, light ? '#fff' : ink, W / 2, top * .55, 'center', W * .84, .95);
       if (st.sub) T(st.sub, 'Homemade Apple', 30 * k, light ? '#F6FFAD' : ink, W / 2, top * .86, 'center', W * .8);
+    }
+    if (elImg) {
+      const iw = elImg.naturalWidth || 512, ih = elImg.naturalHeight || 512, w = Math.min(W, H) * st.elSize / 100, h = w * ih / iw, m = 48 * k;
+      const x = { tl: m, bl: m, tr: W - w - m, br: W - w - m, c: (W - w) / 2 }[st.elPos], y = { tl: m, tr: m, bl: H - h - m, br: H - h - m, c: (H - h) / 2 }[st.elPos];
+      ctx.drawImage(elImg, x, y, w, h);
     }
   }
   await draw();
   const tp = $('#tp');
-  tp.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; st[k] = k === 'at' ? +e.target.value / 100 : k === 'dim' ? +e.target.value : e.target.value; draw(); });
-  tp.addEventListener('change', e => { if (e.target.dataset.k === 'mid') { st.mid = e.target.value; draw(); } });
+  tp.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; st[k] = k === 'at' ? +e.target.value / 100 : k === 'dim' || k === 'elSize' ? +e.target.value : e.target.value; draw(); });
+  tp.addEventListener('change', e => { const k = e.target.dataset.k; if (k === 'mid' || k === 'font' || k === 'el') { st[k] = e.target.value; draw(); } });
   tp.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.size) { st.size = b.dataset.size; $$('[data-size]', tp).forEach(x => x.classList.toggle('on', x === b)); }
     else if (b.dataset.tpl) { st.tpl = b.dataset.tpl; $$('[data-tpl]', tp).forEach(x => x.classList.toggle('on', x === b)); }
+    else if (b.dataset.pos) { st.elPos = b.dataset.pos; $$('[data-pos]', tp).forEach(x => x.classList.toggle('on', x === b)); }
     else if (b.dataset.bg) { st.bg = b.dataset.bg; $$('[data-bg]', tp).forEach(x => x.classList.toggle('on', x === b)); }
     else return; draw();
   });
