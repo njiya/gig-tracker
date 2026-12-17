@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Studio</title>
+<meta name="theme-color" content="#F5F5F7">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600;700&family=Homemade+Apple&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="studio.css">
+<script>
+  /* Signed in on the tracker already? Skip the sign-in card while the session loads. */
+  try{ if(localStorage.getItem('sb-mjfsihoqcuwhgnchgsgz-auth-token') || /[?&]demo\b/.test(location.search)) document.documentElement.classList.add('booting') }catch(e){}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<div id="gate" class="gate">
+  <div class="gate-card">
+    <div class="logo lg">S</div>
+    <h1>Studio</h1>
+    <p>Every video from idea to posted. Sign in with the same Google account you use on the tracker.</p>
+    <button class="btn p" id="gIn"><i class="fa-brands fa-google"></i>Sign in with Google</button>
+    <p class="err" id="gErr"></p>
+    <a class="quiet" href="../">Back to the tracker</a>
+  </div>
+</div>
+
+<div id="app" class="app">
+  <nav class="rail" id="rail">
+    <a class="logo" href="#/home" title="Studio">S</a>
+    <a class="ri" data-r="home" href="#/home"><i class="fa-solid fa-table-columns"></i><span>Home</span></a>
+    <a class="ri" data-r="ideas" href="#/ideas"><i class="fa-solid fa-lightbulb"></i><span>Ideas</span></a>
+    <a class="ri" data-r="edit" href="#/edit"><i class="fa-solid fa-film"></i><span>Editor</span></a>
+    <a class="ri" data-r="broll" href="#/broll"><i class="fa-solid fa-photo-film"></i><span>B-roll</span></a>
+    <a class="ri" data-r="thumbs" href="#/thumbs"><i class="fa-solid fa-image"></i><span>Thumbs</span></a>
+    <a class="ri" data-r="brand" href="#/brand"><i class="fa-solid fa-palette"></i><span>Brand</span></a>
+    <div class="rail-end">
+      <a class="ri" data-r="settings" href="#/settings" title="PC helper and settings"><span class="hdot" id="hdot"></span><i class="fa-solid fa-plug"></i><span>Helper</span></a>
+      <a class="ri" href="../" title="Back to the tracker"><i class="fa-solid fa-arrow-left"></i><span>Tracker</span></a>
+    </div>
+  </nav>
+  <main id="main" class="main"></main>
+</div>
+
+<div id="modal" class="modal" aria-hidden="true"><div class="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" role="status"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

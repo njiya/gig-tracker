@@ -1176,9 +1176,9 @@ html.booting [id$="-panel"],html.booting .td-fab,html.booting #addFab{visibility
       <button class="sb-item" id="tab-gigs" onclick="switchTab('gigs')" title="Side Gigs">
         <i class="fa-solid fa-briefcase"></i><span class="sb-label"><span class="l-full">Side Gigs</span><span class="l-short">Gigs</span></span>
       </button>
-      <button class="sb-item" id="tab-content" onclick="switchTab('create')" title="Content Creating">
-        <i class="fa-solid fa-clapperboard"></i><span class="sb-label"><span class="l-full">Content Creating</span><span class="l-short">Content</span></span>
-      </button>
+      <a class="sb-item" id="tab-content" href="studio/" title="Studio: every video from idea to posted" style="text-decoration:none;color:inherit">
+        <i class="fa-solid fa-clapperboard"></i><span class="sb-label">Studio</span>
+      </a>
     </nav>
     <div class="rail-bottom">
       <button class="rail-bell" id="notifBtn" title="Notifications" aria-label="Notifications">
@@ -1781,6 +1781,7 @@ async function loadCS(){
       ideaBank = d.ideaBank||[];
       csImports = Array.isArray(d.imports) ? d.imports : [];
       brandData = d.brand || null;
+      { const {projects:_p, ideas:_i, ideaBank:_b, imports:_m, brand:_r, ...rest} = d; csExtra = rest; }
       if(applyLaunchPlan()) await saveCS(true);
       return;
     }catch(e){}
@@ -1793,8 +1794,9 @@ async function loadCS(){
   await saveCS(true);
 }
 
+let csExtra = {};
 async function saveCS(silent){
-  const payload = {projects, ideas, ideaBank, imports: csImports};
+  const payload = {...csExtra, projects, ideas, ideaBank, imports: csImports};
   if(brandData) payload.brand = brandData;
   try{
     localStorage.setItem(CS_CACHE_KEY, JSON.stringify(payload));
@@ -1897,7 +1899,8 @@ function renderCCTabs(){
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-cc-go]'); if(b) switchTab(b.dataset.ccGo) });
 function switchTab(tab){
-  if(tab==='create'){ try{ tab = localStorage.getItem('cc_sub')||'content' }catch(e){ tab='content' } }
+  /* Content Creating moved to Studio (studio/): those tabs open the To-Do list here */
+  if(['create','content','bank','brand'].includes(tab)) tab='todo';
   if(!['todo','gigs','content','bank','brand'].includes(tab)) tab='todo';
   activeTab = tab;
   [['todo','tab-todo'],['gigs','tab-gigs'],['content','tab-content'],['bank','tab-bank'],['brand','tab-brand']]
@@ -3810,6 +3813,9 @@ function updateSyncLabel(){
 
 /* After sign-in the Supabase user id becomes the sync key. */
 async function enterApp(session){
+  try{ const back = localStorage.getItem('return_to');
+    if(back){ localStorage.removeItem('return_to');
+      if(back.startsWith(location.origin) && /\/studio\//.test(back)){ location.replace(back); return; } } }catch(e){}
   const storedCode = (() => { try{ return localStorage.getItem(SYNC_CODE_KEY)||'' }catch(e){ return '' } })();
   passHash = storedCode ? await sha256(storedCode) : session.user.id;
   const u = session.user || {};
@@ -4065,7 +4071,7 @@ function nOpen(n){
   if(window.closeRailPops) closeRailPops();
   if(n.src==='todo'){ switchTab('todo'); openTodoModal(n.id) }
   else if(n.src==='gigs'){ switchTab('gigs'); openGigModal(n.id) }
-  else if(n.src==='content'){ switchTab('content'); openProjModal(n.id) }
+  else if(n.src==='content'){ location.href='studio/#/v/'+encodeURIComponent(n.id) }
 }
 function nAct(n){
   if(n.act==='done'){ const t=todos.find(x=>x.id===n.id); if(t){ tdSetStatus(t,'completed'); saveTodo(); renderTodo() } }
