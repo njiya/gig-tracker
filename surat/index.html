@@ -424,12 +424,12 @@ const DEFAULT_CATS = [
 ];
 const ICONS = ['fa-folder','fa-file-invoice-dollar','fa-building-columns','fa-box','fa-plane','fa-briefcase','fa-heart','fa-shield-halved','fa-newspaper','fa-tag','fa-comments','fa-inbox','fa-receipt','fa-house','fa-car','fa-graduation-cap','fa-heart-pulse','fa-utensils','fa-user-group','fa-gamepad','fa-star','fa-bolt'];
 const cic = (c, cls = '') => `<span class="ci ${cls}" style="--c:${c.color}"><i class="fa-solid ${c.icon || 'fa-folder'}"></i></span>`;
-const TRACKER_TABS = [['todo', 'fa-list-check', 'To-Do'], ['gigs', 'fa-briefcase', 'Side Gigs', 'Gigs'], ['create', 'fa-clapperboard', 'Content Creating', 'Content']];
+const TRACKER_TABS = [['todo', 'fa-list-check', 'To-Do'], ['gigs', 'fa-briefcase', 'Side Gigs', 'Gigs'], ['create', 'fa-clapperboard', 'Studio']];
 const LOGO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5C10.7 9.6 13.4 12.3 18.5 13C13.4 13.7 10.7 16.4 10 21.5C9.3 16.4 6.6 13.7 1.5 13C6.6 12.3 9.3 9.6 10 4.5Z"/><path d="M18.5 1.8C18.8 4 19.9 5.1 22.2 5.4C19.9 5.7 18.8 6.8 18.5 9C18.2 6.8 17.1 5.7 14.8 5.4C17.1 5.1 18.2 4 18.5 1.8Z"/></svg>';
 function railHTML(){
   const u = (S.user && S.user.user_metadata) || {}, pic = u.avatar_url || u.picture || '', nm = u.full_name || u.name || (S.user && S.user.email) || 'Demo';
   return `<div class="rail-logo" title="Dashboard">${LOGO}</div><nav class="sb-nav">${TRACKER_TABS.slice(0, 1).map(([id, ic, n, sh]) => `<a class="sb-item" href="../" data-tracker="${id}" title="${n}"><i class="fa-solid ${ic}"></i><span class="sb-label">${sh ? `<span class="l-full">${n}</span><span class="l-short">${sh}</span>` : n}</span></a>`).join('')}
-    <a class="sb-item active" href="./" title="Mail"><i class="fa-solid fa-envelope-open-text"></i><span class="sb-label">Mail</span></a>${TRACKER_TABS.slice(1).map(([id, ic, n, sh]) => `<a class="sb-item" href="../" data-tracker="${id}" title="${n}"><i class="fa-solid ${ic}"></i><span class="sb-label">${sh ? `<span class="l-full">${n}</span><span class="l-short">${sh}</span>` : n}</span></a>`).join('')}</nav>
+    <a class="sb-item active" href="./" title="Mail"><i class="fa-solid fa-envelope-open-text"></i><span class="sb-label">Mail</span></a>${TRACKER_TABS.slice(1).map(([id, ic, n, sh]) => `<a class="sb-item" href="${id === 'create' ? '../studio/' : '../'}" data-tracker="${id}" title="${n}"><i class="fa-solid ${ic}"></i><span class="sb-label">${sh ? `<span class="l-full">${n}</span><span class="l-short">${sh}</span>` : n}</span></a>`).join('')}</nav>
     <div class="rail-bottom"><button class="sb-avatar" data-act="settings" title="${esc(nm)} · Settings">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : esc(nm[0].toUpperCase())}</button></div>`;
 }
 const DEFAULTS = {cats: DEFAULT_CATS, rules: [], accounts: [], ai: false, autoLabel: true, prefix: 'Surat', days: 30, max: 100, clientId: '', showImgs: true, imgSenders: []};
@@ -1210,7 +1210,7 @@ document.addEventListener('click', e => {
     case 'move': return t && openMove(t);
   }
 });
-document.addEventListener('click', e => { const a = e.target.closest('[data-tracker]'); if (a) try { localStorage.setItem('sidegig_tab', a.dataset.tracker); } catch (err) {} }, true);
+document.addEventListener('click', e => { const a = e.target.closest('[data-tracker]'); if (a && a.dataset.tracker !== 'create') try { localStorage.setItem('sidegig_tab', a.dataset.tracker); } catch (err) {} }, true);
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render(); } });
 document.addEventListener('keydown', e => {
   if (!S.set || document.querySelector('.veil') || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'Escape') closeSheet(); return; }
