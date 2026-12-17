@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Studio</title>
-<meta name="theme-color" content="#F5F5F7">
+<meta name="theme-color" content="#FAFAFA">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,17 +32,20 @@
 
 <div id="app" class="app">
   <nav class="rail" id="rail">
-    <a class="logo" href="#/home" title="Studio">S</a>
-    <a class="ri" data-r="home" href="#/home"><i class="fa-solid fa-table-columns"></i><span>Home</span></a>
-    <a class="ri" data-r="ideas" href="#/ideas"><i class="fa-solid fa-lightbulb"></i><span>Ideas</span></a>
-    <a class="ri" data-r="edit" href="#/edit"><i class="fa-solid fa-film"></i><span>Editor</span></a>
-    <a class="ri" data-r="broll" href="#/broll"><i class="fa-solid fa-photo-film"></i><span>B-roll</span></a>
-    <a class="ri" data-r="thumbs" href="#/thumbs"><i class="fa-solid fa-image"></i><span>Thumbs</span></a>
-    <a class="ri" data-r="assets" href="#/assets"><i class="fa-solid fa-shapes"></i><span>Assets</span></a>
-    <a class="ri" data-r="brand" href="#/brand"><i class="fa-solid fa-palette"></i><span>Brand</span></a>
+    <a class="brandmark" href="#/home" title="Studio"><span class="logo">S</span><span class="bm"><b>Studio</b><small>@enjiafterfive</small></span></a>
+    <div class="nav" id="navList">
+      <span class="tape" id="tape" aria-hidden="true"><i></i></span>
+      <a class="ri" data-r="home" href="#/home"><i class="fa-solid fa-table-columns"></i><span class="lb">Pipeline</span><span class="c" data-c="home"></span></a>
+      <a class="ri" data-r="ideas" href="#/ideas"><i class="fa-solid fa-lightbulb"></i><span class="lb">Ideas</span><span class="c" data-c="ideas"></span></a>
+      <a class="ri" data-r="edit" href="#/edit"><i class="fa-solid fa-film"></i><span class="lb">Editor</span><span class="c" data-c="edit"></span></a>
+      <a class="ri" data-r="broll" href="#/broll"><i class="fa-solid fa-photo-film"></i><span class="lb">B-roll</span><span class="c" data-c="broll"></span></a>
+      <a class="ri" data-r="thumbs" href="#/thumbs"><i class="fa-solid fa-image"></i><span class="lb"><span class="lf">Thumbnails</span><span class="ls">Thumbs</span></span><span class="c" data-c="thumbs"></span></a>
+      <a class="ri" data-r="assets" href="#/assets"><i class="fa-solid fa-shapes"></i><span class="lb">Assets</span><span class="c" data-c="assets"></span></a>
+      <a class="ri" data-r="brand" href="#/brand"><i class="fa-solid fa-palette"></i><span class="lb">Brand</span><span class="c" data-c="brand"></span></a>
+    </div>
     <div class="rail-end">
-      <a class="ri" data-r="settings" href="#/settings" title="PC helper and settings"><span class="hdot" id="hdot"></span><i class="fa-solid fa-plug"></i><span>Helper</span></a>
-      <a class="ri" href="../" title="Back to the tracker"><i class="fa-solid fa-arrow-left"></i><span>Tracker</span></a>
+      <a class="ri" data-r="settings" href="#/settings" title="PC helper and settings"><i class="fa-solid fa-plug"></i><span class="lb">PC helper</span><span class="c hst" id="hdot">off</span></a>
+      <a class="ri" data-r="tracker" href="../" title="Back to the tracker"><i class="fa-solid fa-arrow-left"></i><span class="lb">Tracker</span></a>
     </div>
   </nav>
   <main id="main" class="main"></main>

@@ -36,7 +36,7 @@ export async function editorPage(main, pid) {
   let binTab = 'media', binTag = '';
   const undo = [], redo = [];
 
-  main.innerHTML = `<div class="head" style="align-items:center"><div><a class="quiet" href="${p ? `#/v/${p.id}/edit` : '#/home'}"><i class="fa-solid fa-arrow-left"></i> ${esc(title)}</a></div>
+  main.innerHTML = `<div class="head ed-h"><div><a class="quiet" href="${p ? `#/v/${p.id}/edit` : '#/home'}"><i class="fa-solid fa-arrow-left"></i> ${p ? 'Video' : 'Pipeline'}</a><h1>${esc(title)}</h1></div>
     <div class="acts"><span class="small muted" id="eInfo"></span><button class="btn" id="eCap"><i class="fa-solid fa-closed-captioning"></i>Auto-captions</button><button class="btn p" id="eExp"><i class="fa-solid fa-download"></i>Export</button></div></div>
   <div class="ed" id="ed">
     <div class="bin"><div class="seg"><button data-bt="media">Media</button><button data-bt="text">Text</button><button data-bt="el">Elements</button><button data-bt="audio">Audio</button></div><div id="binB" style="display:flex;flex-direction:column;gap:10px;min-height:0;flex:1"></div></div>

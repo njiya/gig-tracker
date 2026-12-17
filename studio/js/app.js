@@ -2,6 +2,7 @@
 import { $, $$, esc, toast, modal, confirmBox, platIcon, fmtDate, PLAT, uid, cap } from './ui.js';
 import { S, DEMO, user, boot, signIn, signOut, save, onChange, STAGES, stageOf, setStage, isPosted, progressOf, checksFor, newProject, touch, DEFAULT_CHECKS } from './store.js';
 import { helper } from './helper.js';
+import { mediaList } from './db.js';
 
 const main = $('#main');
 let route = { page: 'home', args: [] };
@@ -21,7 +22,8 @@ const pages = {};
   document.documentElement.classList.remove('booting');
   window.addEventListener('hashchange', go);
   onChange(() => { if (['home', 'ideas'].includes(route.page) && !document.activeElement?.closest('.main input,.main textarea')) render(); });
-  helper.watch(on => { $('#hdot').classList.toggle('on', on); });
+  helper.watch(on => { const h = $('#hdot'); h.classList.toggle('on', on); h.textContent = on ? 'on' : 'off'; });
+  addEventListener('resize', () => moveTape(false));
   go();
 })();
 
@@ -34,20 +36,49 @@ async function render() {
   if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
   const railKey = route.page === 'v' ? 'home' : route.page === 'bank' ? 'ideas' : route.page === 'organize' ? 'broll' : route.page;
   $$('.rail .ri').forEach(a => a.classList.toggle('on', a.dataset.r === railKey));
+  moveTape(true);
+  navCounts();
   main.className = 'main';
   const fn = pages[route.page] || pages.home;
   const out = await fn(...route.args);
   if (typeof out === 'function') cleanup = out;
 }
+/* Sidebar: a strip of washi tape slides to the page you're on */
+const TAPES = { home: '#C4DAFF', ideas: '#FFF3C4', edit: '#FFDDDD', broll: '#C4DAFF', thumbs: '#FFF3C4', assets: '#FFDDDD', brand: '#C4DAFF', settings: '#FFF3C4' };
+let tapeReady = false;
+function moveTape(animate) {
+  const tape = $('#tape'), on = $('.rail .ri.on');
+  if (!tape) return;
+  const inList = on && on.parentElement === tape.parentElement;
+  tape.classList.toggle('gone', !inList);
+  if (!inList) return;
+  const phone = matchMedia('(max-width:820px)').matches;
+  const x = phone ? on.offsetLeft + on.offsetWidth / 2 : 0, y = phone ? 0 : on.offsetTop;
+  tape.style.setProperty('--tc', TAPES[on.dataset.r] || '#C4DAFF');
+  if (!animate || !tapeReady || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    tape.classList.add('still'); tape.style.transform = `translate(${x}px,${y}px)`; void tape.offsetWidth; tape.classList.remove('still');
+    tapeReady = true; return;
+  }
+  if (tape.style.transform === `translate(${x}px, ${y}px)`) return;
+  tape.style.transform = `translate(${x}px,${y}px)`;
+  tape.classList.remove('stick'); void tape.offsetWidth; tape.classList.add('stick');
+}
+async function navCounts() {
+  const set = (k, n) => { const el = document.querySelector(`[data-c=${k}]`); if (el) el.textContent = n ? n : ''; };
+  set('home', S.projects.filter(p => !isPosted(p)).length);
+  set('ideas', (S.ideas || []).length);
+  try { set('broll', (await mediaList()).filter(m => !m.asset).length); } catch (e) {}
+}
+
 export const nav = h => { if (location.hash === h) render(); else location.hash = h; };
 
 /* ================= helpers ================= */
 const PLAT_OPTS = [['instagram & tiktok', 'TikTok + Reels'], ['tiktok', 'TikTok'], ['instagram', 'Instagram'], ['youtube', 'YouTube']];
 function coverHTML(p, w = 44, h = 78) {
-  const grads = ['linear-gradient(#e7ecf6,#c4daff)', 'linear-gradient(#fff3c4,#f2d7c0)', 'linear-gradient(#ffdddd,#e8c8d8)', 'linear-gradient(#dfe7f5,#b9c6e4)'];
-  const g = grads[[...(p.id || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % grads.length];
+  const fills = ['#C4DAFF', '#FFF3C4', '#FFDDDD', '#2E3440', '#C4DAFF', '#FFF3C4'];
+  const f = fills[[...(p.id || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % fills.length];
   const short = (p.title || '').replace(/^EP\s*\d+\s*·\s*/i, '').split(' ').slice(0, 3).join(' ');
-  return `<div class="cover" style="width:${w}px;height:${h}px;--g:${g}">${p.cover ? `<img src="${esc(p.cover)}" alt="">` : `<div class="ct">${esc(short)}</div>`}<span class="pf"><i class="${platIcon(p.platform)}"></i></span></div>`;
+  return `<div class="cover${f === '#2E3440' ? ' dk' : ''}" style="width:${w}px;height:${h}px;--g:${f}">${p.cover ? `<img src="${esc(p.cover)}" alt="">` : `<div class="ct">${esc(short)}</div>`}<span class="pf"><i class="${platIcon(p.platform)}"></i></span></div>`;
 }
 function subline(p) {
   const bits = [];
@@ -72,13 +103,15 @@ pages.home = () => {
   const active = S.projects.length - posted.length;
   const nextUp = S.projects.filter(p => p.scheduledDate && !isPosted(p)).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))[0];
   const phoneStage = homeFocus || 'ideate';
-  main.innerHTML = head('Studio', `${active} video${active === 1 ? '' : 's'} in progress${nextUp ? ` · next post ${esc(fmtDate(nextUp.scheduledDate, true))}` : ''}`,
-    `<button class="btn" id="hSearch"><i class="fa-solid fa-magnifying-glass"></i>Search<kbd>/</kbd></button><button class="btn p" id="hNew"><i class="fa-solid fa-plus"></i>New video<kbd>N</kbd></button>`) +
-    `<div class="stages">${STAGES.map(s => `<button class="stg${homeFocus === s.id ? ' on' : ''}${!homeFocus && s.id === phoneStage ? ' ph' : ''}" data-stage="${s.id}"><i class="fa-solid ${s.icon}"></i><b>${s.label}</b><span class="n">${by[s.id].length}</span></button>`).join('')}</div>
-    <div class="board">${STAGES.map(s => `<div class="col${homeFocus && homeFocus !== s.id ? ' dim' : ''}${s.id === phoneStage ? ' show' : ''}" data-col="${s.id}">
+  const month = new Date().toLocaleString('en-GB', { month: 'long' }).toLowerCase();
+  main.innerHTML = `<div class="head home-h"><div><h1>The storyboard<span class="hand">${month}</span></h1><div class="sub">${active} video${active === 1 ? '' : 's'} on the board${nextUp ? ` · next post ${esc(fmtDate(nextUp.scheduledDate, true))}` : ''}</div></div>
+    <div class="acts"><button class="btn" id="hSearch"><i class="fa-solid fa-magnifying-glass"></i>Search<kbd>/</kbd></button><button class="btn p" id="hNew"><i class="fa-solid fa-plus"></i>New video<kbd>N</kbd></button></div></div>` +
+    `<div class="stages">${STAGES.map(s => `<button class="stg${s.id === phoneStage ? ' on' : ''}" data-stage="${s.id}">${s.label}<span class="n">${by[s.id].length}</span></button>`).join('')}</div>
+    <div class="board">${STAGES.map((s, si) => `<div class="col${homeFocus && homeFocus !== s.id ? ' dim' : ''}${s.id === phoneStage ? ' show' : ''}" data-col="${s.id}" style="--tape:${COL_TAPE[si]}">
+      <button class="ch${homeFocus === s.id ? ' on' : ''}" data-stage="${s.id}" title="Focus on ${s.label}"><b>${s.label}</b><span class="n">${by[s.id].length}</span></button>
       ${by[s.id].map(cardHTML).join('')}
-      ${s.id === 'ideate' ? `<button class="col-add" data-add="ideate"><i class="fa-solid fa-plus"></i>Add an idea</button>` : ''}
-      ${s.id === 'publish' && posted.length ? `<button class="posted-link" id="hPosted"><i class="fa-solid fa-circle-check" style="color:var(--ok)"></i> Posted · ${posted.length}</button>` : ''}
+      ${s.id === 'ideate' ? `<button class="col-add" data-add="ideate"><i class="fa-solid fa-plus"></i>Pin an idea</button>` : ''}
+      ${s.id === 'publish' && posted.length ? `<button class="posted-link" id="hPosted"><i class="fa-solid fa-circle-check"></i>Posted · ${posted.length}</button>` : ''}
     </div>`).join('')}</div>
     <label class="qa" id="qa"><i class="fa-solid fa-plus"></i><input id="qaIn" placeholder="New video title, then Enter" autocomplete="off"><button class="btn ink sm" id="qaGo">Add</button></label>`;
   if (!S.projects.length) $('.board').insertAdjacentHTML('beforebegin', `<div class="card empty"><i class="fa-solid fa-clapperboard big"></i><b>No videos yet</b><span>Type a title in the bar below, or turn an idea into a video from Ideas.</span></div>`);
@@ -114,11 +147,22 @@ pages.home = () => {
   document.addEventListener('keydown', key);
   return () => { document.removeEventListener('keydown', key); main.onclick = null; };
 };
-function cardHTML(p) {
+const COL_TAPE = ['#C4DAFF', '#FFF3C4', '#FFDDDD', '#C4DAFF', '#FFF3C4'];
+const TILT = [-.4, .5, -.2, .3, -.5, .2];
+function frameHTML(p) {
+  const fills = ['#C4DAFF', '#FFF3C4', '#FFDDDD', '#2E3440', '#C4DAFF', '#FFF3C4'];
+  const f = fills[[...(p.id || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % fills.length];
+  const ep = ((p.title || '').match(/^EP\s*(\d+)/i) || [])[1];
+  const short = (p.title || 'Untitled').replace(/^EP\s*\d+\s*·\s*/i, '');
+  return `<div class="frame">${p.cover ? `<img src="${esc(p.cover)}" alt="">` : `<div class="cov${f === '#2E3440' ? ' dk' : ''}" style="background:${f}">${ep ? `<span class="ep">ep. ${esc(ep.padStart(2, '0'))}</span>` : ''}<span class="tt">${esc(short)}</span></div>`}</div>`;
+}
+function cardHTML(p, i) {
   const pr = progressOf(p), st = stageOf(p);
   const due = p.scheduledDate && st === 'publish';
-  return `<a class="vc" draggable="true" data-id="${p.id}" href="#/v/${p.id}">${coverHTML(p)}<div class="meta"><b>${esc(p.title || 'Untitled')}</b><small>${esc(subline(p))}</small>
-    ${due ? `<span class="pill" style="--c:var(--ok)"><span class="dot"></span>Scheduled</span>` : `<div class="bar" title="${Math.round(pr * 100)}% of this stage done"><i style="width:${Math.round(pr * 100)}%"></i></div>`}</div></a>`;
+  const n = Math.round(pr * 5);
+  const hook = (st === 'ideate' || st === 'script') && p.hook ? `<div class="hk">“${esc(p.hook)}”</div>` : '';
+  return `<a class="vc" draggable="true" data-id="${p.id}" href="#/v/${p.id}" style="--tilt:${TILT[i % TILT.length]}deg">${st !== 'ideate' || p.cover ? frameHTML(p) : ''}<b>${esc(p.title || 'Untitled')}</b>${hook}
+    <div class="m"><i class="${platIcon(p.platform)}"></i><span>${esc(subline(p))}</span>${due ? `<span class="sched" title="Scheduled"><span class="dot"></span></span>` : `<span class="dots" title="${Math.round(pr * 100)}% of this stage done">${[0, 1, 2, 3, 4].map(k => `<span${k < n ? ' class="d"' : ''}></span>`).join('')}</span>`}</div></a>`;
 }
 function postedList(list) {
   const s = modal({ title: `Posted · ${list.length}`, wide: true, body: `<div class="list card">${list.map(p => `<a class="li" href="#/v/${p.id}" style="text-decoration:none">${coverHTML(p, 32, 56)}<div class="grow"><b>${esc(p.title)}</b><span class="small muted">${Object.keys(p.posted || {}).filter(k => p.posted[k]).map(k => PLAT[k]?.label || k).join(', ') || 'Posted'}</span></div></a>`).join('')}</div>` });
@@ -143,11 +187,11 @@ function searchBox() {
 /* ================= VIDEO WORKSPACE ================= */
 pages.v = (id, tab) => {
   const p = findP(id);
-  if (!p) { main.innerHTML = `<div class="card empty"><b>That video isn't here</b><a class="btn" href="#/home">Back to Studio</a></div>`; return; }
+  if (!p) { main.innerHTML = `<div class="card empty"><b>That video isn't here</b><a class="btn" href="#/home">Back to the storyboard</a></div>`; return; }
   const st = stageOf(p);
   tab = tab || (st === 'posted' ? 'publish' : st);
   const stIdx = STAGES.findIndex(s => s.id === st);
-  main.innerHTML = `<div><a class="quiet" href="#/home"><i class="fa-solid fa-arrow-left"></i> Studio</a></div>
+  main.innerHTML = `<div><a class="quiet" href="#/home"><i class="fa-solid fa-arrow-left"></i> Storyboard</a></div>
   <div class="card ws">
     <div class="wsh">${coverHTML(p)}<div style="flex:1;min-width:0"><input class="title" id="wTitle" value="${esc(p.title)}" placeholder="Video title" aria-label="Title">
       <div class="sub t2 small" id="wSub">${esc([PLAT_OPTS.find(o => o[0] === p.platform)?.[1], p.form, p.scheduledDate && 'posts ' + fmtDate(p.scheduledDate, true)].filter(Boolean).join(' · '))}</div></div>
@@ -347,7 +391,7 @@ function ideasPage(tab) {
 }
 function ideaRow(i) {
   const v = i.videoId && findP(i.videoId);
-  return `<div class="li"><i class="fa-solid fa-lightbulb" style="color:${i.posted || v ? 'var(--t3)' : '#C77700'}"></i><div class="grow"><b>${esc(i.idea)}</b><span class="small muted">${esc([i.platform, i.form].filter(Boolean).join(' · ') || 'No platform yet')}</span></div>
+  return `<div class="li"><i class="fa-solid fa-lightbulb" style="color:${i.posted || v ? 'var(--t3)' : 'var(--t2)'}"></i><div class="grow"><b>${esc(i.idea)}</b><span class="small muted">${esc([i.platform, i.form].filter(Boolean).join(' · ') || 'No platform yet')}</span></div>
     ${v ? `<a class="btn sm" href="#/v/${v.id}">Open video</a>` : i.posted ? '<span class="pill">Posted</span>' : `<button class="btn sm" data-iv="${i.id}"><i class="fa-solid fa-film"></i>Make video</button>`}
     <div class="acts"><button class="btn sm ghost icon" data-ie="${i.id}" title="Edit"><i class="fa-solid fa-pen"></i></button><button class="btn sm ghost icon" data-id="${i.id}" title="Delete"><i class="fa-solid fa-trash"></i></button></div></div>`;
 }
