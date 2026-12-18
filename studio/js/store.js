@@ -187,7 +187,17 @@ function loadDemo() {
       { id: 'b_2', url: 'https://www.instagram.com/reel/abc', title: 'Office outfit transitions', platform: 'instagram', category: '', note: '', contentType: 'video', postStatus: 'created', thumbnail: '' },
       { id: 'b_3', url: 'https://www.youtube.com/shorts/xyz', title: 'Captions in serif', platform: 'youtube', category: '', note: 'time + word captions', contentType: 'video', postStatus: '', thumbnail: '' },
     ],
-    studio: { accounts: [
+    studio: { carousels: [
+      { id: 'car_demo', topic: '5 things I stopped buying after my first job', audience: 'first-jobbers in Jakarta', count: 7, style: 'refs', keyword: 'LIST', resource: 'my monthly budget sheet', look: 'paper', accent: '#FFF3C4', handle: '@enjiafterfive', created: Date.now(), updated: Date.now(), slides: [
+        { title: 'I stopped buying these after my first job', hl: 'stopped', body: '' },
+        { title: 'Coffee every single morning', body: 'Rp 45rb a day adds up to almost a million a month. Now I bring a tumbler and buy one on Fridays.', hl: '' },
+        { title: 'Lunch delivery', body: 'Fees and the small order charge doubled the price. I pack lunch three days a week.', hl: '' },
+        { title: 'Outfits for one photo', body: 'If I would not wear it five times, I leave it in the cart for a week.', hl: '' },
+        { title: 'Ojek for short trips', body: 'Under 1 km, I walk. It is my only cardio on office days.', hl: '' },
+        { title: 'Subscriptions I forgot', body: 'I check my statements on payday and cancel what I did not open this month.', hl: '' },
+        { title: "Comment LIST and I'll send you my budget sheet", body: 'The exact one I use every payday', hl: '' },
+      ] },
+    ], accounts: [
       { id: 'a_1', platform: 'tiktok', handle: 'enjiafterfive', link: 'https://www.tiktok.com/@enjiafterfive', email: 'enji.creates@example.com', signin: 'google', purpose: 'Main', name: '', phone: '', notes: 'Business account. 2FA on the phone app.' },
       { id: 'a_2', platform: 'instagram', handle: 'enjiafterfive', link: 'https://www.instagram.com/enjiafterfive', email: 'enji.creates@example.com', signin: 'email', purpose: 'Main', name: '', phone: '', notes: '' },
       { id: 'a_3', platform: 'youtube', handle: 'enjiafterfive', link: '', email: 'enji.creates@example.com', signin: 'google', purpose: 'Main', name: '', phone: '', notes: 'Brand channel, owner is the Google account' },
