@@ -1,7 +1,7 @@
 // The reels editor: media bin, 9:16 preview, properties, and a multi-track timeline.
-import { $, $$, esc, toast, modal, uid, clamp, tc, download, slug } from './ui.js';
+import { $, $$, esc, toast, modal, uid, clamp, tc, download, slug, fmtDate } from './ui.js';
 import { db, mediaList, mediaURL } from './db.js';
-import { S, save, touch, stageOf } from './store.js';
+import { S, save, touch, stageOf, STAGES } from './store.js';
 import { layout, duration, drawFrame, clipLen, fontsReady, exportVideo, COLORS, FONTS, FONT_EXTRA, FORMATS } from './render.js';
 import { loadFonts, assetIndex, assetMedia, assetBlob } from './assets.js';
 import { importFiles, pickFiles, importFromLink, progressToast } from './media.js';
@@ -39,7 +39,8 @@ export async function editorPage(main, pid) {
   main.innerHTML = `<div class="head ed-h"><div><a class="quiet" href="${p ? `#/v/${p.id}/edit` : '#/home'}"><i class="fa-solid fa-arrow-left"></i> ${p ? 'Video' : 'Pipeline'}</a><h1>${esc(title)}</h1></div>
     <div class="acts"><span class="small muted" id="eInfo"></span><button class="btn" id="eCap"><i class="fa-solid fa-closed-captioning"></i>Auto-captions</button><button class="btn p" id="eExp"><i class="fa-solid fa-download"></i>Export</button></div></div>
   <div class="ed" id="ed">
-    <div class="bin"><div class="seg"><button data-bt="media">Media</button><button data-bt="text">Text</button><button data-bt="el">Elements</button><button data-bt="audio">Audio</button></div><div id="binB" style="display:flex;flex-direction:column;gap:10px;min-height:0;flex:1"></div></div>
+    <div class="tools" role="tablist">${[['media', 'fa-photo-film', 'Media'], ['text', 'fa-font', 'Text'], ['caps', 'fa-closed-captioning', 'Captions'], ['el', 'fa-shapes', 'Elements'], ['audio', 'fa-music', 'Audio']].map(([k, i, l]) => `<button data-bt="${k}" role="tab"><i class="fa-solid ${i}"></i><span>${l}</span></button>`).join('')}</div>
+    <div class="bin"><h4 id="binH">Media</h4><div id="binB" style="display:flex;flex-direction:column;gap:10px;min-height:0;flex:1"></div></div>
     <div class="stagev"><div class="pv-wrap"><canvas id="pv"></canvas></div>
       <div class="transport"><button class="btn ghost icon sm" id="tBack" title="Back to start"><i class="fa-solid fa-backward-step"></i></button><button class="btn ghost icon" id="tPlay" title="Play (Space)"><i class="fa-solid fa-play"></i></button><button class="btn ghost icon sm" id="tEnd" title="To end"><i class="fa-solid fa-forward-step"></i></button><span class="tc" id="tTc"></span></div></div>
     <div class="props" id="props"></div>
@@ -125,6 +126,7 @@ export async function editorPage(main, pid) {
   /* ---------------- bin ---------------- */
   function drawBin() {
     $$('[data-bt]').forEach(b => b.classList.toggle('on', b.dataset.bt === binTab));
+    $('#binH').textContent = { media: 'Media', text: 'Text', caps: 'Captions', el: 'Elements', audio: 'Audio' }[binTab];
     const B = $('#binB');
     if (binTab === 'media') {
       const tags = [...new Set(media.filter(m => m.kind !== 'audio' && !m.asset).flatMap(m => m.tags || []))].sort();
@@ -139,6 +141,13 @@ export async function editorPage(main, pid) {
         <button class="btn sm" id="hfBtn"><i class="fa-solid fa-wand-magic-sparkles"></i>Animated title (HyperFrames)</button>
         <p class="small muted" style="margin:0">Click a style to add it at the playhead. Animated titles render on your PC with the helper.</p>`;
       $('#hfBtn').onclick = hyperTitle;
+    } else if (binTab === 'caps') {
+      const caps = [...doc.caps].sort((a, b) => a.start - b.start);
+      B.innerHTML = `<div class="row" style="gap:6px"><button class="btn sm" id="capAuto" style="flex:1"><i class="fa-solid fa-closed-captioning"></i>Auto-captions</button><button class="btn sm" id="capAdd" title="Add a caption at the playhead"><i class="fa-solid fa-plus"></i>Add</button></div>
+        <div class="caplist">${caps.map(c => `<button class="capr${sel && sel.id === c.id ? ' on' : ''}" data-capsel="${c.id}"><span class="mono">${tc(c.start, true)}</span><span class="cx">${esc(c.text)}</span></button>`).join('') || '<p class="small muted" style="margin:0">No captions yet. Auto-captions listens to your clips, or add one at the playhead.</p>'}</div>
+        <p class="small muted" style="margin:0">Select a caption to change the style of all captions on the right.</p>`;
+      $('#capAuto').onclick = () => $('#eCap').click();
+      $('#capAdd').onclick = () => { const n = { id: uid('c'), start: t, dur: 2, text: 'caption' }; change(() => doc.caps.push(n)); sel = { type: 'caps', id: n.id }; drawAll(); drawBin(); };
     } else if (binTab === 'el') {
       const els = assets.items.filter(i => i.kind === 'element');
       const groups = [...new Set(els.map(i => i.group).filter(Boolean))].sort();
@@ -302,6 +311,8 @@ export async function editorPage(main, pid) {
     const lay = layout(doc);
     const step = [1, 2, 5, 10, 15, 30, 60].find(s => s * pps >= 64) || 60;
     let ruler = ''; for (let s = 0; s <= D + 5; s += step) ruler += `<b style="left:${s * pps}px"></b><span style="left:${s * pps}px">${tc(s, true)}</span>`;
+    const shots = (p && p.shots) || [], marks = shots.length && lay.length;
+    if (marks) ruler += lay.slice(0, shots.length).map((c, i) => shots[i].t ? `<em style="left:${c.start * pps + 4}px" title="Shot ${i + 1}: ${esc(shots[i].shot || '')}">${esc(shots[i].t)}</em>` : '').join('');
     const box = (type, x, start, len, cls, label, bg) => `<div class="clip ${cls}${sel && sel.id === x.id ? ' sel' : ''}" data-type="${type}" data-id="${x.id}" style="left:${start * pps}px;width:${Math.max(6, len * pps - 2)}px;${bg ? `background-image:url(${bg})` : ''}"><i class="h l"></i><span>${esc(label)}</span><i class="h r"></i></div>`;
     inner.style.width = W + 'px';
     inner.innerHTML = `<div class="ruler" id="ruler">${ruler}</div>
@@ -413,6 +424,7 @@ export async function editorPage(main, pid) {
       try { sfxPlay = new Audio(URL.createObjectURL(await assetBlob(it))); sfxPlay.dataset.id = it.id; sfxPlay.play(); sp.querySelector('i').className = 'fa-solid fa-stop'; sfxPlay.onended = () => { sp.querySelector('i').className = 'fa-solid fa-play'; sfxPlay = null; }; } catch (er) { toast(er.message, 4000); }
       return;
     }
+    const cs = e.target.closest('[data-capsel]'); if (cs) { const c = doc.caps.find(x => x.id === cs.dataset.capsel); if (c) { sel = { type: 'caps', id: c.id }; seek(c.start + .01); drawAll(); drawBin(); } return; }
     const as = e.target.closest('[data-asset]'); if (as) { addAsset(as.dataset.asset); return; }
     const eg = e.target.closest('[data-elg]'); if (eg) { elGroup = elGroup === eg.dataset.elg ? '' : eg.dataset.elg; drawBin(); return; }
     const b = e.target.closest('[data-mid]');
@@ -522,9 +534,31 @@ export async function editorPage(main, pid) {
   return () => { setPlaying(false); if (sfxPlay) sfxPlay.pause(); document.removeEventListener('keydown', key); ro.disconnect(); clearTimeout(persistT); db.put('edits', doc); vids.forEach(v => { v.pause(); v.src = ''; }); };
 }
 
-function pickVideo(main) {
-  const list = S.projects.filter(p => stageOf(p) !== 'posted').sort((a, b) => (stageOf(a) === 'edit' ? -1 : 0) - (stageOf(b) === 'edit' ? -1 : 0) || (b.updatedAt || 0) - (a.updatedAt || 0));
+async function pickVideo(main) {
   main.className = 'main';
-  main.innerHTML = `<div class="head"><div><h1>Editor</h1><div class="sub">Pick a video to edit, or start a quick edit</div></div><div class="acts"><a class="btn" href="#/edit/scratch"><i class="fa-solid fa-bolt"></i>Quick edit</a></div></div>
-    <div class="card list">${list.map(p => `<a class="li" href="#/edit/${p.id}" style="text-decoration:none"><i class="fa-solid fa-film muted"></i><div class="grow"><b>${esc(p.title || 'Untitled')}</b><span class="small muted">${esc(stageOf(p))}</span></div><i class="fa-solid fa-chevron-right muted"></i></a>`).join('') || '<div class="empty">No videos yet</div>'}</div>`;
+  const [edits, media] = await Promise.all([db.all('edits').catch(() => []), mediaList()]);
+  const byId = Object.fromEntries(edits.map(d => [d.id, d]));
+  const thumbOf = d => { const c = d && d.clips && d.clips[0]; const m = c && media.find(x => x.id === c.mid); return m && m.thumb; };
+  const ago = ts => { if (!ts) return ''; const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const live = S.projects.filter(p => stageOf(p) !== 'posted');
+  const started = live.filter(p => byId[p.id] && (byId[p.id].clips || []).length).sort((x, y) => (byId[y.id].updated || 0) - (byId[x.id].updated || 0));
+  const scratch = byId.scratch && (byId.scratch.clips || []).length ? byId.scratch : null;
+  const ready = live.filter(p => !started.includes(p) && ['edit', 'shoot'].includes(stageOf(p)));
+  const later = live.filter(p => !started.includes(p) && !ready.includes(p));
+  const fills = ['#C4DAFF', '#FFF3C4', '#FFDDDD', '#2E3440'];
+  const fillOf = id => fills[[...(id || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % fills.length];
+  const TAPE = ['#C4DAFF', '#FFF3C4', '#FFDDDD'];
+  const deskCard = (id, title, d, i) => {
+    const th = thumbOf(d), f = fillOf(id), clips = (d.clips || []).length, caps = (d.caps || []).length;
+    return `<a class="desk" href="#/edit/${id}" style="--tape:${TAPE[i % 3]};--tilt:${[-.4, .4, -.2, .3][i % 4]}deg">
+      <div class="dk-f" style="background:${f}">${th ? `<img src="${th}" alt="">` : `<span class="${f === '#2E3440' ? 'dk' : ''}">${esc(title)}</span>`}<span class="dur mono">${tc(duration(d), true)}</span></div>
+      <b>${esc(title)}</b><small>${clips} clip${clips === 1 ? '' : 's'}${caps ? ` · ${caps} captions` : ''} · edited ${ago(d.updated)}</small></a>`;
+  };
+  const row = p => { const st = STAGES.find(x => x.id === stageOf(p)); const shots = (p.shots || []).length;
+    return `<a class="er" href="#/edit/${p.id}"><span class="sw" style="background:${fillOf(p.id)}"></span><span class="grow"><b>${esc(p.title || 'Untitled')}</b><small>${st ? st.label : ''}${shots ? ` · ${shots} shots planned` : ''}${p.scheduledDate ? ` · posts ${esc(fmtDate(p.scheduledDate, true))}` : ''}</small></span><span class="go">Start editing<i class="fa-solid fa-arrow-right"></i></span></a>`; };
+  main.innerHTML = `<div class="head"><div><h1>Editor<span class="hand">pick up where you left off</span></h1><div class="sub">${started.length ? `${started.length} edit${started.length === 1 ? '' : 's'} in progress` : 'No edits started yet'}${ready.length ? ` · ${ready.length} ready to cut` : ''}</div></div>
+      <div class="acts"><a class="btn p" href="#/edit/scratch"><i class="fa-solid fa-bolt"></i>Quick edit</a></div></div>
+    ${started.length || scratch ? `<section class="eo"><div class="eo-h"><b>On the desk</b><span>${started.length + (scratch ? 1 : 0)}</span></div><div class="desks">${started.map((p, i) => deskCard(p.id, p.title || 'Untitled', byId[p.id], i)).join('')}${scratch ? deskCard('scratch', 'Quick edit', scratch, started.length) : ''}</div></section>` : `<div class="card empty"><i class="fa-solid fa-film big"></i><b>Nothing on the desk yet</b><span>Open a video below to start cutting, or try a quick edit with any clips.</span></div>`}
+    ${ready.length ? `<section class="eo"><div class="eo-h"><b>Ready to cut</b><span>${ready.length}</span><small>Filmed or filming, not edited yet</small></div><div class="card er-list">${ready.map(row).join('')}</div></section>` : ''}
+    ${later.length ? `<details class="eo later"><summary class="eo-h"><b>Still in planning</b><span>${later.length}</span><small>Ideas, scripts and scheduled posts</small><i class="fa-solid fa-chevron-down"></i></summary><div class="card er-list">${later.map(row).join('')}</div></details>` : ''}`;
 }
