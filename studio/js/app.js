@@ -44,7 +44,7 @@ async function render() {
   if (typeof out === 'function') cleanup = out;
 }
 /* Sidebar: a strip of washi tape slides to the page you're on */
-const TAPES = { home: '#C4DAFF', ideas: '#FFF3C4', edit: '#FFDDDD', broll: '#C4DAFF', thumbs: '#FFF3C4', assets: '#FFDDDD', brand: '#C4DAFF', accounts: '#FFF3C4', settings: '#FFF3C4' };
+const TAPES = { home: '#C4DAFF', ideas: '#FFF3C4', edit: '#FFDDDD', broll: '#C4DAFF', thumbs: '#FFF3C4', carousel: '#FFDDDD', assets: '#FFDDDD', brand: '#C4DAFF', accounts: '#FFF3C4', settings: '#FFF3C4' };
 let tapeReady = false;
 function moveTape(animate) {
   const tape = $('#tape'), on = $('.rail .ri.on');
@@ -54,6 +54,7 @@ function moveTape(animate) {
   if (!inList) return;
   const phone = matchMedia('(max-width:820px)').matches;
   const x = phone ? on.offsetLeft + on.offsetWidth / 2 : 0, y = phone ? 0 : on.offsetTop;
+  if (phone && animate) { const nv = on.parentElement; const l = on.offsetLeft - nv.scrollLeft; if (l < 0 || l + on.offsetWidth > nv.clientWidth) nv.scrollTo({ left: on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' }); }
   tape.style.setProperty('--tc', TAPES[on.dataset.r] || '#C4DAFF');
   if (!animate || !tapeReady || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     tape.classList.add('still'); tape.style.transform = `translate(${x}px,${y}px)`; void tape.offsetWidth; tape.classList.remove('still');
@@ -67,6 +68,7 @@ async function navCounts() {
   const set = (k, n) => { const el = document.querySelector(`[data-c=${k}]`); if (el) el.textContent = n ? n : ''; };
   set('home', S.projects.filter(p => !isPosted(p)).length);
   set('ideas', (S.ideas || []).length);
+  set('carousel', (S.studio.carousels || []).length);
   set('accounts', (S.studio.accounts || []).length);
   try { set('broll', (await mediaList()).filter(m => !m.asset).length); } catch (e) {}
 }
@@ -533,6 +535,7 @@ export const BRAND = {
 pages.edit = async (id) => { main.className = 'main full'; const m = await import('./editor.js'); return m.editorPage(main, id); };
 pages.broll = async () => { const m = await import('./media.js'); return m.brollPage(main); };
 pages.thumbs = async (id) => { const m = await import('./thumbs.js'); return m.thumbsPage(main, id); };
+pages.carousel = async (id) => { const m = await import('./carousel.js'); return m.carouselPage(main, id); };
 pages.assets = async () => { const m = await import('./assets.js'); return m.assetsPage(main); };
 pages.accounts = async () => { const m = await import('./accounts.js'); return m.accountsPage(main, render); };
 pages.organize = async () => { const m = await import('./organize.js'); return m.organizePage(main); };
