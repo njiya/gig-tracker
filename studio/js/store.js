@@ -187,6 +187,12 @@ function loadDemo() {
       { id: 'b_2', url: 'https://www.instagram.com/reel/abc', title: 'Office outfit transitions', platform: 'instagram', category: '', note: '', contentType: 'video', postStatus: 'created', thumbnail: '' },
       { id: 'b_3', url: 'https://www.youtube.com/shorts/xyz', title: 'Captions in serif', platform: 'youtube', category: '', note: 'time + word captions', contentType: 'video', postStatus: '', thumbnail: '' },
     ],
-    studio: {},
+    studio: { accounts: [
+      { id: 'a_1', platform: 'tiktok', handle: 'enjiafterfive', link: 'https://www.tiktok.com/@enjiafterfive', email: 'enji.creates@example.com', signin: 'google', purpose: 'Main', name: '', phone: '', notes: 'Business account. 2FA on the phone app.' },
+      { id: 'a_2', platform: 'instagram', handle: 'enjiafterfive', link: 'https://www.instagram.com/enjiafterfive', email: 'enji.creates@example.com', signin: 'email', purpose: 'Main', name: '', phone: '', notes: '' },
+      { id: 'a_3', platform: 'youtube', handle: 'enjiafterfive', link: '', email: 'enji.creates@example.com', signin: 'google', purpose: 'Main', name: '', phone: '', notes: 'Brand channel, owner is the Google account' },
+      { id: 'a_4', platform: 'tiktok', handle: 'enji.tests', link: '', email: 'enji.backup@example.com', signin: 'phone', purpose: 'Backup', name: 'Test TikTok', phone: '+62 812 0000 0000', notes: 'Try sounds and drafts here first' },
+      { id: 'a_5', platform: 'capcut', handle: '', link: '', email: 'enji.backup@example.com', signin: 'google', purpose: 'Tool', name: 'CapCut Pro', phone: '', notes: 'Yearly plan, renews in March' },
+    ] },
   });
 }

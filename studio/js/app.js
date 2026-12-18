@@ -44,7 +44,7 @@ async function render() {
   if (typeof out === 'function') cleanup = out;
 }
 /* Sidebar: a strip of washi tape slides to the page you're on */
-const TAPES = { home: '#C4DAFF', ideas: '#FFF3C4', edit: '#FFDDDD', broll: '#C4DAFF', thumbs: '#FFF3C4', assets: '#FFDDDD', brand: '#C4DAFF', settings: '#FFF3C4' };
+const TAPES = { home: '#C4DAFF', ideas: '#FFF3C4', edit: '#FFDDDD', broll: '#C4DAFF', thumbs: '#FFF3C4', assets: '#FFDDDD', brand: '#C4DAFF', accounts: '#FFF3C4', settings: '#FFF3C4' };
 let tapeReady = false;
 function moveTape(animate) {
   const tape = $('#tape'), on = $('.rail .ri.on');
@@ -67,6 +67,7 @@ async function navCounts() {
   const set = (k, n) => { const el = document.querySelector(`[data-c=${k}]`); if (el) el.textContent = n ? n : ''; };
   set('home', S.projects.filter(p => !isPosted(p)).length);
   set('ideas', (S.ideas || []).length);
+  set('accounts', (S.studio.accounts || []).length);
   try { set('broll', (await mediaList()).filter(m => !m.asset).length); } catch (e) {}
 }
 
@@ -533,6 +534,7 @@ pages.edit = async (id) => { main.className = 'main full'; const m = await impor
 pages.broll = async () => { const m = await import('./media.js'); return m.brollPage(main); };
 pages.thumbs = async (id) => { const m = await import('./thumbs.js'); return m.thumbsPage(main, id); };
 pages.assets = async () => { const m = await import('./assets.js'); return m.assetsPage(main); };
+pages.accounts = async () => { const m = await import('./accounts.js'); return m.accountsPage(main, render); };
 pages.organize = async () => { const m = await import('./organize.js'); return m.organizePage(main); };
 
 /* ================= SETTINGS / PC helper ================= */
