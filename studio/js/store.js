@@ -187,7 +187,12 @@ function loadDemo() {
       { id: 'b_2', url: 'https://www.instagram.com/reel/abc', title: 'Office outfit transitions', platform: 'instagram', category: '', note: '', contentType: 'video', postStatus: 'created', thumbnail: '' },
       { id: 'b_3', url: 'https://www.youtube.com/shorts/xyz', title: 'Captions in serif', platform: 'youtube', category: '', note: 'time + word captions', contentType: 'video', postStatus: '', thumbnail: '' },
     ],
-    studio: { carousels: [
+    studio: { cartoonCfg: { niche: 'history stories for people with a 9 to 5', views: '', price: '', mode: 'project' }, cartoons: [
+      { id: 'ct_demo', story: 'The Great Emu War (Australia, 1932). Soldiers with machine guns lose a war against birds.', length: '10', voice: 'subs', recs: [], created: Date.now(), updated: Date.now(), steps: {
+        script: { done: true, title: 'Australia declared war on birds, and lost', text: 'November 1932. A soldier aims a machine gun at a bird. The bird runs. Twenty thousand emus have flattened the wheat in Western Australia, and the farmers want help. Major Meredith brings two guns and ten thousand bullets. The emus split up, sprint at fifty kilometres an hour and never stand still. The gun jams. A truck chases them and the gun falls off. After a month, the army goes home. The emus stay. One line in the report says it all: they could face machine guns like tanks.' },
+        look: { done: true, palette: '#1B1B1B #F2E8D5 #C8553D #E0A458 #5B7553 #8FB8DE #F4C543 #FFFFFF' },
+        shots: { done: false, n: '' }, video: {}, money: { rows: [] } } },
+    ], carousels: [
       { id: 'car_demo', topic: '5 things I stopped buying after my first job', audience: 'first-jobbers in Jakarta', count: 7, style: 'refs', keyword: 'LIST', resource: 'my monthly budget sheet', look: 'paper', accent: '#FFF3C4', handle: '@enjiafterfive', created: Date.now(), updated: Date.now(), slides: [
         { title: 'I stopped buying these after my first job', hl: 'stopped', body: '' },
         { title: 'Coffee every single morning', body: 'Rp 45rb a day adds up to almost a million a month. Now I bring a tumbler and buy one on Fridays.', hl: '' },
