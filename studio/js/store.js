@@ -4,13 +4,17 @@ import { debounce, uid } from './ui.js';
 
 const SB_URL = 'https://mjfsihoqcuwhgnchgsgz.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1qZnNpaG9xY3V3aGduY2hnc2d6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU0MDE2ODMsImV4cCI6MjEwMDk3NzY4M30.ozsM0dWNB62u6QDqsByKioHmAu5dvH5-zfwM3Oisqfg';
+// Home's account (Beres/Dompet project): since the move, Studio's data lives there in tracker_docs ('cs'),
+// so the one Home sign-in opens Studio too. The tracker's old account is the fallback until that SQL is run.
+const HOME_URL = 'https://fcbyowagogzdjdydpxlx.supabase.co';
+const HOME_KEY = 'sb_publishable_Wb-2eFlOx1xKQnClmupiIQ_ksAaGSIy';
 const CACHE = 'content_studio_cache';          // same local cache key as the tracker
 const SYNC_CODE_KEY = 'sidegig_sync_code';
 
 export const DEMO = /[?&]demo\b/.test(location.search);
 export const S = { projects: [], ideas: [], ideaBank: [], brand: null, studio: {}, _extra: {} };
 export const user = { name: '', email: '', pic: '' };
-let sb = null, passHash = null;
+let sb = null, passHash = null, home = null, owner = null;
 const listeners = new Set();
 export const onChange = fn => listeners.add(fn);
 const emit = () => listeners.forEach(f => { try { f(); } catch (e) { console.error(e); } });
@@ -73,32 +77,59 @@ function client() {
   if (!sb && window.supabase) sb = window.supabase.createClient(SB_URL, SB_KEY);
   return sb;
 }
+const moved = () => { try { return localStorage.getItem('hub.trackerMoved') === '1'; } catch (e) { return false; } };
+function homeClient() {
+  if (!home && window.supabase) home = window.supabase.createClient(HOME_URL, HOME_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce', storageKey: 'surat-auth' } });
+  return home;
+}
+function setUser(u) {
+  const m = (u && u.user_metadata) || {};
+  user.name = m.full_name || m.name || ((u && u.email) || '').split('@')[0];
+  user.email = (u && u.email) || ''; user.pic = m.avatar_url || m.picture || '';
+}
+let src = 'old';   // 'home' = tracker_docs in Home's account, 'old' = the tracker's cs_data
 /** Resolves with true when signed in (or demo), false when the sign-in card is needed. */
 export async function boot() {
   if (DEMO) { loadDemo(); return true; }
+  const h = homeClient(); if (!h) throw new Error('Could not reach the sign-in service');
+  let hs = null; try { ({ data: { session: hs } } = await h.auth.getSession()); } catch (e) {}
+  if (hs) {
+    try {
+      const { data: o, error: oe } = await h.rpc('surat_owner'); owner = (!oe && o) || hs.user.id;
+      const { data, error } = await h.from('tracker_docs').select('data').eq('id', 'cs').maybeSingle();
+      if (error) throw error;
+      if (data || moved()) {
+        src = 'home'; setUser(hs.user);
+        apply(data ? data.data : null); lastRemote = JSON.stringify(data ? data.data : null);
+        window.addEventListener('focus', () => refresh());
+        return true;
+      }
+    } catch (e) {
+      console.warn('Home account not ready for Studio yet:', e.message || e);
+      if (moved()) { src = 'home'; setUser(hs.user); try { apply(JSON.parse(localStorage.getItem(CACHE))); } catch (_) { apply(null); } return true; }
+    }
+  } else if (moved()) return false;   // sign in on Home, which sends you back here
   const c = client(); if (!c) throw new Error('Could not reach the sign-in service');
   const { data } = await c.auth.getSession();
   const session = data && data.session;
   if (!session) return false;
   const code = localStorage.getItem(SYNC_CODE_KEY) || '';
   passHash = code ? await sha256(code) : session.user.id;
-  const u = session.user || {}, m = u.user_metadata || {};
-  user.name = m.full_name || m.name || (u.email || '').split('@')[0];
-  user.email = u.email || ''; user.pic = m.avatar_url || m.picture || '';
+  setUser(session.user);
   await load();
   window.addEventListener('focus', () => refresh());
   return true;
 }
-/** The tracker's address is allowed as a Google sign-in return address, so sign in there
- *  and let the tracker send you straight back here. */
+/** Sign in on Home (or, before the move, on the tracker): both send you straight back here. */
 export async function signIn() {
-  const c = client(); if (!c) throw new Error('Could not reach the sign-in service');
   localStorage.setItem('return_to', location.href);
-  const tracker = location.origin + location.pathname.replace(/studio\/.*$/, '');
-  const { error } = await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: tracker, queryParams: { prompt: 'select_account' } } });
+  const root = location.origin + location.pathname.replace(/studio\/.*$/, '');
+  if (moved()) { location.href = root; return; }
+  const c = client(); if (!c) throw new Error('Could not reach the sign-in service');
+  const { error } = await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: root, queryParams: { prompt: 'select_account' } } });
   if (error) throw error;
 }
-export async function signOut() { if (sb) await sb.auth.signOut(); location.href = '../'; }
+export async function signOut() { if (src === 'home' && home) await home.auth.signOut(); else if (sb) await sb.auth.signOut(); location.href = '../'; }
 
 /* ---------------- data ---------------- */
 function apply(d) {
@@ -137,7 +168,9 @@ const pushNow = async () => {
   const p = payload();
   try { localStorage.setItem(CACHE, JSON.stringify(p)); } catch (e) {}
   try {
-    const { error } = await sb.from('cs_data').upsert({ pass_hash: passHash, data: p, updated_at: new Date().toISOString() });
+    const { error } = src === 'home'
+      ? await home.from('tracker_docs').upsert({ user_id: owner, id: 'cs', data: p, updated_at: new Date().toISOString() })
+      : await sb.from('cs_data').upsert({ pass_hash: passHash, data: p, updated_at: new Date().toISOString() });
     if (error) throw error;
     lastRemote = JSON.stringify(p); dirty = false;
     document.documentElement.dataset.sync = 'ok';
@@ -147,9 +180,11 @@ const pushSoon = debounce(() => { saving = pushNow().finally(() => saving = null
 export function save() { dirty = true; pushSoon(); emit(); }
 /** Pick up changes made on another device or in the tracker (only when nothing is waiting to save). */
 async function refresh() {
-  if (DEMO || dirty || saving || !sb) return;
+  if (DEMO || dirty || saving || !(src === 'home' ? home : sb)) return;
   try {
-    const { data } = await sb.from('cs_data').select('data').eq('pass_hash', passHash).maybeSingle();
+    const { data } = src === 'home'
+      ? await home.from('tracker_docs').select('data').eq('id', 'cs').maybeSingle()
+      : await sb.from('cs_data').select('data').eq('pass_hash', passHash).maybeSingle();
     const raw = data ? data.data : null; const s = JSON.stringify(raw);
     if (raw && s !== lastRemote) { lastRemote = s; apply(raw); emit(); }
   } catch (e) {}

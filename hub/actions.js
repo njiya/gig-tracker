@@ -29,6 +29,7 @@ const ACT = {
   googleSignIn: () => Store.signIn().catch(e => toast(e.message || 'Sign-in failed')),
   signOut: () => Store.mode === 'cloud' ? Store.signOut() : toast('Not signed in'),
   gigsSignIn: () => Gigs.signIn().catch(e => toast(e.message || 'Sign-in failed')),
+  gigsFresh: () => confirmSheet('Start with no gigs?', 'Your old gigs stay in the tracker’s old account. You can still bring them over later from Settings.', 'Start fresh', () => Gigs.fresh()),
   gigsSignOut: () => confirmSheet('Disconnect Side Gigs?', 'Your gigs stay in the tracker. Connect again any time.', 'Disconnect', () => Gigs.signOut()),
 
   /* Dompet bills */
