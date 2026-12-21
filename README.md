@@ -23,3 +23,8 @@
 - Reminders: open Settings → Notifications on each device to turn them on for Home (they're separate from the Beres app).
 
 `hub/config.js` holds only public keys (Supabase anon/publishable keys and the push public key).
+
+### Where things come from
+- **Habits** are the ones in My 2027 (`planner/`, table `planner_docs`, docs `core` + `log`). Ticking one on Home writes to the same check-in log, so both pages agree. Add or change habits in My 2027.
+- **Bills & subscriptions** come from Dompet (`dompet_docs`). They show in Today, Scheduled, the week board and their own list under Tasks. Auto-pay ones are listed too, marked Auto-pay.
+- **Gigs and Studio** use the tracker's own account. Home connects it once in the background with the same Google account, so you don't sign in again when you switch pages. My 2027 and Mail share Home's sign-in.

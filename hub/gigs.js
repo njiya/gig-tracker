@@ -32,14 +32,30 @@ const Gigs = {
       if (session){ try { localStorage.removeItem('return_to'); } catch(e){} location.replace(back); return 'leaving'; }
       if (!/access_token|error=/.test(location.hash)){ this.signIn(); return 'leaving'; }
     }
-    if (/access_token=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+    // a silent connect that Google couldn't finish comes back with an error: drop it and show Connect instead
+    if (/access_token=|error=/.test(location.hash) || /[?&]error=/.test(location.search)){
+      if (!session && /error=/.test(location.hash + location.search)) try { localStorage.setItem('hub.gigsAuto', String(Date.now() + 3 * 864e5)); } catch(e){} // wait a few days before trying quietly again
+      let h = ''; try { h = sessionStorage.getItem('hub.gigsBack') || ''; sessionStorage.removeItem('hub.gigsBack'); } catch(e){}
+      history.replaceState(null, '', location.pathname + location.search.replace(/[?&](error|error_code|error_description)=[^&]*/g, '').replace(/^&/, '?') + h);
+    }
     this.session = session;
   },
   async boot(){
     const sb = this.client(); if (!sb){ this.state = 'off'; return; }
     let session = this.session;
     if (session === undefined){ try { ({data:{session}} = await sb.auth.getSession()); } catch(e){} }
-    if (!session){ this.state = 'out'; this.cacheLoad(); render(); return; }
+    if (!session){
+      this.state = 'out'; this.cacheLoad(); render();
+      // Gigs and Studio live in the tracker's own account. Connect it once, quietly, with the Google
+      // account Home is signed in with; after that the session is kept, so pages switch without a sign-in.
+      let last = 0; try { last = +localStorage.getItem('hub.gigsAuto') || 0; } catch(e){}
+      if (Store.mode === 'cloud' && Store.email && navigator.onLine && Date.now() - last > 6 * 3600e3){
+        try { localStorage.setItem('hub.gigsAuto', String(Date.now())); } catch(e){}
+        this.signIn(true);
+      }
+      return;
+    }
+    try { localStorage.removeItem('hub.gigsAuto'); } catch(e){}
     this.email = session.user.email;
     let code = ''; try { code = localStorage.getItem('sidegig_sync_code') || ''; } catch(e){}
     this.hash = code ? await this.sha(code) : session.user.id;
@@ -64,10 +80,13 @@ const Gigs = {
     const {error} = await this.sb.from('gig_data_v2').upsert({pass_hash:this.hash, data:this.jobs, updated_at:new Date().toISOString()});
     if (error) toast('Couldn’t save · ' + error.message);
   },
-  async signIn(){
+  async signIn(silent){
     try { localStorage.setItem('hub.oauth', 'gigs'); } catch(e){}
     const sb = this.client(); if (!sb) return toast('Side Gigs isn’t set up');
-    await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname, queryParams:{prompt:'select_account'}}});
+    // silent: no account picker, Google answers straight away when this account was used here before
+    const q = silent === true && Store.email ? {prompt:'none', login_hint:Store.email} : Store.email ? {prompt:'select_account', login_hint:Store.email} : {prompt:'select_account'};
+    try { sessionStorage.setItem('hub.gigsBack', /access_token|error=/.test(location.hash) ? '' : location.hash); } catch(e){}
+    await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname, queryParams:q}});
   },
   async signOut(){ await this.sb?.auth.signOut(); this.email = null; this.hash = null; this.jobs = []; this.state = 'out'; render(); },
 
@@ -82,7 +101,7 @@ const Gigs = {
   card(j){
     const hot = (j.status === 'finished') || (j.deadline && daysBetween(today(), j.deadline.slice(0, 10)) <= 1 && !['paid', 'finished', 'declined'].includes(j.status));
     return `<button class="gc ${hot ? 'hot' : ''}" data-act="gigOpen" data-id="${esc(j.id)}" draggable="true" data-gdrag="${esc(j.id)}">
-      <span class="gt">${esc(j.job || 'Untitled gig')}</span>
+      <span class="gt">${esc(j.job || j.platform || 'Untitled gig')}</span>
       <span class="gm"><span class="plat">${esc(j.platform || 'Direct')}</span>${j.pay ? `<b>${esc(j.pay)}</b>` : ''}</span>
       ${j.deadline || j.status === 'finished' ? `<span class="gm">${j.status === 'finished' ? `${I('wallet', 12)}Waiting for payment` : this.dl(j)}</span>` : ''}</button>`;
   },
@@ -95,7 +114,7 @@ const Gigs = {
     const next = this.jobs.filter(j => j.deadline && !['paid', 'finished', 'declined'].includes(j.status)).sort((a, b) => a.deadline.localeCompare(b.deadline))[0];
     return `${th('brief', 'Side gigs', arrowTo('tab', 'data-tab="gigs"'))}
       <div class="gnums"><div><b class="num">${by('applied').length + by('assessment').length}</b><small>applied</small></div><div><b class="num">${by('working').length}</b><small>working</small></div><div><b class="num">${by('finished').length}</b><small>unpaid</small></div></div>
-      <div class="sl">${(work.length ? work : this.jobs.filter(j => this.colOf(j) === 'available')).slice(0, 2).map((j, i) => `<div>${logo(j.platform || j.job, i)}<b>${esc(j.job || 'Gig')}</b><span>${esc(j.status === 'finished' ? 'to be paid' : j.pay || this.label(j.status))}</span></div>`).join('') || '<div class="muted sm">No gigs yet.</div>'}</div>
+      <div class="sl">${(work.length ? work : this.jobs.filter(j => this.colOf(j) === 'available')).slice(0, 2).map((j, i) => `<div>${logo(j.platform || j.job || j.platform, i)}<b>${esc(j.job || j.platform || 'Gig')}</b><span>${esc(j.status === 'finished' ? 'to be paid' : j.pay || this.label(j.status))}</span></div>`).join('') || '<div class="muted sm">No gigs yet.</div>'}</div>
       ${next ? `<div class="gnext">${this.dl(next)} · ${esc(next.job || '')}</div>` : ''}`;
   },
   studioTile(){

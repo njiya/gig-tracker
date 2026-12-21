@@ -24,6 +24,8 @@ const ICONS = {
   board:'<rect x="3" y="3" width="7.5" height="18" rx="2"/><rect x="13.5" y="3" width="7.5" height="11" rx="2"/>',
   grid:'<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
   repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   note:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   flag:'<path d="M4 22V4M4 4h13l-2.5 4.5L17 13H4"/>',
@@ -117,8 +119,8 @@ function billRow(o, opts = {}){
   const when = opts.noDate ? '' : `<span class="${over ? 'od' : ''}">${over ? 'Overdue · ' : ''}${dayLabel(o.due)}</span>`;
   return `<div class="tkrow bill">
     <button class="ck" data-act="dlTick" data-k="${o.key}" aria-label="Mark ${esc(o.name)} paid in Dompet"></button>
-    <button class="t" data-act="dlOpen" data-k="${o.key}"><span class="tt">${esc(o.name)}</span><small>${when}<span>${o.varies ? 'Amount varies' : (o.dir === 'in' ? '+' : '') + DL.fmt(o.amount)}</span></small></button>
-    <span class="pill dpt">${DL.label(o)} · Dompet</span><span class="tm"></span></div>`;
+    <button class="t" data-act="dlOpen" data-k="${o.key}"><span class="tt">${esc(o.name)}</span><small>${when}<span>${o.varies ? 'Amount varies' : (o.dir === 'in' ? '+' : '') + DL.fmt(o.amount)}</span>${o.autopay ? `<span>${I('repeat', 11)} Auto-pay</span>` : ''}</small></button>
+    <span class="pill dpt ${o.sub ? 'sub' : ''}">${DL.label(o)}</span><span class="tm"></span></div>`;
 }
 function kanTask(t){
   const subsDone = (t.subs || []).filter(s => s.done).length, l = listOf(t.list);
@@ -215,6 +217,7 @@ function yearTile(){
 const SMART = () => { const t = today(); return {
   today:['Today', 'sun', x => !x.done && x.due && x.due <= t],
   upcoming:['Scheduled', 'cal', x => !x.done && x.due && x.due > t],
+  bills:['Bills & subscriptions', 'receipt', () => false],
   inbox:['Inbox', 'inbox', x => !x.done && x.list === 'inbox'],
   flagged:['High priority', 'flag', x => !x.done && x.prio === 3],
   nodate:['No date', 'clock', x => !x.done && !x.due],
@@ -225,7 +228,7 @@ function listPanel(){
   const li = (id, ic, label, n) => `<button class="li ${cur === id ? 'on' : ''}" data-act="pickList" data-id="${id}">${I(ic, 17)}<span>${esc(label)}</span><b>${n || ''}</b></button>`;
   const tags = [...new Set(tasks().filter(x => !x.done).flatMap(x => x.tags || []))].sort();
   return `<div class="srch"><span>${I('search', 15)}</span><input id="search" placeholder="Search tasks" value="${esc(q)}" autocomplete="off"></div>
-    ${Object.entries(sm).map(([id, [l, ic, f]]) => li(id, ic, l, id === 'done' ? '' : tasks().filter(f).length)).join('')}
+    ${Object.entries(sm).map(([id, [l, ic, f]]) => id === 'bills' && !DL.ok ? '' : li(id, ic, l, id === 'done' ? '' : id === 'bills' ? DL.due(addDays(today(), 6), true).length : tasks().filter(f).length)).join('')}
     <div class="gh">Lists <button class="lnk" data-act="editList" data-id="">${I('plus', 14, 2)}</button></div>
     ${lists().filter(l => l.id !== 'inbox').map(l => `<button class="li ${cur === l.id ? 'on' : ''}" data-act="pickList" data-id="${l.id}"><span class="d" style="background:${l.color}"></span><span>${esc(l.name)}</span><b>${o.filter(x => x.list === l.id).length || ''}</b></button>`).join('') || '<div class="muted sm" style="padding:4px 12px">Make lists like Main job, Side job, Personal.</div>'}
     ${tags.length ? `<div class="gh">Tags</div><div class="tags">${tags.map(g => `<button class="tag ${S.ui.tag === g ? 'on' : ''}" data-act="pickTag" data-t="${esc(g)}">#${esc(g)}</button>`).join('')}</div>` : ''}`;
@@ -255,16 +258,29 @@ function tasksMain(){
       ${bills.length ? `<div class="gh">Bills from Dompet <span>${bills.length}</span></div>${[...(showAll ? billsOver : billsOver.slice(0, cap)), ...billsRest].map(o => billRow(o)).join('')}${showAll ? '' : `<button class="more" data-act="dlAll">Show ${billsOver.length - cap} more overdue</button>`}` : ''}
       ${doneT.length ? `<button class="gh tog" data-act="toggleDone">${I(S.ui.showDone ? 'chevd' : 'chev', 14)} Done today <span>${doneT.length}</span></button>${S.ui.showDone ? taskList(doneT, {noDate:true}) : ''}` : ''}`;
   }
+  if (id === 'bills') return billsMain();
   const l = sm ? null : listOf(id);
   const all = tasks().filter(sm ? sm[2] : x => x.list === l.id);
   const openT = all.filter(x => !x.done).sort(sortTasks), doneT = all.filter(x => x.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   if (id === 'done') return doneT.length ? taskList(doneT.slice(0, 200)) : empty('Nothing completed yet.');
   if (id === 'upcoming'){
-    const by = {}; openT.forEach(x => (by[x.due] ||= []).push(x));
-    return qadd('', false) + (Object.keys(by).sort().map(d => `<div class="gh">${dayLabel(d, true)} <span>${parseD(d).getDate()} ${MON[parseD(d).getMonth()]}</span></div>${taskList(by[d], {noDate:true})}`).join('') || empty('Nothing scheduled.'));
+    const by = {}, bb = {}; openT.forEach(x => (by[x.due] ||= []).push(x));
+    DL.due(addDays(t, 45), true).filter(b => b.due > t).forEach(b => { (bb[b.due] ||= []).push(b); by[b.due] ||= []; });
+    return qadd('', false) + (Object.keys(by).sort().map(d => `<div class="gh">${dayLabel(d, true)} <span>${parseD(d).getDate()} ${MON[parseD(d).getMonth()]}</span></div>${taskList(by[d], {noDate:true})}${(bb[d] || []).map(b => billRow(b, {noDate:true})).join('')}`).join('') || empty('Nothing scheduled.'));
   }
   return `${qadd(l && l.id, false)}${openT.length ? taskList(openT, {noList:!sm}) : empty(id === 'nodate' ? 'Every task has a date. Tidy.' : 'Nothing here yet.')}
     ${doneT.length ? `<button class="gh tog" data-act="toggleDone">${I(S.ui.showDone ? 'chevd' : 'chev', 14)} Completed <span>${doneT.length}</span></button>${S.ui.showDone ? taskList(doneT.slice(0, 100), {noList:!sm}) : ''}` : ''}`;
+}
+function billsMain(){
+  if (!DL.ok) return empty('Bills and subscriptions from Dompet show up here.', 'receipt');
+  const t = today(), end = DL.mShift(t.slice(0, 7), 1) + '-31', all = DL.due(end, true).filter(o => !o.autopay || o.due >= t);
+  const wk = addDays(t, 6), mEnd = t.slice(0, 7) + '-31';
+  const groups = [['Overdue', o => o.due < t, 'red'], ['This week', o => o.due >= t && o.due <= wk], ['Later this month', o => o.due > wk && o.due <= mEnd], ['Next month', o => o.due > mEnd]];
+  const m = DL.monthly(), tot = m.bills + m.subs + m.debts;
+  const card = (l, v) => `<div><small>${l}</small><b class="num">${DL.fmt(Math.round(v))}</b></div>`;
+  return `<div class="bsum">${card('Every month', tot)}${card('Bills', m.bills)}${card('Subscriptions', m.subs)}${m.debts ? card('Instalments', m.debts) : ''}</div>
+    ${groups.map(([l, f, c]) => { const g = all.filter(f); return g.length ? `<div class="gh ${c || ''}">${l} <span>${g.length} · ${DL.fmt(g.reduce((a, o) => a + (o.varies ? 0 : o.amount), 0))}</span></div>${g.map(o => billRow(o)).join('')}` : ''; }).join('') || empty('Every bill is paid. Nice.', 'check')}
+    <div class="muted sm" style="padding:14px 6px 4px">Tick one to record the payment in Dompet. Auto-pay ones pay themselves on the day. <a class="lnk" href="${HUB_CONFIG.links.dompet}" target="_blank" rel="noopener">Edit in Dompet ${I('ext', 12)}</a></div>`;
 }
 function tasksTitle(){
   if (S.ui.search || S.ui.tag) return 'Search';
@@ -287,7 +303,7 @@ function viewTasks(){
   const seg = `<div class="seg"><button class="on" data-act="tasksView" data-v="list">${I('list', 15)}List</button><button data-act="tasksView" data-v="week">${I('cal', 15)}Week</button></div>`;
   if (!desk){
     const ps = S.ui.mlist || 'today';
-    const pills = [['today', 'Today'], ['upcoming', 'Upcoming'], ['lists', 'Lists'], ['inbox', 'Inbox']];
+    const pills = [['today', 'Today'], ['upcoming', 'Upcoming'], ['lists', 'Lists'], ...(DL.ok ? [['bills', 'Bills']] : []), ['inbox', 'Inbox']];
     let body;
     if (ps === 'lists' && !S.ui.list2) body = `<div class="tile lpanel">${listPanel()}</div>`;
     else if (ps === 'upcoming') body = upcomingPhone();
@@ -300,7 +316,7 @@ function viewTasks(){
 }
 function upcomingPhone(){
   const t = today(), days = Array.from({length:14}, (_, i) => addDays(t, i)), o = open().filter(x => x.due);
-  const bills = DL.due(addDays(t, 13));
+  const bills = DL.due(addDays(t, 13), true).filter(b => !b.autopay || b.due >= t);
   const groups = days.map(d => ({d, l:o.filter(x => x.due === d).sort(sortTasks), b:bills.filter(b => b.due === d)})).filter(g => g.l.length || g.b.length || g.d === t);
   const later = o.filter(x => x.due > days[13]).sort(sortTasks);
   return `<div class="tile tklist">${groups.map(g => `<div class="gh">${dayLabel(g.d, true)} <span>${parseD(g.d).getDate()} ${MON[parseD(g.d).getMonth()]}</span> <button class="lnk" data-act="addOn" data-d="${g.d}">${I('plus', 14, 2)}</button></div>${taskList(g.l, {noDate:true})}${g.b.map(b => billRow(b, {noDate:true})).join('')}${!g.l.length && !g.b.length ? '<div class="muted sm" style="padding:6px 4px 10px">Free day</div>' : ''}`).join('')}
@@ -311,7 +327,7 @@ function weekBoard(){
   const o = open(), over = wk === 0 ? o.filter(x => x.due && x.due < t).sort(sortTasks) : [];
   const later = o.filter(x => x.due && x.due > days[6]), nodate = o.filter(x => !x.due);
   const span = `${parseD(days[0]).getDate()} ${MON[parseD(days[0]).getMonth()]} – ${parseD(days[6]).getDate()} ${MON[parseD(days[6]).getMonth()]}`;
-  const billsAll = DL.due(days[6]), billOver = wk === 0 ? billsAll.filter(b => b.due < t) : [];
+  const billsAll = DL.due(days[6], true).filter(b => !b.autopay || b.due >= t), billOver = wk === 0 ? billsAll.filter(b => b.due < t) : [];
   return `<div id="banner"></div><div class="ph"><div><h1>${wk === 0 ? 'This week' : wk === 1 ? 'Next week' : `In ${wk} weeks`}</h1><p>${span} · ${o.filter(x => x.due >= days[0] && x.due <= days[6]).length} tasks · drag a card to move it</p></div>
     <div class="r"><button class="circ" data-act="wk" data-n="-1" ${wk <= 0 ? 'disabled' : ''} aria-label="Previous week">${I('chevl', 16)}</button>${wk ? '<button class="chip" data-act="wk" data-n="0">This week</button>' : ''}<button class="circ" data-act="wk" data-n="1" aria-label="Next week">${I('chev', 16)}</button>
     <div class="seg"><button data-act="tasksView" data-v="list">${I('list', 15)}List</button><button class="on" data-act="tasksView" data-v="week">${I('cal', 15)}Week</button></div></div></div>
@@ -329,7 +345,7 @@ function habitCardB(h, i){
   const t = today(), n = habitCount(h, t), tgt = h.target || 1, due = habitDueOn(h, t), done = n >= tgt, st = habitStreak(h);
   const days = Array.from({length:7}, (_, k) => addDays(t, k - 6));
   const tone = i === 0 ? 'acc' : i === 1 ? 'dark' : '';
-  const status = !due ? 'Rest day' : done ? 'Done' : tgt > 1 ? `${n} / ${tgt}${h.unit ? ' ' + esc(h.unit) : ''}` : 'Not yet';
+  const status = !due ? 'Rest day' : h.plan && PL.v(t, h.pid) === 'L' ? 'Light version' : done ? 'Done' : tgt > 1 ? `${n} / ${tgt}${h.unit ? ' ' + esc(h.unit) : ''}` : 'Not yet';
   const sched = h.days?.length && h.days.length < 7 ? [...h.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => WD[d]).join(', ') : 'Every day';
   return `<div class="tile hcard ${tone} ${done ? 'ok' : ''} ${due ? '' : 'off'}" data-act="habitOpen" data-id="${h.id}">
     <div class="th">${I('flame', 15)}<span>${st ? `${st}-day streak` : 'No streak yet'}</span></div>
@@ -349,7 +365,7 @@ function viewHabits(){
   }
   let monthRate = 0; { let a = 0, b = 0; for (let i = 0; i < 30; i++){ const d = addDays(t, -i); for (const h of hs){ if (!habitDueOn(h, d) || (d === t && habitCount(h, d) < (h.target || 1))) continue; a++; if (habitCount(h, d) >= (h.target || 1)) b++; } } monthRate = a ? Math.round(b / a * 100) : 0; }
   const desk = innerWidth >= 760;
-  return `<div id="banner"></div>${desk ? `<div class="ph"><div><h1>Habits${hs.length ? `<br><span>${done} of ${due.length} done today.</span>` : ''}</h1></div><div class="r"><button class="newb" data-act="editHabit" data-id="">${I('plus', 16, 2.4)}New habit</button></div></div>`
+  return `<div id="banner"></div>${desk ? `<div class="ph"><div><h1>Habits${hs.length ? `<br><span>${done} of ${due.length} done today.</span>` : ''}</h1></div><div class="r">${PL.ok ? `<span class="muted sm">From My 2027</span><button class="ghost" data-act="editHabit" data-id="">${I('edit', 15)}Edit habits</button>` : `<button class="newb" data-act="editHabit" data-id="">${I('plus', 16, 2.4)}New habit</button>`}</div></div>`
     : `<div class="ptop"><h1>Habits</h1><button class="circ" data-act="editHabit" data-id="" aria-label="New habit">${I('plus', 17, 2.2)}</button></div><p class="psub">${hs.length ? `${done} of ${due.length} done today` : ''}</p>`}
     ${hs.length ? `<div class="hg">${hs.map(habitCardB).join('')}</div>
     <div class="tile heatwrap">${th('cal', 'Last 26 weeks · all habits', `<em>${monthRate}% in the last 30 days</em>`)}<div class="heat">${cells}</div></div>`

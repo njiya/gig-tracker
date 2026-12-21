@@ -433,7 +433,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px}
  const LOCAL=()=>Object.keys(localStorage).filter(k=>k==='enji-2027-v1'||k.startsWith('enji-img-')||k==='enji-bview');
  if(!window.supabase||!CFG.supabaseUrl){card('<h1>My 2027</h1><p>The sign-in service did not load. Check your connection and reload.</p>');return}
  const ref=(CFG.supabaseUrl.match(/https:\/\/([^.]+)/)||[])[1]||'x';
- const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',storageKey:'planner-auth-'+ref}});
+ const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',storageKey:'surat-auth'}});
  window.__plannerSignOut=async()=>{LOCAL().forEach(k=>localStorage.removeItem(k));localStorage.removeItem('planner-owner');await sb.auth.signOut();location.reload()};
  (async()=>{
   // wait for a PKCE code in the URL to be swapped for a session

@@ -560,3 +560,12 @@ body.signedout #top,body.signedout #dock{display:none}
   .fsfocus{padding:20px}
   .datepop{left:12px!important;right:12px;width:auto}
 }
+
+/* bills & subscriptions list */
+.pill.dpt.sub{color:#5b3fd6;background:#efe9ff}
+.bsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:2px 2px 6px}
+.bsum>div{background:var(--soft);border-radius:16px;padding:12px 14px}
+.bsum>div:first-child{background:var(--dark);color:var(--darkInk)}
+.bsum>div:first-child small{color:var(--darkMut)}
+.bsum small{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+.bsum b{font-size:17px;letter-spacing:-.02em}
