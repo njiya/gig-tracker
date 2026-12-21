@@ -4,9 +4,9 @@
   --card-border:0;--card-shadow:0 1px 2px rgba(30,24,48,.04);--sheet-shadow:0 18px 50px rgba(30,24,48,.18),0 0 0 1px rgba(30,24,48,.06);
   --r-md:10px;--r-lg:14px;--r-xl:20px;--label:#1e1830;--label-2:#726c86;--label-3:#9a94ad;
   --dark:#2a2140;--acc:#cbb8ff;--darkMut:#aaa2c4;--top:68px}
-body{font-family:'Geist Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--window)}
+body{font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--window)}
 ::selection{background:rgba(124,92,255,.2)}
-h1{font-size:30px;letter-spacing:-.03em}
+h1{font-size:30px;letter-spacing:-.022em}
 
 /* shell: top bar instead of the rail */
 .app-shell{flex-direction:column}
