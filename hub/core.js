@@ -373,7 +373,7 @@ function drawTaskSheet(){
       ${(t.subs || []).map(s => `<div class="subrow ${s.done ? 'done' : ''}"><button class="ck" data-act="subToggle" data-id="${s.id}">${s.done ? ICON.check : ''}</button><span>${esc(s.t)}</span><button class="x" data-act="subDel" data-id="${s.id}" aria-label="Remove">${I('x', 14)}</button></div>`).join('')}
       <div class="subadd"><input id="subIn" placeholder="+ Add a step" autocomplete="off" enterkeyhint="done"><button class="btn sm" data-act="subAdd">Add</button></div></div>
     <div class="field"><label>List</label><select id="tList">${lists().map(l => `<option value="${l.id}" ${l.id === t.list ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
-    <div class="field"><label>Date</label><input type="date" id="tDue" value="${t.due || ''}"></div>
+    <div class="field"><label>Date</label>${dateField('tDue', t.due)}</div>
     <div class="field"><label>Time</label><input type="time" id="tTime" value="${t.time || ''}"></div>
     <div class="field"><label>Reminder</label><select id="tRemind">${[['none','No reminder'],['at','At the time'],['5','5 min before'],['15','15 min before'],['30','30 min before'],['60','1 hour before'],['1440','1 day before']].map(([v, l]) => `<option value="${v}" ${String(t.remind ?? 'none') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="field"><label>Repeat</label><select id="tRep">${[['','Never'],['day','Every day'],['weekday','Every weekday'],['week','Every week'],['month','Every month'],['year','Every year'],['custom','Custom…']].map(([v, l]) => `<option value="${v}" ${repSel(r) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -686,21 +686,33 @@ function openDatePop(id, anchor){
   S.dp = {id, month:(t.due || today()).slice(0, 7), anchor:anchor.getBoundingClientRect()};
   drawDatePop();
 }
+// a date field for forms: a hidden input plus a button that opens the same picker as tasks
+const dfLabel = v => v ? `${dayLabel(v, true)}${/^(Today|Tomorrow|Yesterday)$/.test(dayLabel(v, true)) ? ` · ${parseD(v).getDate()} ${MON[parseD(v).getMonth()]}` : /,/.test(dayLabel(v)) ? '' : ` · ${parseD(v).getDate()} ${MON[parseD(v).getMonth()]}`}` : 'No date';
+function dateField(id, value, quick = 'task'){
+  return `<input type="hidden" id="${id}" value="${value || ''}"><button type="button" class="dfield" data-act="dfOpen" data-for="${id}" data-q="${quick}">${I('cal', 15)}<span>${dfLabel(value)}</span>${I('chevd', 14)}</button>`;
+}
+function openDateField(btn){
+  const id = btn.dataset.for, v = $('#' + id).value;
+  if (S.dp && S.dp.field === id) return closeDatePop();
+  S.dp = {field:id, btn, q:btn.dataset.q, month:(v || today()).slice(0, 7), anchor:btn.getBoundingClientRect()};
+  drawDatePop();
+}
 function drawDatePop(){
   const dp = S.dp; if (!dp) return;
-  const t = S.items[dp.id], td = today(), [y, m] = dp.month.split('-').map(Number);
+  const t = dp.field ? {due:$('#' + dp.field)?.value || null} : S.items[dp.id], td = today(), [y, m] = dp.month.split('-').map(Number);
   const first = new Date(y, m - 1, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
   const sat = parseD(td).getDay() === 6 ? td : nextWeekdayFrom(6);
-  const quick = [[I('sun', 15), 'Today', td], [I('arrow', 15), 'Tomorrow', addDays(td, 1)], [I('coffee', 15), 'This weekend', sat], [I('cal', 15), 'Next week', nextWeekdayFrom(1)], [I('x', 15), 'No date', '']];
+  const quick = dp.q === 'paid' ? [[I('sun', 15), 'Today', td], [I('repeat', 15), 'Yesterday', addDays(td, -1)]]
+    : [[I('sun', 15), 'Today', td], [I('arrow', 15), 'Tomorrow', addDays(td, 1)], [I('coffee', 15), 'This weekend', sat], [I('cal', 15), 'Next week', nextWeekdayFrom(1)], ...(dp.q === 'req' ? [] : [[I('x', 15), 'No date', '']])];
   let cells = '';
   for (let i = 0; i < lead; i++) cells += '<i></i>';
   for (let n = 1; n <= days; n++){
     const ds = `${y}-${pad(m)}-${pad(n)}`;
-    cells += `<button class="${ds === t.due ? 'sel' : ''} ${ds === td ? 'now' : ''} ${ds < td ? 'past' : ''} ${[0, 6].includes(new Date(y, m - 1, n).getDay()) ? 'wkend' : ''}" data-act="dpPick" data-d="${ds}">${n}</button>`;
+    cells += `<button class="${ds === t.due ? 'sel' : ''} ${ds === td ? 'now' : ''} ${ds < td && dp.q !== 'paid' ? 'past' : ''} ${[0, 6].includes(new Date(y, m - 1, n).getDay()) ? 'wkend' : ''}" data-act="dpPick" data-d="${ds}">${n}</button>`;
   }
   let el = $('#datepop');
   if (!el){ el = document.createElement('div'); el.id = 'datepop'; el.className = 'datepop'; document.body.appendChild(el); }
-  el.innerHTML = `<div class="dpq">${quick.map(([e, l, ds]) => `<button class="${(ds || null) === (t.due || null) ? 'on' : ''}" data-act="dpPick" data-d="${ds}"><span>${e}</span>${l}<em>${ds ? WD[parseD(ds).getDay()] + (ds === td || ds === addDays(td, 1) ? '' : ' ' + parseD(ds).getDate()) : ''}</em></button>`).join('')}</div>
+  el.innerHTML = `<div class="dpq">${quick.map(([e, l, ds]) => `<button class="${(ds || null) === (t.due || null) ? 'on' : ''}" data-act="dpPick" data-d="${ds}"><span>${e}</span>${l}<em>${ds ? WD[parseD(ds).getDay()] + (ds === td || ds === addDays(td, 1) || ds === addDays(td, -1) ? '' : ' ' + parseD(ds).getDate()) : ''}</em></button>`).join('')}</div>
     <div class="dpm"><div class="dph"><button data-act="dpNav" data-n="-1" aria-label="Previous month">‹</button><b>${['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1]} ${y}</b><button data-act="dpNav" data-n="1" aria-label="Next month">›</button></div>
     <div class="dpw">${['Mo','Tu','We','Th','Fr','Sa','Su'].map((x, i) => `<span class="${i > 4 ? 'wkend' : ''}">${x}</span>`).join('')}</div><div class="dpg">${cells}</div></div>`;
   const a = dp.anchor, W = 300, H = el.offsetHeight || 380;
@@ -839,7 +851,7 @@ const DL = {
       <p class="muted" style="margin:0 2px 10px">${this.label(o)} from Dompet · due ${dayLabel(o.due)}. Saving records the payment in Dompet.</p>
       <div class="field"><label>Amount</label><input id="dlAmt" inputmode="numeric" value="${o.varies ? '' : Math.round(o.amount)}" placeholder="How much?"></div>
       <div class="field"><label>${o.dir === 'in' ? 'Into' : 'From'}</label><select id="dlWal">${ws.map(x => `<option value="${x.id}" ${x.id === w?.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
-      <div class="field"><label>Date</label><input id="dlDate" type="date" value="${today()}"></div>
+      <div class="field"><label>Date paid</label>${dateField('dlDate', today(), 'paid')}</div>
       <div class="btnrow"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="dlSave">Mark paid</button></div>`);
   }
 };

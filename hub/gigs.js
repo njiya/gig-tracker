@@ -1,5 +1,6 @@
 /* Side Gigs (and the Studio tile) — data from the tracker's own Supabase project.
    Same tables and keys as the old tracker, so both read and write the same gigs. */
+const GIG_ORDER = c => ['working', 'assessment', 'applied', 'available', 'finished', 'paid', 'declined'].indexOf(c);
 const GIG_COLS = [
   ['available', 'Available', ['']],
   ['applied', 'Applied', ['applied', 'verified']],
@@ -34,7 +35,12 @@ const Gigs = {
     }
     // a silent connect that Google couldn't finish comes back with an error: drop it and show Connect instead
     if (/access_token=|error=/.test(location.hash) || /[?&]error=/.test(location.search)){
-      if (!session && /error=/.test(location.hash + location.search)) try { localStorage.setItem('hub.gigsAuto', String(Date.now() + 3 * 864e5)); } catch(e){} // wait a few days before trying quietly again
+      if (!session && /error=/.test(location.hash + location.search)){
+        // Google wanted a click for the quiet connect: go once more with the account picked for you
+        let tried = 0; try { tried = +sessionStorage.getItem('hub.gigsHint') || 0; } catch(e){}
+        if (Date.now() - tried > 10 * 60e3){ try { sessionStorage.setItem('hub.gigsHint', String(Date.now())); } catch(e){} this.signIn('hint'); return 'leaving'; }
+        try { localStorage.setItem('hub.gigsAuto', String(Date.now() + 864e5)); } catch(e){}
+      }
       let h = ''; try { h = sessionStorage.getItem('hub.gigsBack') || ''; sessionStorage.removeItem('hub.gigsBack'); } catch(e){}
       history.replaceState(null, '', location.pathname + location.search.replace(/[?&](error|error_code|error_description)=[^&]*/g, '').replace(/^&/, '?') + h);
     }
@@ -84,8 +90,9 @@ const Gigs = {
     try { localStorage.setItem('hub.oauth', 'gigs'); } catch(e){}
     const sb = this.client(); if (!sb) return toast('Side Gigs isn’t set up');
     // silent: no account picker, Google answers straight away when this account was used here before
-    const q = silent === true && Store.email ? {prompt:'none', login_hint:Store.email} : Store.email ? {prompt:'select_account', login_hint:Store.email} : {prompt:'select_account'};
-    try { sessionStorage.setItem('hub.gigsBack', /access_token|error=/.test(location.hash) ? '' : location.hash); } catch(e){}
+    const em = Store.email || Store.lastUser()?.email || '';
+    const q = silent === true && em ? {prompt:'none', login_hint:em} : silent === 'hint' && em ? {login_hint:em} : em ? {prompt:'select_account', login_hint:em} : {prompt:'select_account'};
+    try { if (!/access_token|error=/.test(location.hash)) sessionStorage.setItem('hub.gigsBack', location.hash); } catch(e){}
     await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname, queryParams:q}});
   },
   async signOut(){ await this.sb?.auth.signOut(); this.email = null; this.hash = null; this.jobs = []; this.state = 'out'; render(); },
@@ -153,9 +160,32 @@ const Gigs = {
         <div class="pseg scroll">${[...GIG_COLS, ['declined', 'Declined']].map(([k, l]) => `<button class="${c === k ? 'on' : ''}" data-act="gigCol" data-c="${k}">${l} <b>${by(k).length || ''}</b></button>`).join('')}</div>
         <div class="glist">${by(c).map(j => this.card(j)).join('') || empty('Nothing here.', 'brief')}</div>`;
     }
-    return `<div id="banner"></div>${head}${stats}
+    const gv = this.gv(), seg = `<div class="seg gv">${[['board', 'board', 'Board'], ['table', 'grid', 'Table'], ['list', 'list', 'List'], ['timeline', 'cal', 'Timeline']].map(([k, ic, l]) => `<button class="${gv === k ? 'on' : ''}" data-act="gigView" data-v="${k}">${I(ic, 15)}${l}</button>`).join('')}</div>`;
+    if (gv !== 'board') return `<div id="banner"></div>${head}${stats}${seg}${gv === 'table' ? this.table(js) : gv === 'list' ? this.listView(js, by) : this.timeline(js)}`;
+    return `<div id="banner"></div>${head}${stats}${seg}
       <div class="kb">${GIG_COLS.map(([k, l]) => `<div class="kc gdrop" data-gdrop="${k}"><div class="kh">${l}<b>${by(k).length}</b></div>${by(k).map(j => this.card(j)).join('')}${k === 'available' ? `<button class="addc" data-act="gigNew">${I('plus', 14)}Add</button>` : ''}</div>`).join('')}</div>
       ${decl.length ? `<button class="gh tog" data-act="gigDecl">${I(this.showDecl ? 'chevd' : 'chev', 14)} Declined <span>${decl.length}</span></button>${this.showDecl ? `<div class="glist row">${decl.map(j => this.card(j)).join('')}</div>` : ''}` : ''}`;
+  },
+  gv(){ try { return localStorage.getItem('hub.gigView') || 'board'; } catch(e){ return 'board'; } },
+  pill(j){ const c = this.colOf(j); return `<span class="gpill c-${c}">${esc(this.label(j.status))}</span>`; },
+  table(js){
+    const rows = [...js].sort((a, b) => GIG_ORDER(this.colOf(a)) - GIG_ORDER(this.colOf(b)) || (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+    if (!rows.length) return `<div class="tile">${empty('No gigs match.', 'brief')}</div>`;
+    return `<div class="tile gtable"><table><thead><tr><th>Gig</th><th>Platform</th><th>Status</th><th>Pay</th><th>Deadline</th><th></th></tr></thead><tbody>
+      ${rows.map(j => `<tr data-act="gigOpen" data-id="${j.id}"><td><b>${esc(j.job || j.platform || 'Untitled gig')}</b></td><td>${logo(j.platform || j.job, 0)}${esc(j.platform || '–')}</td><td>${this.pill(j)}</td><td class="num">${esc(j.pay || '–')}</td><td>${this.dl(j) || '<span class="muted">–</span>'}</td><td>${j.url ? `<a class="lnk" href="${esc(j.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${I('ext', 13)}</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+  },
+  listView(js, by){
+    const cols = [...GIG_COLS, ['declined', 'Declined']].filter(([k]) => by(k).length);
+    if (!cols.length) return `<div class="tile">${empty('No gigs match.', 'brief')}</div>`;
+    return `<div class="tile glistv">${cols.map(([k, l]) => `<div class="gh">${l} <span>${by(k).length}</span></div>${by(k).map(j => `<button class="glrow" data-act="gigOpen" data-id="${j.id}">${logo(j.platform || j.job, 0)}<span class="gn"><b>${esc(j.job || j.platform || 'Untitled gig')}</b><small>${esc(j.platform || '')}${j.pay ? ' · ' + esc(j.pay) : ''}</small></span>${this.dl(j)}${this.pill(j)}</button>`).join('')}`).join('')}</div>`;
+  },
+  timeline(js){
+    const w = js.filter(j => j.deadline).sort((a, b) => a.deadline.localeCompare(b.deadline)), no = js.filter(j => !j.deadline), t = today();
+    const days = [...new Set(w.map(j => j.deadline.slice(0, 10)))];
+    const item = j => `<button class="tli ${j.deadline && j.deadline.slice(0, 10) < t && !['finished', 'paid', 'declined'].includes(j.status) ? 'over' : ''}" data-act="gigOpen" data-id="${j.id}"><i class="dot"></i><span class="gn"><small>${esc(j.platform || '–')}${j.deadline && j.deadline.length > 10 ? ' · ' + j.deadline.slice(11, 16) : ''}</small><b>${esc(j.job || j.platform || 'Untitled gig')}</b></span>${j.pay ? `<em class="num">${esc(j.pay)}</em>` : ''}${this.pill(j)}</button>`;
+    if (!w.length && !no.length) return `<div class="tile">${empty('No gigs match.', 'brief')}</div>`;
+    return `<div class="tile gtl">${days.map(d => `<div class="tlg"><div class="tld ${d === t ? 'on' : ''}"><b>${parseD(d).getDate()}</b><span>${dayLabel(d, true)}${/^(Today|Tomorrow|Yesterday)$/.test(dayLabel(d, true)) ? '' : ''} · ${MON[parseD(d).getMonth()]}</span></div><div class="tlis">${w.filter(j => j.deadline.slice(0, 10) === d).map(item).join('')}</div></div>`).join('')}
+      ${no.length ? `<div class="tlg"><div class="tld"><b>–</b><span>No deadline</span></div><div class="tlis">${no.map(item).join('')}</div></div>` : ''}</div>`;
   },
   sub(){
     if (!this.email) return 'Not connected';
@@ -178,7 +208,7 @@ const Gigs = {
       <div class="field"><label>Status</label><select id="gStatus">${GIG_STATUS.map(([v, l]) => `<option value="${v}" ${(j.status || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="field"><label>Pay</label><input id="gPay" value="${esc(j.pay)}" placeholder="$18/hr, Rp 1,5 jt…" autocomplete="off"></div>
       <div class="field"><label>Paid via</label><input id="gPayment" list="gPays" value="${esc(j.payment)}" placeholder="PayPal, Wise…" autocomplete="off"><datalist id="gPays">${GIG_PAYMENTS.map(p => `<option value="${esc(p)}">`).join('')}</datalist></div>
-      <div class="field"><label>Deadline</label><input id="gDl" type="datetime-local" value="${esc(j.deadline || '')}"></div>
+      <div class="field"><label>Deadline</label><div class="dtrow">${dateField('gDl', (j.deadline || '').slice(0, 10))}<input id="gDlT" type="time" value="${esc((j.deadline || '').slice(11, 16))}"></div></div>
       <div class="field"><label>Link</label><input id="gUrl" value="${esc(j.url)}" placeholder="https://" autocomplete="off">${j.url ? `<a class="circ" href="${esc(j.url)}" target="_blank" rel="noopener" aria-label="Open link">${I('ext', 14)}</a>` : ''}</div>
       <textarea class="tnotes" id="gNotes" placeholder="Notes: login, contact, what to send…">${esc(j.notes || '')}</textarea>
       ${(j.attachments || []).length ? `<div class="note">${j.attachments.length} attachment${j.attachments.length === 1 ? '' : 's'} · open the old tracker to see them</div>` : ''}
@@ -188,7 +218,7 @@ const Gigs = {
   },
   read(){
     const j = S.gig; const prev = j.status;
-    Object.assign(j, {job:$('#gJob').value.trim(), platform:$('#gPlat').value.trim(), status:$('#gStatus').value, pay:$('#gPay').value.trim(), payment:$('#gPayment').value.trim(), deadline:$('#gDl').value, url:$('#gUrl').value.trim(), notes:$('#gNotes').value});
+    Object.assign(j, {job:$('#gJob').value.trim(), platform:$('#gPlat').value.trim(), status:$('#gStatus').value, pay:$('#gPay').value.trim(), payment:$('#gPayment').value.trim(), deadline:$('#gDl').value ? $('#gDl').value + ($('#gDlT').value ? 'T' + $('#gDlT').value : '') : '', url:$('#gUrl').value.trim(), notes:$('#gNotes').value});
     if (j.status !== prev || !j.statusAt) j.statusAt = new Date().toISOString();
     return j;
   },
