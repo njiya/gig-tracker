@@ -157,6 +157,7 @@ function paintShell(){
 const Mail = {
   threads(){ try { const a = JSON.parse(localStorage.getItem('surat-cache') || '[]'); return Array.isArray(a) ? a.filter(t => (t.labelIds || []).includes('INBOX')).sort((a, b) => b.date - a.date) : []; } catch(e){ return []; } },
   unread(){ return this.threads().filter(t => t.unread).length; },
+  today(){ const d = new Date(); d.setHours(0, 0, 0, 0); return this.threads().filter(t => t.date >= d.getTime()).length; },
   ago(ms){ const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; }
 };
 const PALE = ['#7c5cff', '#2563eb', '#0d9488', '#e5484d', '#f59e0b', '#db2777', '#16a34a', '#0ea5e9'];
@@ -192,17 +193,23 @@ function viewHome(){
       <div class="hring">${ring(hs.length ? hDone / hs.length : 0, 88, 10, 'currentColor', 'rgba(30,24,48,.12)')}</div>
       <div class="big num">${hDone}/${hs.length}<small>done</small></div><div class="hs2">${best ? `${best}-day best streak` : hs.length ? 'Tap a habit to check in' : 'Add your first habit'}</div></div>
     <a class="tile t-mail" href="${HUB_CONFIG.links.mail}">${th('mail', 'Mail', `<span class="ar">${I('arrow', 14)}</span>`)}
-      <div class="sl">${mail.slice(0, 3).map((m, i) => `<div>${logo(m.from || m.email, i)}<b class="${m.unread ? '' : 'rd'}">${esc(m.from || m.email)}</b><span>${Mail.ago(m.date)}</span></div>`).join('') || '<div class="muted sm">Open Mail to load your inbox.</div>'}</div>
-      <div class="big num sm2">${mu}<small>unread</small></div></a>
+      <div class="mrow"><div class="big num sm2">${mu}<small>unread</small></div><div class="mnew"><b class="num">${Mail.today()}</b> new today</div></div></a>
     <div class="tile t-gigs" data-act="tab" data-tab="gigs">${Gigs.homeTile()}</div>
-    <div class="tile t-bills">${th('wallet', 'Bills · Dompet', `<a class="ar" href="${HUB_CONFIG.links.dompet}" target="_blank" rel="noopener">${I('arrow', 14)}</a>`)}
-      <div class="sl">${billsWeek.slice(0, 3).map(o => `<div data-act="dlOpen" data-k="${o.key}">${logo(o.name, 3)}<b>${esc(o.name)}</b><span class="${o.due < t ? 'red' : ''}">${o.due < t ? 'Overdue' : dayLabel(o.due)}</span></div>`).join('') || `<div class="muted sm">${DL.ok ? 'No bills due this week.' : 'Bills from Dompet show up here.'}</div>`}</div>
-      <div class="big num sm3">${billSum ? DL.fmt(billSum) : '–'}</div><div class="dm" style="margin-top:6px">${billsWeek.length ? `${billsWeek.length} bill${billsWeek.length === 1 ? '' : 's'} due this week` : ''}</div></div>
+    <a class="tile t-money" href="${HUB_CONFIG.links.dompet}" target="_blank" rel="noopener">${moneyTile()}</a>
     <a class="tile t-studio" href="${HUB_CONFIG.links.studio}">${Gigs.studioTile()}</a>
     <a class="tile dark t-year" href="${HUB_CONFIG.links.planner}">${yearTile()}</a>
     <div class="tile t-up" data-act="tasksView" data-v="week">${th('cal', 'Coming up', arrowTo('tasksView', 'data-v="week"'))}
       <div class="sl">${up.map(({x, dd}) => `<div data-act="openTask" data-id="${x.id}"><b class="dd">${WD[parseD(dd).getDay()]}</b><span class="nm">${esc(x.title)}</span><span>${x.time ? timeLabel(x.time) : ''}</span></div>`).join('') || '<div class="muted sm">Nothing in the next 3 days.</div>'}</div></div>
   </div>`;
+}
+function moneyTile(){
+  const m = DL.monthSums(), name = ['January','February','March','April','May','June','July','August','September','October','November','December'][new Date().getMonth()];
+  const head = th('wallet', `${name} · Dompet`, `<span class="ar">${I('ext', 13)}</span>`);
+  if (!m) return head + '<div class="muted sm" style="margin-top:10px">Your income and spending from Dompet show up here.</div>';
+  const p = m.inc ? Math.min(1, m.exp / m.inc) : (m.exp ? 1 : 0), net = m.inc - m.exp;
+  return head + `<div class="mon"><div><small>Income</small><b class="num">${DL.short(m.inc)}</b></div><div><small>Spent</small><b class="num">${DL.short(m.exp)}</b></div></div>
+    <div class="mbar"><i style="width:${Math.round(p * 100)}%" class="${p >= .9 ? 'hi' : ''}"></i></div>
+    <div class="dm">${m.inc ? `${Math.round(p * 100)}% of income spent · ` : ''}<span class="${net < 0 ? 'red' : ''}">${net < 0 ? 'Over by ' : 'Left '}${DL.short(Math.abs(net))}</span></div>`;
 }
 function yearTile(){
   const CY = [['2027-01-04', 'Cycle 1'], ['2027-04-05', 'Cycle 2'], ['2027-07-05', 'Cycle 3'], ['2027-10-04', 'Cycle 4']], t = today();

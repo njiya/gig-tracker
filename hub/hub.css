@@ -107,9 +107,9 @@ a.tile:hover,[data-act].tile:hover{box-shadow:0 6px 22px rgba(30,24,48,.08)}
 .pill.dpt{color:var(--red);background:#fdecef}
 
 /* ---------- home bento ---------- */
-.bento{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;grid-template-areas:"tasks focus habits mail" "tasks gigs bills studio" "up up year studio";gap:14px}
+.bento{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;grid-template-areas:"tasks focus habits mail" "tasks focus habits money" "tasks gigs year studio" "up up year studio";grid-template-rows:auto auto 1fr auto;gap:14px}
 .bento .tile{min-height:196px}
-.t-tasks{grid-area:tasks}.t-focus{grid-area:focus}.t-habits{grid-area:habits}.t-mail{grid-area:mail}.t-gigs{grid-area:gigs}.t-bills{grid-area:bills}.t-studio{grid-area:studio}.t-year{grid-area:year}.t-up{grid-area:up}
+.t-tasks{grid-area:tasks}.t-focus{grid-area:focus}.t-habits{grid-area:habits}.t-mail{grid-area:mail}.t-gigs{grid-area:gigs}.t-money{grid-area:money}.t-studio{grid-area:studio}.t-year{grid-area:year}.t-up{grid-area:up}
 .t-tasks .tl{margin-top:6px;display:flex;flex-direction:column}
 .t-tasks .tkrow{padding:9px 2px}
 .addline{display:flex;align-items:center;gap:10px;height:42px;border-radius:12px;background:var(--soft);padding:0 12px;color:var(--mut);margin-top:10px;cursor:text}
@@ -473,7 +473,7 @@ body.signedout #top,body.signedout #dock{display:none}
 
 /* ---------- medium screens ---------- */
 @media (max-width:1240px){
-  .bento{grid-template-columns:1.3fr 1fr 1fr;grid-template-areas:"tasks focus habits" "tasks gigs mail" "bills studio year" "up up up"}
+  .bento{grid-template-columns:1.3fr 1fr 1fr;grid-template-areas:"tasks focus habits" "tasks mail money" "tasks gigs gigs" "studio year year" "up up up"}
   .kb{grid-template-columns:repeat(3,minmax(0,1fr))}
   .glist.row{grid-template-columns:repeat(3,minmax(0,1fr))}
   .wb{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -517,7 +517,7 @@ body.signedout #top,body.signedout #dock{display:none}
   .pseg button b{font-size:11.5px;color:var(--acc2)}
   .pseg button.on{background:var(--dark);color:var(--darkInk);border-color:var(--dark)}
   .pseg button.on b{color:var(--acc)}
-  .bento{grid-template-columns:1fr 1fr;grid-template-areas:"tasks tasks" "focus habits" "mail gigs" "bills bills" "up up" "studio studio" "year year";gap:10px}
+  .bento{grid-template-columns:1fr 1fr;grid-template-areas:"tasks tasks" "focus habits" "mail money" "gigs gigs" "up up" "studio studio" "year year";gap:10px}
   .t-habits .hring{display:none}
   .t-year .wk{height:40px}
   .bento .tile{min-height:150px;padding:15px 16px;border-radius:20px}
@@ -624,3 +624,19 @@ body.signedout #app{padding:0;max-width:none}
 @keyframes skyin{from{opacity:0;transform:translateY(14px)}}
 @media (max-width:759px){.skywrap{padding-top:9vh}.skysub{font-size:15.5px}.sky .sun{bottom:24%}}
 @media (prefers-reduced-motion:reduce){.sky *,.skywrap *{animation:none!important}}
+
+/* compact mail + this month's money */
+.t-mail .mrow{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
+.t-mail .mrow .big{margin:0}
+.t-mail .mnew{font-size:12.5px;color:var(--mut);padding-bottom:4px}
+.t-mail .mnew b{color:var(--ink);font-size:15px;margin-right:2px}
+.t-money .mon{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.t-money .mon small{display:block;font-size:11.5px;color:var(--mut)}
+.t-money .mon b{font-size:18px;letter-spacing:-.02em}
+.t-money .mbar{height:6px;border-radius:99px;background:var(--soft);margin:10px 0 7px;overflow:hidden}
+.t-money .mbar i{display:block;height:100%;border-radius:99px;background:var(--acc2)}
+.t-money .mbar i.hi{background:var(--red)}
+.t-money .dm{font-size:12px}
+.bento .t-mail,.bento .t-money{min-height:0}
+.t-year .wk{flex:1;max-height:150px}.t-year .big{margin-top:auto!important;padding-top:10px}
+@media (max-width:759px){.t-money .mon b{font-size:14px;white-space:nowrap}.t-money .mon{gap:4px}.t-mail .mrow{flex-direction:column;align-items:flex-start;gap:2px}}

@@ -775,6 +775,14 @@ const DL = {
     }
     return out.sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name));
   },
+  // this month's income and spending (transfers left out)
+  monthSums(){
+    if (!this.ok) return null;
+    const items = this.months[today().slice(0, 7)] || {}; let inc = 0, exp = 0;
+    for (const id in items){ const t = items[id]; if (!t || t.del) continue; if (t.type === 'income') inc += +t.amount || 0; else if (t.type === 'expense') exp += +t.amount || 0; }
+    return {inc, exp};
+  },
+  short(n){ n = Math.round(n || 0); const a = Math.abs(n); if ((this.settings?.currency || 'IDR') !== 'IDR') return this.fmt(n); return a >= 1e6 ? 'Rp ' + (Math.round(a / 1e5) / 10).toLocaleString('id-ID') + ' jt' : a >= 1e3 ? 'Rp ' + Math.round(a / 1e3) + ' rb' : 'Rp ' + a; },
   find(key){ return this.due('9999-12-31', true).find(o => o.key === key); },
   isSub(b){ const c = (this.settings?.categories || []).find(x => x.id === b.catId); return /subscri|langganan/i.test(c?.name || '') || /\b(netflix|spotify|youtube|icloud|google one|disney|vidio|chatgpt|claude|canva|capcut|notion|adobe|apple|prime|premium)\b/i.test(b.name || ''); },
   label(o){ return o.kind === 'debt' ? (o.dir === 'in' ? 'Money back' : 'Instalment') + (o.tenor ? ` ${o.k}/${o.tenor}` : '') : o.sub ? 'Subscription' : 'Bill'; },
