@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Surat">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F5F5F7">
+<meta name="theme-color" content="#f3f1f7">
 <title>Surat — Mail</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -392,6 +392,8 @@ button.srow:hover{background:#FAFAFC}
 }
 @media (max-width:480px){.seg button i{display:none}.seg button span{font-size:13px}}
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5/500.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5/600.css">
+<link rel="stylesheet" href="hub-theme.css">
 </head>
 <body>
 <div id="app"><div class="loading"><div class="env"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></div>Opening your mail<div class="dots"><i></i><i></i><i></i></div></div></div>
@@ -426,11 +428,30 @@ const ICONS = ['fa-folder','fa-file-invoice-dollar','fa-building-columns','fa-bo
 const cic = (c, cls = '') => `<span class="ci ${cls}" style="--c:${c.color}"><i class="fa-solid ${c.icon || 'fa-folder'}"></i></span>`;
 const TRACKER_TABS = [['todo', 'fa-list-check', 'To-Do'], ['gigs', 'fa-briefcase', 'Side Gigs', 'Gigs'], ['create', 'fa-clapperboard', 'Studio']];
 const LOGO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5C10.7 9.6 13.4 12.3 18.5 13C13.4 13.7 10.7 16.4 10 21.5C9.3 16.4 6.6 13.7 1.5 13C6.6 12.3 9.3 9.6 10 4.5Z"/><path d="M18.5 1.8C18.8 4 19.9 5.1 22.2 5.4C19.9 5.7 18.8 6.8 18.5 9C18.2 6.8 17.1 5.7 14.8 5.4C17.1 5.1 18.2 4 18.5 1.8Z"/></svg>';
+// The hub's top menu (desktop) and floating dock (phone), so Mail feels part of Home.
+const HB = {
+  home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  tasks:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',
+  flame:'<path d="M12 21c-4 0-7-2.8-7-6.6 0-3.3 2.4-5.4 3.8-7.8.4 1.6 1.4 2.7 2.4 3.1-.2-2.9 1.1-5.6 3.3-7.2.3 3.4 2.6 5 3.6 7.1.6 1.2.9 2.5.9 3.6 0 4.2-3 7.8-7 7.8z"/>',
+  timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/>',
+  mail:'<rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3 7 9 6 9-6"/>',
+  brief:'<rect x="2.5" y="7" width="19" height="13" rx="2.5"/><path d="M8.5 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2M2.5 13h19"/>',
+  clap:'<path d="M3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m3.5 10-.9-3.4a1 1 0 0 1 .7-1.2l14.5-3.9a1 1 0 0 1 1.2.7l.8 3-16.3 4.8M7.5 4.3l3 4M12.6 3l3 4"/>',
+  sprout:'<path d="M7 20h10M12 20v-8M12 12C12 7 9 5 4 5c0 5 3 7 8 7zM12 12c0-4 2.5-6 7-6 0 4-2.5 6-7 6z"/>',
+  wallet:'<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M3 7h16a2 2 0 0 1 2 2v3h-4a2 2 0 0 0 0 4h4"/>',
+  ext:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  grid:'<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'
+};
+const hbi = (n, s = 16, w = 1.8) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HB[n]}</svg>`;
 function railHTML(){
   const u = (S.user && S.user.user_metadata) || {}, pic = u.avatar_url || u.picture || '', nm = u.full_name || u.name || (S.user && S.user.email) || 'Demo';
-  return `<div class="rail-logo" title="Dashboard">${LOGO}</div><nav class="sb-nav">${TRACKER_TABS.slice(0, 1).map(([id, ic, n, sh]) => `<a class="sb-item" href="../" data-tracker="${id}" title="${n}"><i class="fa-solid ${ic}"></i><span class="sb-label">${sh ? `<span class="l-full">${n}</span><span class="l-short">${sh}</span>` : n}</span></a>`).join('')}
-    <a class="sb-item active" href="./" title="Mail"><i class="fa-solid fa-envelope-open-text"></i><span class="sb-label">Mail</span></a>${TRACKER_TABS.slice(1).map(([id, ic, n, sh]) => `<a class="sb-item" href="${id === 'create' ? '../studio/' : '../'}" data-tracker="${id}" title="${n}"><i class="fa-solid ${ic}"></i><span class="sb-label">${sh ? `<span class="l-full">${n}</span><span class="l-short">${sh}</span>` : n}</span></a>`).join('')}</nav>
-    <div class="rail-bottom"><button class="sb-avatar" data-act="settings" title="${esc(nm)} · Settings">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : esc(nm[0].toUpperCase())}</button></div>`;
+  const nav = [['../', 'home', 'Home'], ['../#tasks', 'tasks', 'Tasks'], ['../#habits', 'flame', 'Habits'], ['../#focus', 'timer', 'Focus'], ['./', 'mail', 'Mail', 1], ['../#gigs', 'brief', 'Gigs']];
+  const ext = [['../studio/', 'clap', 'Studio'], ['../planner/', 'sprout', '2027'], ['https://dompet-enji.netlify.app/', 'wallet', 'Dompet', 1]];
+  return `<a class="hb-brand" href="../" aria-label="Home" title="Home">${hbi('star', 17, 2.2)}</a>
+    <nav class="hb-nav">${nav.map(([h, ic, l, on]) => `<a class="hb-nv ${on ? 'on' : ''}" href="${h}">${hbi(ic)}<span>${l}</span></a>`).join('')}<span class="hb-sep"></span>${ext.map(([h, ic, l, blank]) => `<a class="hb-nv ext" href="${h}" ${blank ? 'target="_blank" rel="noopener"' : ''}>${hbi(ic)}<span>${l}</span>${hbi('ext', 11, 2)}</a>`).join('')}</nav>
+    <button class="hb-av sb-avatar" data-act="settings" title="${esc(nm)} · Mail settings">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : esc(nm[0].toUpperCase())}</button>
+    <nav class="hb-dock">${[['../', 'home'], ['../#tasks', 'tasks'], ['../#habits', 'flame'], ['./', 'mail', 1], ['../#gigs', 'brief'], ['../#more', 'grid']].map(([h, ic, on]) => `<a class="hb-fi ${on ? 'on' : ''}" href="${h}" aria-label="${ic}">${hbi(ic, 21, 1.9)}</a>`).join('')}</nav>`;
 }
 const DEFAULTS = {cats: DEFAULT_CATS, rules: [], accounts: [], ai: false, autoLabel: true, prefix: 'Surat', days: 30, max: 100, clientId: '', showImgs: true, imgSenders: []};
 
@@ -1244,7 +1265,7 @@ async function start(){
   S.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'surat-auth-' + ref}});
   const {data: {session}} = await S.sb.auth.getSession();
   if (!session) {
-    $('#app').innerHTML = `<div class="authbox"><div class="authcard"><div class="logo"><i class="fa-solid fa-envelope-open-text"></i></div><h1>Mail</h1><p>All your Gmail inboxes in one place, sorted for you.</p><button class="btn" id="signin"><i class="fa-brands fa-google"></i>Sign in with Google</button><div class="sub" style="margin-top:14px"><a class="linkbtn" href="?demo">Try the demo first</a> · <a class="linkbtn" href="../">Back to the tracker</a></div></div></div>`;
+    $('#app').innerHTML = `<div class="authbox"><div class="authcard"><div class="logo"><i class="fa-solid fa-envelope-open-text"></i></div><h1>Mail</h1><p>All your Gmail inboxes in one place, sorted for you.</p><button class="btn" id="signin"><i class="fa-brands fa-google"></i>Sign in with Google</button><div class="sub" style="margin-top:14px"><a class="linkbtn" href="?demo">Try the demo first</a> · <a class="linkbtn" href="../">Back to Home</a></div></div></div>`;
     $('#signin').onclick = () => S.sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}});
     return;
   }
