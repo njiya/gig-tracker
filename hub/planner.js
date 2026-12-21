@@ -17,7 +17,7 @@ const PL = {
       if (!this.log.hlog) this.log.hlog = {};
       this.ok = !!(this.core && Array.isArray(this.core.habits));
       this.at = Date.now();
-      try { localStorage.setItem('hub.plannerCache', JSON.stringify({core:{habits:this.core?.habits, goals:this.core?.goals, areas:this.core?.areas}, hlog:this.log.hlog})); } catch(e){}
+      try { localStorage.setItem('hub.plannerCache', JSON.stringify({core:{habits:this.core?.habits, goals:(this.core?.goals || []).map(g => ({id:g.id, area:g.area, pri:g.pri, title:g.title, type:g.type, cfg:g.cfg, ms:g.ms, val:g.val, log:g.log})), areas:this.core?.areas}, hlog:this.log.hlog})); } catch(e){}
       render();
     } catch(e){} finally { this.busy = false; }
   },
@@ -53,6 +53,22 @@ const PL = {
       if (e2) throw e2;
       this.log = doc;
     } catch(e){ toast(isNetErr(e) ? 'You’re offline. Tick it again once you’re back online' : 'Couldn’t save to My 2027'); this.at = 0; this.load(true); }
+  },
+  // the goals marked Priority 1-3 in My 2027, with a rough progress where the planner tracks one
+  priorities(){
+    if (!this.core) return [];
+    const sum = a => a.reduce((x, y) => x + (+y || 0), 0), cl = v => Math.max(0, Math.min(1, v));
+    const prog = g => { const c = g.cfg || {};
+      switch (g.type){
+        case 'debt': return cl(sum((g.log || []).map(x => x.v)) / (c.start || 1));
+        case 'savings': return cl(sum((g.log || []).map(x => x.v)) / (c.target || 1));
+        case 'counter': return cl((g.val || 0) / (c.target || 1));
+        case 'stages': return cl((g.val || []).length / ((c.stages || []).length || 1));
+        case 'milestones': case undefined: { const m = g.ms || []; return m.length ? m.filter(x => x.done).length / m.length : null; }
+        default: return null;
+      } };
+    return (this.core.goals || []).filter(g => g.pri >= 1 && g.pri <= 3).sort((a, b) => a.pri - b.pri).slice(0, 3)
+      .map(g => ({pri:g.pri, title:g.title || 'Goal', color:this.color(g.id), p:prog(g)}));
   },
   edit(){ location.href = HUB_CONFIG.links.planner + '#habits'; }
 };

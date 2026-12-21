@@ -38,7 +38,7 @@ const Demo = {
     // habits come from My 2027 (planner)
     Demo.on = true; PL.ok = true;
     PL.core = {areas:[{id:'body', c:'#ff7a9c'}, {id:'growth', c:'#a07cf0'}, {id:'spirit', c:'#3fb7c2'}, {id:'career', c:'#f5a524'}],
-      goals:[{id:'g1', area:'body', title:'Dance 3x a week'}, {id:'g2', area:'growth', title:'Japanese N4 before the trip'}, {id:'g3', area:'spirit', title:'Pray consistently'}, {id:'g4', area:'career', title:'Land a remote job'}],
+      goals:[{id:'g1', area:'body', title:'Dance 3x a week'}, {id:'g2', area:'growth', pri:2, title:'Japan & Korea trip, fully saved', type:'savings', cfg:{target:22000000}, log:[{v:6500000}]}, {id:'g3', area:'spirit', title:'Pray consistently'}, {id:'g4', area:'career', pri:1, title:'Land a remote job', type:'milestones', ms:[{done:true}, {done:false}, {done:false}, {done:false}]}, {id:'g5', area:'body', pri:3, title:'Post 3 videos a week', type:'counter', cfg:{target:150}, val:18}],
       habits:[{id:'sleep', t:'Lights out by 11', goal:'g1', days:[0,1,2,3,4,5,6], low:'In bed within an hour'}, {id:'move', t:'Move for 20 minutes', goal:'g1', days:[0,1,2,3,4,5,6], low:'5 minute walk'},
         {id:'jp', t:'Japanese, 15 min', goal:'g2', days:[1,2,3,4,5], low:'One Duolingo lesson'}, {id:'quran', t:'Qur’an time', goal:'g3', days:[0,1,2,3,4,5,6], low:'One page'}, {id:'apply', t:'Send one application', goal:'g4', days:[1,3,6], low:'Save one job post'}, {id:'dance', t:'Dance drills', goal:'g1', days:[1,4,5,0], low:'One song run-through'}]};
     PL.log = {hlog:{}};

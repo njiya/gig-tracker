@@ -219,7 +219,9 @@ function yearTile(){
   if (t < CY[0][0]){ const n = daysBetween(t, CY[0][0]); label = `${n}<small>day${n === 1 ? '' : 's'} to go</small>`; sub = '12 Week Year starts 4 Jan'; }
   else { const c = [...CY].reverse().find(c => t >= c[0]); wk = Math.floor(daysBetween(c[0], t) / 7) + 1; label = wk > 13 ? `${c[1]}<small>done</small>` : `Week ${Math.min(wk, 13)}<small>of 12</small>`; sub = wk === 13 ? `${c[1]} · review week` : `${c[1]} · 12 Week Year`; }
   const bars = Array.from({length:12}, (_, i) => `<i class="${i < wk - 1 ? 'past' : i === wk - 1 ? 'on' : ''}" style="height:${30 + ((i * 37) % 55)}%"></i>`).join('');
-  return th('sprout', '2027', `<span class="ar">${I('arrow', 14)}</span>`) + `<div class="dm" style="margin-top:6px">${sub}</div><div class="wk">${bars}</div><div class="big num sm3" style="margin-top:10px">${label}</div>`;
+  const pri = PL.priorities();
+  const mid = pri.length ? `<div class="pri">${pri.map(g => `<div><span class="pn">${g.pri}</span><span class="pt"><b>${esc(g.title)}</b>${g.p != null ? `<i class="pb"><i style="width:${Math.round(g.p * 100)}%;background:${g.color}"></i></i>` : ''}</span></div>`).join('')}</div>` : `<div class="wk">${bars}</div>`;
+  return th('sprout', pri.length ? '2027 · My 3 priorities' : '2027', `<span class="ar">${I('arrow', 14)}</span>`) + `<div class="dm" style="margin-top:6px">${sub}</div>${mid}<div class="big num sm3" style="margin-top:10px">${label}</div>`;
 }
 
 /* ---------- Tasks ---------- */
