@@ -12,7 +12,7 @@ const ACT = {
     if (v === 'week' && innerWidth < 760){ S.ui.mlist = 'upcoming'; S.ui.tv = 'list'; }
     render(); scrollTo(0, 0);
   },
-  mList: el => { S.ui.mlist = el.dataset.id; S.ui.list2 = null; S.ui.showDone = false; if (el.dataset.id === 'today' || el.dataset.id === 'inbox') S.ui.list = el.dataset.id; S.ui.search = ''; S.ui.tag = null; render(); },
+  mList: el => { S.ui.mlist = el.dataset.id; S.ui.list2 = null; S.ui.showDone = false; if (['today', 'inbox', 'bills'].includes(el.dataset.id)) S.ui.list = el.dataset.id; S.ui.search = ''; S.ui.tag = null; render(); },
   mBack: () => { S.ui.list2 = null; S.ui.search = ''; S.ui.tag = null; render(); },
   pickList: el => {
     S.ui.list = el.dataset.id; S.ui.search = ''; S.ui.tag = null; S.ui.showDone = false; S.ui.tab = 'tasks'; S.ui.tv = 'list';
@@ -84,17 +84,23 @@ const ACT = {
 
   /* habits */
   habitTap: el => {
-    const h = S.items[el.dataset.id], d = today(); if (!h) return;
+    const h = habitById(el.dataset.id), d = today(); if (!h) return;
     if (!habitDueOn(h, d)) return toast('Rest day, no check-in needed');
+    if (h.plan){
+      const v = PL.v(d, h.pid);
+      if (v){ PL.set(h, d, null); return toast(`${h.name}: check-in removed`); }
+      PL.set(h, d, 1); celebrate(null, 10); return toast(`${h.name} done · ${habitStreak(h)}-day streak`);
+    }
     const key = `hl:${h.id}:${d}`, cur = S.items[key]?.n || 0, tgt = h.target || 1;
     if (cur >= tgt){ put({id:key, kind:'hlog', habit:h.id, date:d, n:0}); render(); return toast(`${h.name}: check-in removed`); }
     put({id:key, kind:'hlog', habit:h.id, date:d, n:cur + 1}); render();
     if (cur + 1 >= tgt){ celebrate(null, 10); toast(`${h.name} done · ${habitStreak(h)}-day streak`); } else toast(`${h.name} ${cur + 1}/${tgt}`);
   },
   habitOpen: el => habitDetail(el.dataset.id),
-  hCell: el => { const h = S.items[el.dataset.id], d = el.dataset.d, key = `hl:${h.id}:${d}`, cur = S.items[key]?.n || 0, tgt = h.target || 1; const n = cur >= tgt ? 0 : tgt; put({id:key, kind:'hlog', habit:h.id, date:d, n}); render(); },
-  habitMinus: el => { const h = S.items[el.dataset.id], key = `hl:${h.id}:${today()}`, cur = S.items[key]?.n || 0; if (cur) put({id:key, kind:'hlog', habit:h.id, date:today(), n:cur - 1}); closeSheet(); render(); },
-  editHabit: el => habitSheet(el.dataset.id),
+  hCell: el => { const h = habitById(el.dataset.id), d = el.dataset.d; if (h.plan){ if (d > today()) return; PL.set(h, d, PL.v(d, h.pid) ? null : 1); return; } const key = `hl:${h.id}:${d}`, cur = S.items[key]?.n || 0, tgt = h.target || 1; const n = cur >= tgt ? 0 : tgt; put({id:key, kind:'hlog', habit:h.id, date:d, n}); render(); },
+  habitMinus: el => { const h = habitById(el.dataset.id); if (h.plan){ PL.set(h, today(), null); closeSheet(); return; } const key = `hl:${h.id}:${today()}`, cur = S.items[key]?.n || 0; if (cur) put({id:key, kind:'hlog', habit:h.id, date:today(), n:cur - 1}); closeSheet(); render(); },
+  editHabit: el => PL.ok ? PL.edit() : habitSheet(el.dataset.id),
+  lightHabit: el => { const h = habitById(el.dataset.id); if (h?.plan){ PL.set(h, today(), 'L'); closeSheet(); toast(`${h.name}: light version counted`); } },
   hEmoji: el => { readHabitSheet(); S.edit.emoji = S.edit.emoji === el.dataset.e ? '' : el.dataset.e; drawHabitSheet(); },
   hColor: el => { readHabitSheet(); S.edit.color = el.dataset.c; drawHabitSheet(); },
   hDay: el => { readHabitSheet(); const d = +el.dataset.d; let ds = new Set(S.edit.days?.length ? S.edit.days : [0,1,2,3,4,5,6]); ds.has(d) ? ds.delete(d) : ds.add(d); if (!ds.size) return toast('Pick at least one day'); S.edit.days = ds.size === 7 ? [] : [...ds]; drawHabitSheet(); },

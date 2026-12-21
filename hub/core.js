@@ -31,7 +31,8 @@ const settings = () => S.items.settings || {kind:'settings', id:'settings', tz:I
 const lists = () => [{id:'inbox', kind:'list', name:'Inbox', emoji:'📥', color:'#1238a0', order:-1}, ...items('list').sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name))];
 const listOf = id => lists().find(l => l.id === id) || lists()[0];
 const tasks = () => items('task');
-const habits = () => items('habit').filter(h => !h.archived).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+const habits = () => PL.ok ? PL.habits() : items('habit').filter(h => !h.archived).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+const habitById = id => S.items[id] || PL.byId(id);
 function put(o){ o.updated = Date.now(); S.items[o.id] = o; Store.write(o); }
 function remove(o){ put({...o, del:true}); }
 
@@ -58,14 +59,14 @@ const Store = {
   lastUser(){ try { return JSON.parse(localStorage.getItem('beres.lastUser') || 'null'); } catch(e){ return null; } },
   async start(session){
     this.uid = session.user.id; this.email = session.user.email; { const m = session.user.user_metadata || {}; this.name = m.full_name || m.name || ''; this.pic = m.avatar_url || m.picture || ''; }
-    try { localStorage.setItem('beres.lastUser', JSON.stringify({uid:this.uid, email:this.email})); } catch(e){}
+    try { localStorage.setItem('beres.lastUser', JSON.stringify({uid:this.uid, email:this.email, name:this.name})); } catch(e){}
     let ok, error;
     try { ({data:ok, error} = await this.sb.rpc('dompet_is_member')); } catch(e){ error = e; }
     if (error){ if (isNetErr(error) && Cache.read()) return this.openCached(); return Auth.showProblem(error.message || String(error)); }
     if (!ok) return Auth.showDenied(this.email);
     this.mode = 'cloud'; Auth.ready();
     if (!(await this.load(true))) return;
-    this.subscribe(); openFromHash(); DL.load(); Gigs.boot();
+    this.subscribe(); openFromHash(); DL.load(); PL.cached(); PL.load(true); Gigs.boot();
   },
   async load(first){
     let data, error;
@@ -93,7 +94,7 @@ const Store = {
         const cur = S.items[r.id]; if (cur && (cur.updated || 0) > (r.data?.updated || 0)) return;
         S.items[r.id] = r.data; Cache.soon(); render();
       }).subscribe();
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && this.mode === 'cloud') { this.load(false); DL.load(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && this.mode === 'cloud') { this.load(false); DL.load(); PL.load(); } });
   },
   write(o){
     if (this.mode === 'local') return this.saveLocal();
@@ -422,7 +423,7 @@ function listSheet(id){
 }
 
 /* ---------- habits ---------- */
-const habitCount = (h, d) => S.items[`hl:${h.id}:${d}`]?.n || 0;
+const habitCount = (h, d) => h.plan ? (PL.v(d, h.pid) ? 1 : 0) : S.items[`hl:${h.id}:${d}`]?.n || 0;
 function habitDueOn(h, d){ const days = h.days && h.days.length ? h.days : [0,1,2,3,4,5,6]; return days.includes(parseD(d).getDay()) && d >= ymd(new Date(h.created || 0)); }
 function habitStreak(h){
   let n = 0, d = today(); const target = h.target || 1;
@@ -467,14 +468,16 @@ function drawHabitSheet(){
 }
 function readHabitSheet(){ const h = S.edit; h.name = $('#hName').value.trim(); h.target = Math.max(1, parseInt($('#hTarget').value) || 1); h.unit = $('#hUnit').value.trim(); h.remind = $('#hRemind').value || null; return h; }
 function habitDetail(id){
-  const h = S.items[id]; if (!h) return;
+  const h = habitById(id); if (!h) return;
   const weeks = 15, end = today(), endDow = (parseD(end).getDay() + 6) % 7, start = addDays(end, -(weeks * 7 - 1) - (6 - endDow) + 0);
   let cells = '';
   for (let i = 0; i < weeks * 7; i++){ const d = addDays(start, i); if (d > end){ cells += '<i class="n"></i>'; continue; } const n = habitCount(h, d), lv = n >= (h.target || 1) ? 'l2' : n > 0 ? 'l1' : ''; cells += `<i class="${lv}" title="${d}: ${n}"></i>`; }
   openSheet(`<div class="shead"><h3>${esc(h.name)}</h3><button class="circ" data-act="close" aria-label="Close">${I('x', 16)}</button></div>
     <div class="hstats" style="grid-template-columns:repeat(3,1fr)">${[['Streak', habitStreak(h) + ' days'], ['Best', habitBest(h)], ['30 days', habitRate(h) + '%']].map(([a, b]) => `<div class="hst"><small class="muted">${a}</small><b style="display:block;font-size:18px">${b}</b></div>`).join('')}</div>
     <div class="heat" style="--hc:${h.color}">${cells}</div><div class="note">Last ${weeks} weeks · ${(h.days?.length && h.days.length < 7) ? 'on ' + [...h.days].sort().map(d => WD[d]).join(', ') : 'every day'}${h.target > 1 ? ` · ${h.target} ${esc(h.unit || 'times')} a day` : ''}${h.remind ? ' · reminder ' + h.remind : ''}</div>
-    <div class="btnrow"><button class="btn" data-act="habitMinus" data-id="${h.id}">Undo one today</button><button class="btn pri" data-act="editHabit" data-id="${h.id}">Edit</button></div>`);
+    ${h.plan ? `${h.goal || h.low ? `<div class="note">${h.goal ? 'For ' + esc(h.goal) : ''}${h.goal && h.low ? ' · ' : ''}${h.low ? 'Light version: ' + esc(h.low) : ''}</div>` : ''}
+    <div class="btnrow">${PL.v(today(), h.pid) ? `<button class="btn" data-act="habitMinus" data-id="${h.id}">Undo today</button>` : h.low ? `<button class="btn" data-act="lightHabit" data-id="${h.id}">Did the light version</button>` : ''}<button class="btn pri" data-act="editHabit" data-id="${h.id}">Edit in My 2027</button></div>`
+    : `<div class="btnrow"><button class="btn" data-act="habitMinus" data-id="${h.id}">Undo one today</button><button class="btn pri" data-act="editHabit" data-id="${h.id}">Edit</button></div>`}`);
 }
 function streakPill(){
   let n = 0, d = today(); if (!doneOn(d)) d = addDays(d, -1);
@@ -741,23 +744,23 @@ const DL = {
   emoji(catId){ return (this.settings?.categories || []).find(c => c.id === catId)?.emoji || '🧾'; },
   wallet(id){ const ws = this.settings?.wallets || []; return ws.find(w => w.id === id) || ws[0]; },
   // what's due: unpaid bills and instalments from the last 3 months up to `until`. Auto-pay ones pay themselves, so they're left out.
-  due(until){
+  due(until, withAuto){
     if (!this.ok) return [];
     const s = this.settings, all = this.all(), t = today(), cur = t.slice(0, 7), out = [];
     const months = [-3, -2, -1, 0, 1].map(i => this.mShift(cur, i));
     for (const b of s.bills || []){
-      if (b.autopay) continue;
+      if (b.autopay && !withAuto) continue;
       for (const m of months){
         if (b.freq === 'yearly' && +m.slice(5, 7) !== (b.month || 1)) continue;
         const period = b.freq === 'yearly' ? m.slice(0, 4) : m, y = +m.slice(0, 4), mo = +m.slice(5, 7), D = new Date(y, mo, 0).getDate();
         const due = `${m}-${pad(Math.min(b.day || 1, D))}`;
         if (due < (b.start || '0000') || due < (b.created || '0000') || due > until || (b.skip || []).includes(period)) continue;
         if (all.some(x => x.bill === b.id && x.billPeriod === period)) continue;
-        out.push({key:'b:' + b.id + ':' + period, kind:'bill', id:b.id, name:b.name, emoji:this.emoji(b.catId), amount:b.amount || 0, varies:!!b.varies, due, period, catId:b.catId, walletId:b.walletId, dir:'out'});
+        out.push({key:'b:' + b.id + ':' + period, kind:'bill', id:b.id, name:b.name, emoji:this.emoji(b.catId), amount:b.amount || 0, varies:!!b.varies, due, period, catId:b.catId, walletId:b.walletId, dir:'out', autopay:!!b.autopay, sub:this.isSub(b), freq:b.freq || 'monthly'});
       }
     }
     for (const d of s.debts || []){
-      if (d.autopay && d.dir !== 'lent') continue;
+      if (d.autopay && d.dir !== 'lent' && !withAuto) continue;
       if (d.closed || !d.monthly || !d.start) continue;
       const pays = all.filter(x => x.debt === d.id), paid = (d.paidBefore || 0) * d.monthly + pays.reduce((a, x) => a + (+x.amount || 0), 0);
       const total = d.tenor ? d.monthly * d.tenor : (d.principal || 0); let left = Math.max(0, total - paid);
@@ -767,13 +770,30 @@ const DL = {
         const D = new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate(), due = `${m}-${pad(Math.min(d.day || 1, D))}`;
         if (due < (d.created || '0000') || due > until || pays.some(x => x.debtPeriod === m)) continue;
         const amount = d.tenor ? d.monthly : Math.min(d.monthly, left); left -= amount;
-        out.push({key:'d:' + d.id + ':' + m, kind:'debt', id:d.id, name:d.name + (d.platform ? ' · ' + d.platform : ''), emoji:d.dir === 'lent' ? '🤝' : '💳', amount, varies:false, due, period:m, catId:d.catId, walletId:d.walletId, dir:d.dir === 'lent' ? 'in' : 'out', k, tenor:d.tenor});
+        out.push({key:'d:' + d.id + ':' + m, kind:'debt', id:d.id, name:d.name + (d.platform ? ' · ' + d.platform : ''), emoji:d.dir === 'lent' ? '🤝' : '💳', amount, varies:false, due, period:m, catId:d.catId, walletId:d.walletId, dir:d.dir === 'lent' ? 'in' : 'out', k, tenor:d.tenor, autopay:!!d.autopay && d.dir !== 'lent'});
       }
     }
     return out.sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name));
   },
-  find(key){ return this.due('9999-12-31').find(o => o.key === key); },
-  label(o){ return o.kind === 'debt' ? (o.dir === 'in' ? 'Money back' : 'Instalment') + (o.tenor ? ` ${o.k}/${o.tenor}` : '') : 'Bill'; },
+  // this month's income and spending (transfers left out)
+  monthSums(){
+    if (!this.ok) return null;
+    const items = this.months[today().slice(0, 7)] || {}; let inc = 0, exp = 0;
+    for (const id in items){ const t = items[id]; if (!t || t.del) continue; if (t.type === 'income') inc += +t.amount || 0; else if (t.type === 'expense') exp += +t.amount || 0; }
+    return {inc, exp};
+  },
+  short(n){ n = Math.round(n || 0); const a = Math.abs(n); if ((this.settings?.currency || 'IDR') !== 'IDR') return this.fmt(n); return a >= 1e6 ? 'Rp ' + (Math.round(a / 1e5) / 10).toLocaleString('id-ID') + ' jt' : a >= 1e3 ? 'Rp ' + Math.round(a / 1e3) + ' rb' : 'Rp ' + a; },
+  find(key){ return this.due('9999-12-31', true).find(o => o.key === key); },
+  isSub(b){ const c = (this.settings?.categories || []).find(x => x.id === b.catId); return /subscri|langganan/i.test(c?.name || '') || /\b(netflix|spotify|youtube|icloud|google one|disney|vidio|chatgpt|claude|canva|capcut|notion|adobe|apple|prime|premium)\b/i.test(b.name || ''); },
+  label(o){ return o.kind === 'debt' ? (o.dir === 'in' ? 'Money back' : 'Instalment') + (o.tenor ? ` ${o.k}/${o.tenor}` : '') : o.sub ? 'Subscription' : 'Bill'; },
+  // what everything costs a month: bills (yearly ones spread out) plus running instalments
+  monthly(){
+    if (!this.ok) return {bills:0, subs:0, debts:0, n:0};
+    let bills = 0, subs = 0, debts = 0, n = 0;
+    for (const b of this.settings.bills || []){ if (b.end && b.end < today()) continue; const m = b.freq === 'yearly' ? (b.amount || 0) / 12 : (b.amount || 0); n++; if (this.isSub(b)) subs += m; else bills += m; }
+    for (const d of this.settings.debts || []){ if (d.closed || d.dir === 'lent' || !d.monthly) continue; n++; debts += d.monthly; }
+    return {bills, subs, debts, n};
+  },
   row(o, opts = {}){
     const t = today(), over = o.due < t;
     const meta = [`<span class="m">${o.varies ? 'Amount varies' : (o.dir === 'in' ? '+' : '') + this.fmt(o.amount)}</span>`, `<span class="m dpt">👛 Dompet · ${this.label(o)}</span>`];

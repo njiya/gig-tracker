@@ -1,5 +1,6 @@
 /* ?demo — the hub with made-up data, nothing is saved or sent anywhere. */
 const Demo = {
+  on:false,
   start(){
     const t = today(), d = n => addDays(t, n), now = Date.now();
     const L = (id, name, color, order) => ({id, kind:'list', name, emoji:'', color, order});
@@ -33,8 +34,18 @@ const Demo = {
     items.settings = {kind:'settings', id:'settings', focus:{work:25, brk:5, goal:120}, plan:{on:true, time:'07:30'}};
     S.items = items;
     Store.mode = 'demo'; Store.email = 'enji@example.com'; Store.name = 'Enji'; Store.pic = '';
-    DL.ok = true; DL.settings = {currency:'IDR', bills:[{id:'b1', name:'Internet · IndiHome', amount:385000, day:+d(1).slice(8), start:d(-1)}, {id:'b2', name:'Kos rent', amount:2500000, day:+d(4).slice(8), start:d(-1)}, {id:'b3', name:'Spotify', amount:54990, day:+t.slice(8), start:t}], debts:[], wallets:[{id:'w1', name:'BCA'}], categories:[]};
-    DL.months = {};
+    DL.ok = true; DL.settings = {currency:'IDR', bills:[{id:'b1', name:'Internet · IndiHome', amount:385000, day:+d(1).slice(8), start:d(-1)}, {id:'b2', name:'Kos rent', amount:2500000, day:+d(4).slice(8), start:d(-1)}, {id:'b3', name:'Spotify', amount:54990, day:+t.slice(8), start:t}, {id:'b4', name:'Electricity · PLN', amount:420000, varies:true, day:+d(-2).slice(8), start:d(-2)}, {id:'b5', name:'iCloud+', amount:15000, autopay:true, day:+d(9).slice(8), start:d(9)}, {id:'b6', name:'Netflix', amount:65000, autopay:true, day:+d(15).slice(8), start:d(15)}, {id:'b7', name:'ChatGPT Plus', amount:330000, day:+d(20).slice(8), start:d(20)}], debts:[{id:'dbt1', name:'Laptop', platform:'Akulaku', monthly:850000, tenor:12, start:DL.mShift(t.slice(0, 7), -3), day:+d(6).slice(8), paidBefore:0}], wallets:[{id:'w1', name:'BCA'}], categories:[]};
+    // habits come from My 2027 (planner)
+    Demo.on = true; PL.ok = true;
+    PL.core = {areas:[{id:'body', c:'#ff7a9c'}, {id:'growth', c:'#a07cf0'}, {id:'spirit', c:'#3fb7c2'}, {id:'career', c:'#f5a524'}],
+      goals:[{id:'g1', area:'body', title:'Dance 3x a week'}, {id:'g2', area:'growth', pri:2, title:'Japan & Korea trip, fully saved', type:'savings', cfg:{target:22000000}, log:[{v:6500000}]}, {id:'g3', area:'spirit', title:'Pray consistently'}, {id:'g4', area:'career', pri:1, title:'Land a remote job', type:'milestones', ms:[{done:true}, {done:false}, {done:false}, {done:false}]}, {id:'g5', area:'body', pri:3, title:'Post 3 videos a week', type:'counter', cfg:{target:150}, val:18}],
+      habits:[{id:'sleep', t:'Lights out by 11', goal:'g1', days:[0,1,2,3,4,5,6], low:'In bed within an hour'}, {id:'move', t:'Move for 20 minutes', goal:'g1', days:[0,1,2,3,4,5,6], low:'5 minute walk'},
+        {id:'jp', t:'Japanese, 15 min', goal:'g2', days:[1,2,3,4,5], low:'One Duolingo lesson'}, {id:'quran', t:'Qur’an time', goal:'g3', days:[0,1,2,3,4,5,6], low:'One page'}, {id:'apply', t:'Send one application', goal:'g4', days:[1,3,6], low:'Save one job post'}, {id:'dance', t:'Dance drills', goal:'g1', days:[1,4,5,0], low:'One song run-through'}]};
+    PL.log = {hlog:{}};
+    { let sd = 11; const r2 = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+      for (let i = 1; i < 182; i++){ const dd = d(-i), w = parseD(dd).getDay(); for (const h of PL.core.habits){ if (!h.days.includes(w)) continue; const x = r2(); if (x < .72) (PL.log.hlog[dd] ||= {})[h.id] = x < .08 ? 'L' : 1; } }
+      PL.log.hlog[t] = {sleep:1, quran:1, jp:'L'}; }
+    DL.months = {[t.slice(0, 7)]:{x1:{type:'income', amount:9500000}, x2:{type:'income', amount:1450000}, x3:{type:'expense', amount:2500000}, x4:{type:'expense', amount:3120000}, x5:{type:'expense', amount:1876000}, x6:{type:'transfer', amount:500000}}};
     Mail.threads = () => [['Bu Rina', 'Re: weekly report', 1, 12], ['OneForma', 'New project available', 1, 55], ['Tokopedia', 'Your order is on the way', 0, 180], ['Mercor', 'Interview slot', 1, 400], ['Kak Dita', 'Photos from Sunday', 0, 1500]].map(([from, subject, unread, m], i) => ({key:'m' + i, from, subject, unread:!!unread, date:now - m * 60000, labelIds:['INBOX']}));
     Gigs.state = 'ready'; Gigs.email = 'enji@example.com';
     Gigs.jobs = [
