@@ -1,0 +1,55 @@
+/* ?demo — the hub with made-up data, nothing is saved or sent anywhere. */
+const Demo = {
+  start(){
+    const t = today(), d = n => addDays(t, n), now = Date.now();
+    const L = (id, name, color, order) => ({id, kind:'list', name, emoji:'', color, order});
+    const T = (id, title, o = {}) => ({id, kind:'task', title, notes:'', list:'inbox', due:null, time:null, repeat:null, prio:0, tags:[], subs:[], done:false, doneAt:null, created:now, order:now, log:[], ...o});
+    const H = (id, name, o = {}) => ({id, kind:'habit', name, emoji:'', color:'#7c5cff', days:[], target:1, unit:'', created:now - 90 * 864e5, order:o.order || 0, ...o});
+    const its = [
+      L('lmain', 'Main job', '#7c5cff', 1), L('lside', 'Side job', '#0d9488', 2), L('lcont', 'Content', '#db2777', 3), L('lpers', 'Personal', '#f59e0b', 4),
+      T('t1', 'Send weekly report to Bu Rina', {list:'lmain', due:t, time:'09:30', prio:3}),
+      T('t2', 'Review OneForma guidelines', {list:'lside', due:t, time:'13:00', subs:[{id:'s1', t:'Read update', done:true}, {id:'s2', t:'Take quiz', done:false}]}),
+      T('t3', 'Film dance cover · part 2', {list:'lcont', due:t, time:'19:30', tags:['reels']}),
+      T('t4', 'Pay BPJS', {list:'lpers', due:t}),
+      T('t5', 'Reply to Mercor recruiter', {list:'lside', due:d(-1), prio:2}),
+      T('t6', 'Book dance class for Thursday', {list:'lpers', due:d(1), time:'08:00'}),
+      T('t7', 'Edit cafe reels pack', {list:'lcont', due:d(2), time:'20:00'}),
+      T('t8', 'Q1 planning deck', {list:'lmain', due:d(3), prio:3}),
+      T('t9', 'Renew passport photos', {list:'lpers', due:d(5)}),
+      T('t10', 'Japan trip: compare flights', {list:'lpers'}),
+      T('t11', 'Clean up Drive B-roll folder', {list:'lcont', due:d(4)}),
+      T('t12', 'Morning stand-up notes', {list:'lmain', due:t, time:'08:15', done:true, doneAt:now - 3600e3}),
+      T('t13', 'Water the plants', {list:'lpers', due:t, repeat:{unit:'day', every:3}, done:false}),
+      H('h1', 'Drink water', {target:8, unit:'glasses', order:1}), H('h2', 'Dance practice', {days:[1, 4, 5, 0], order:2}),
+      H('h3', 'Read 10 pages', {order:3}), H('h4', 'Japanese, 15 min', {order:4}), H('h5', 'Stretch', {order:5}), H('h6', 'No phone after 11', {order:6})
+    ];
+    const items = {}; its.forEach(x => items[x.id] = x);
+    // habit history
+    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    for (const h of its.filter(x => x.kind === 'habit')) for (let i = 1; i < 182; i++){ const dd = d(-i); if (!habitDueOn(h, dd)) continue; if (rnd() < (h.id === 'h6' ? .45 : .75)) items[`hl:${h.id}:${dd}`] = {id:`hl:${h.id}:${dd}`, kind:'hlog', habit:h.id, date:dd, n:h.target || 1}; }
+    items['hl:h1:' + t] = {id:'hl:h1:' + t, kind:'hlog', habit:'h1', date:t, n:5}; items['hl:h3:' + t] = {id:'hl:h3:' + t, kind:'hlog', habit:'h3', date:t, n:1}; items['hl:h5:' + t] = {id:'hl:h5:' + t, kind:'hlog', habit:'h5', date:t, n:1};
+    // focus history
+    [[0, 50], [0, 25], [-1, 75], [-2, 40], [-3, 100], [-4, 25], [-5, 60]].forEach(([n, m], i) => { const st = new Date(parseD(d(n)).getTime() + (9 + i) * 3600e3).toISOString(); items['fx' + i] = {id:'fx' + i, kind:'focus', type:'work', min:m, spent:m, task:i % 2 ? 't8' : 't2', start:st, end:st, done:true}; });
+    items.settings = {kind:'settings', id:'settings', focus:{work:25, brk:5, goal:120}, plan:{on:true, time:'07:30'}};
+    S.items = items;
+    Store.mode = 'demo'; Store.email = 'enji@example.com'; Store.name = 'Enji'; Store.pic = '';
+    DL.ok = true; DL.settings = {currency:'IDR', bills:[{id:'b1', name:'Internet · IndiHome', amount:385000, day:+d(1).slice(8), start:d(-1)}, {id:'b2', name:'Kos rent', amount:2500000, day:+d(4).slice(8), start:d(-1)}, {id:'b3', name:'Spotify', amount:54990, day:+t.slice(8), start:t}], debts:[], wallets:[{id:'w1', name:'BCA'}], categories:[]};
+    DL.months = {};
+    Mail.threads = () => [['Bu Rina', 'Re: weekly report', 1, 12], ['OneForma', 'New project available', 1, 55], ['Tokopedia', 'Your order is on the way', 0, 180], ['Mercor', 'Interview slot', 1, 400], ['Kak Dita', 'Photos from Sunday', 0, 1500]].map(([from, subject, unread, m], i) => ({key:'m' + i, from, subject, unread:!!unread, date:now - m * 60000, labelIds:['INBOX']}));
+    Gigs.state = 'ready'; Gigs.email = 'enji@example.com';
+    Gigs.jobs = [
+      {id:'j1', job:'AI data annotation · Indonesian', platform:'OneForma', pay:'$14/hr', status:'on progress', deadline:d(2) + 'T17:00'},
+      {id:'j2', job:'Voice recording batch 3', platform:'Voices', pay:'$120', status:'finished', statusAt:new Date().toISOString()},
+      {id:'j3', job:'Generalist evaluator', platform:'Mercor', pay:'$25/hr', status:'assessment', deadline:d(1) + 'T12:00'},
+      {id:'j4', job:'Search quality rater', platform:'TELUS Digital AI', pay:'$12/hr', status:'applied'},
+      {id:'j5', job:'Image captions · ID', platform:'Outlier AI', pay:'$16/hr', status:'applied'},
+      {id:'j6', job:'Prompt writing sprint', platform:'Alignerr', pay:'$30/hr', status:''},
+      {id:'j7', job:'Translation QA', platform:'RWS', pay:'Rp 1,5 jt', status:'paid', statusAt:new Date().toISOString()},
+      {id:'j8', job:'Survey panel', platform:'AttaPoll', pay:'$5', status:'paid', statusAt:new Date().toISOString()},
+      {id:'j9', job:'Audio transcription', platform:'BabelAudio', pay:'$10/hr', status:'declined'}
+    ];
+    Gigs.cs = {projects:[['ideate', 'Day in my life: WFO edition'], ['ideate', 'Dance class vlog'], ['script', 'Japan trip budget breakdown'], ['shoot', 'K-pop cover · part 2'], ['edit', 'Cafe hopping Blok M'], ['edit', 'Desk setup 2027'], ['publish', '5 AI side gigs that pay'], ['posted', 'Morning routine']].map(([stage, title]) => ({stage, title}))};
+    Auth.ready(); afterLoad();
+    const h = new URLSearchParams(location.search).get('demo') || location.hash.slice(1); if (h){ const [tab, sub] = h.split('/'); S.ui.tab = tab; if (sub === 'week') S.ui.tv = 'week'; if (sub) { if (tab === 'tasks' && sub !== 'week') { S.ui.mlist = sub; S.ui.list = sub === 'lists' ? 'lmain' : sub; } } render(); }
+  }
+};
