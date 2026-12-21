@@ -15,7 +15,7 @@ const GIG_PAYMENTS = ['PayPal','Payoneer','Wise','Bank transfer','Direct deposit
 const STUDIO_STAGES = [['ideate', 'Ideas'], ['script', 'Script'], ['shoot', 'Shoot'], ['edit', 'Edit'], ['publish', 'Publish']];
 
 const Gigs = {
-  sb:null, email:null, hash:null, state:'off', jobs:[], cs:null, todos:[], q:'', col:null,
+  sb:null, email:null, hash:null, home:false, owner:null, state:'off', jobs:[], cs:null, todos:[], q:'', col:null,
   client(){
     if (this.sb) return this.sb;
     const C = window.HUB_CONFIG.tracker;
@@ -23,45 +23,102 @@ const Gigs = {
     this.sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:/access_token=/.test(location.hash)}});
     return this.sb;
   },
-  // runs at page start: finishes a tracker sign-in and sends Studio back where it came from
+  // Since the move, gigs, Studio and old To-Dos live in Home's own account (table tracker_docs),
+  // so one Home sign-in covers everything. The tracker's old account is only used once, to copy them across.
+  moved(){ try { return localStorage.getItem('hub.trackerMoved') === '1'; } catch(e){ return false; } },
+  // runs at page start: finishes the one-time "bring your gigs over" sign-in, and old Studio sign-ins
   async early(){
+    const back_ = /access_token=|error=/.test(location.hash) || /[?&]error=/.test(location.search);
+    let back = null; try { back = localStorage.getItem('return_to'); } catch(e){}
+    const studio = back && /\/studio\//.test(back) && back.startsWith(location.origin);
+    if (this.moved() && !back_) return;          // Studio goes back after Home's sign-in instead (Store.start)
     const sb = this.client(); if (!sb) return;
     let session = null;
     try { ({data:{session}} = await sb.auth.getSession()); } catch(e){}
-    let back = null; try { back = localStorage.getItem('return_to'); } catch(e){}
-    if (back && /\/studio\//.test(back) && back.startsWith(location.origin)){
+    if (studio && !this.moved()){
       if (session){ try { localStorage.removeItem('return_to'); } catch(e){} location.replace(back); return 'leaving'; }
-      if (!/access_token|error=/.test(location.hash)){ this.signIn(); return 'leaving'; }
+      if (!back_){ this.signIn(); return 'leaving'; }
     }
-    // a silent connect that Google couldn't finish comes back with an error: drop it and show Connect instead
-    if (/access_token=|error=/.test(location.hash) || /[?&]error=/.test(location.search)){
-      if (!session && /error=/.test(location.hash + location.search)){
-        // Google wanted a click for the quiet connect: go once more with the account picked for you
-        let tried = 0; try { tried = +sessionStorage.getItem('hub.gigsHint') || 0; } catch(e){}
-        if (Date.now() - tried > 10 * 60e3){ try { sessionStorage.setItem('hub.gigsHint', String(Date.now())); } catch(e){} this.signIn('hint'); return 'leaving'; }
-        try { localStorage.setItem('hub.gigsAuto', String(Date.now() + 864e5)); } catch(e){}
-      }
+    if (back_){
       let h = ''; try { h = sessionStorage.getItem('hub.gigsBack') || ''; sessionStorage.removeItem('hub.gigsBack'); } catch(e){}
       history.replaceState(null, '', location.pathname + location.search.replace(/[?&](error|error_code|error_description)=[^&]*/g, '').replace(/^&/, '?') + h);
     }
     this.session = session;
   },
   async boot(){
+    if (Store.mode === 'cloud' && Store.sb && (await this.bootHome()) !== 'legacy') return;
+    return this.bootLegacy();
+  },
+  async ownerId(){
+    if (!this.owner){ const {data, error} = await Store.sb.rpc('surat_owner'); this.owner = (!error && data) || Store.uid; }
+    return this.owner;
+  },
+  async bootHome(){
+    this.cacheLoad();
+    if (this.moved()){ this.home = true; this.email = Store.email; this.state = this.jobs.length ? 'ready' : 'loading'; render(); }
+    let rows;
+    try {
+      await this.ownerId();
+      const {data, error} = await Store.sb.from('tracker_docs').select('id,data');
+      if (error) throw error;
+      rows = data || [];
+    } catch(e){
+      const msg = (e.code || '') + ' ' + (e.message || String(e));
+      // the table isn't there yet (SQL not run): keep using the tracker's old account
+      if (/42P01|PGRST205|tracker_docs|schema cache|does not exist/i.test(msg)){ try { localStorage.removeItem('hub.trackerMoved'); } catch(_){} this.home = false; return 'legacy'; }
+      if (!this.home) return 'legacy';
+      this.state = this.jobs.length ? 'ready' : 'error'; this.err = e.message || String(e); render(); return;
+    }
+    this.home = true; this.email = Store.email;
+    if (!rows.length){
+      this.state = 'loading'; render();
+      rows = await this.migrate();
+      if (!rows){ this.state = 'move'; render(); return; }
+    }
+    this.apply(rows);
+    try { localStorage.setItem('hub.trackerMoved', '1'); } catch(e){}
+    this.state = 'ready'; this.cacheSave(); render();
+  },
+  apply(rows){
+    const parse = v => typeof v === 'string' ? JSON.parse(v) : v;
+    for (const r of rows){
+      const d = parse(r.data);
+      if (r.id === 'gigs' && Array.isArray(d)) this.jobs = d;
+      if (r.id === 'cs' && d && typeof d === 'object'){ this.cs = d; try { localStorage.setItem('content_studio_cache', JSON.stringify(d)); } catch(e){} }
+      if (r.id === 'todos' && Array.isArray(d)) this.todos = d;
+    }
+  },
+  async put(id, data){
+    return Store.sb.from('tracker_docs').upsert({user_id:await this.ownerId(), id, data, updated_at:new Date().toISOString()});
+  },
+  // copy gigs, Studio and To-Dos from the tracker's old account (needs that account's sign-in on this device)
+  async migrate(){
+    const sb = this.client(); let session = this.session;
+    if (!session && sb){ try { ({data:{session}} = await sb.auth.getSession()); } catch(e){} }
+    if (!session) return null;
+    let code = ''; try { code = localStorage.getItem('sidegig_sync_code') || ''; } catch(e){}
+    const hash = code ? await this.sha(code) : session.user.id;
+    try {
+      const got = await Promise.all(['gig_data_v2', 'cs_data', 'todo_data'].map(tb => sb.from(tb).select('data').eq('pass_hash', hash).maybeSingle()));
+      for (const r of got) if (r.error) throw r.error;
+      const parse = v => typeof v === 'string' ? JSON.parse(v) : v;
+      const rows = [['gigs', parse(got[0].data?.data) || []], ['cs', parse(got[1].data?.data) || {}], ['todos', parse(got[2].data?.data) || []]].map(([id, data]) => ({id, data}));
+      for (const r of rows){ const {error} = await this.put(r.id, r.data); if (error) throw error; }
+      toast('Gigs, Studio and To-Dos moved to your Home account');
+      return rows;
+    } catch(e){ this.err = e.message || String(e); toast('Couldn’t move your gigs · ' + this.err); return null; }
+  },
+  // nothing to bring over: start Home's gigs empty
+  async fresh(){
+    for (const [id, data] of [['gigs', []], ['cs', this.cs || {}], ['todos', []]]){ const {error} = await this.put(id, data); if (error) return toast('Couldn’t save · ' + error.message); }
+    this.jobs = this.jobs || []; try { localStorage.setItem('hub.trackerMoved', '1'); } catch(e){}
+    this.state = 'ready'; render();
+  },
+  async bootLegacy(){
     const sb = this.client(); if (!sb){ this.state = 'off'; return; }
     let session = this.session;
     if (session === undefined){ try { ({data:{session}} = await sb.auth.getSession()); } catch(e){} }
-    if (!session){
-      this.state = 'out'; this.cacheLoad(); render();
-      // Gigs and Studio live in the tracker's own account. Connect it once, quietly, with the Google
-      // account Home is signed in with; after that the session is kept, so pages switch without a sign-in.
-      let last = 0; try { last = +localStorage.getItem('hub.gigsAuto') || 0; } catch(e){}
-      if (Store.mode === 'cloud' && Store.email && navigator.onLine && Date.now() - last > 6 * 3600e3){
-        try { localStorage.setItem('hub.gigsAuto', String(Date.now())); } catch(e){}
-        this.signIn(true);
-      }
-      return;
-    }
-    try { localStorage.removeItem('hub.gigsAuto'); } catch(e){}
+    if (!session){ this.state = 'out'; this.cacheLoad(); render(); return; }
     this.email = session.user.email;
     let code = ''; try { code = localStorage.getItem('sidegig_sync_code') || ''; } catch(e){}
     this.hash = code ? await this.sha(code) : session.user.id;
@@ -82,18 +139,19 @@ const Gigs = {
   cacheSave(){ try { localStorage.setItem('sidegig_cloud_cache', JSON.stringify(this.jobs)); } catch(e){} },
   async save(){
     this.cacheSave();
+    if (Demo.on) return;
+    if (this.home){ const {error} = await this.put('gigs', this.jobs); if (error) toast('Couldn’t save · ' + error.message); return; }
     if (!this.hash) return toast('Connect Side Gigs to save');
     const {error} = await this.sb.from('gig_data_v2').upsert({pass_hash:this.hash, data:this.jobs, updated_at:new Date().toISOString()});
     if (error) toast('Couldn’t save · ' + error.message);
   },
-  async signIn(silent){
+  // the tracker's old Google sign-in: only needed once, to bring gigs over (or while the SQL isn't run)
+  async signIn(){
     try { localStorage.setItem('hub.oauth', 'gigs'); } catch(e){}
     const sb = this.client(); if (!sb) return toast('Side Gigs isn’t set up');
-    // silent: no account picker, Google answers straight away when this account was used here before
     const em = Store.email || Store.lastUser()?.email || '';
-    const q = silent === true && em ? {prompt:'none', login_hint:em} : silent === 'hint' && em ? {login_hint:em} : em ? {prompt:'select_account', login_hint:em} : {prompt:'select_account'};
     try { if (!/access_token|error=/.test(location.hash)) sessionStorage.setItem('hub.gigsBack', location.hash); } catch(e){}
-    await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname, queryParams:q}});
+    await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname, queryParams:em ? {prompt:'select_account', login_hint:em} : {prompt:'select_account'}}});
   },
   async signOut(){ await this.sb?.auth.signOut(); this.email = null; this.hash = null; this.jobs = []; this.state = 'out'; render(); },
 
@@ -115,6 +173,7 @@ const Gigs = {
 
   /* ---------- tiles on Home ---------- */
   homeTile(){
+    if (this.state === 'move') return `${th('brief', 'Side gigs', arrowTo('tab', 'data-tab="gigs"'))}<div class="dm" style="margin:8px 0 12px">One last step: bring your gigs over to your Home account.</div><button class="newb sm" data-act="tab" data-tab="gigs">${I('move', 13, 2)}Bring them over</button>`;
     if (this.state === 'off' || this.state === 'out') return `${th('brief', 'Side gigs')}<div class="dm" style="margin:8px 0 12px">Connect your tracker account to see your gigs here.</div><button class="newb sm" data-act="gigsSignIn">${I('link', 13, 2)}Connect</button>`;
     const by = c => this.jobs.filter(j => this.colOf(j) === c);
     const work = [...by('working'), ...by('finished')];
@@ -138,9 +197,10 @@ const Gigs = {
   /* ---------- the Gigs page ---------- */
   view(){
     const desk = innerWidth >= 760;
-    const head = desk ? `<div class="ph"><div><h1>Side Gigs</h1><p>${this.sub()}</p></div><div class="r">${this.email ? `<div class="srch sm"><span>${I('search', 15)}</span><input id="gigSearch" placeholder="Search gigs" value="${esc(this.q)}" autocomplete="off"></div><button class="newb" data-act="gigNew">${I('plus', 16, 2.4)}Add gig</button>` : ''}</div></div>`
-      : `<div class="ptop"><h1>Gigs</h1>${this.email ? `<button class="circ" data-act="gigNew" aria-label="Add gig">${I('plus', 17, 2.2)}</button>` : ''}</div><p class="psub">${this.sub()}</p>`;
+    const head = desk ? `<div class="ph"><div><h1>Side Gigs</h1><p>${this.sub()}</p></div><div class="r">${this.email && this.state !== 'move' ? `<div class="srch sm"><span>${I('search', 15)}</span><input id="gigSearch" placeholder="Search gigs" value="${esc(this.q)}" autocomplete="off"></div><button class="newb" data-act="gigNew">${I('plus', 16, 2.4)}Add gig</button>` : ''}</div></div>`
+      : `<div class="ptop"><h1>Gigs</h1>${this.email && this.state !== 'move' ? `<button class="circ" data-act="gigNew" aria-label="Add gig">${I('plus', 17, 2.2)}</button>` : ''}</div><p class="psub">${this.sub()}</p>`;
     if (this.state === 'off' || this.state === 'out') return `<div id="banner"></div>${head}<div class="tile connect">${I('brief', 28)}<h3>Connect your Side Gigs</h3><p class="muted">Your gigs, Studio videos and old To-Dos live in the tracker’s own account. Sign in with the Google account you used there.</p><button class="newb lg" data-act="gigsSignIn">${I('link', 15, 2)}Connect with Google</button></div>`;
+    if (this.state === 'move') return `<div id="banner"></div>${head}<div class="tile connect">${I('move', 28)}<h3>Bring your gigs over</h3><p class="muted">Gigs, Studio videos and old To-Dos now live in your Home account, so you only sign in once. Connect the tracker’s old account one last time to copy them across.</p><button class="newb lg" data-act="gigsSignIn">${I('link', 15, 2)}Connect old account</button><button class="chip" style="margin-top:10px" data-act="gigsFresh">Start with no gigs</button></div>`;
     if (this.state === 'error') return `<div id="banner"></div>${head}<div class="tile connect"><h3>Couldn’t load your gigs</h3><p class="muted">${esc(this.err || '')}</p><button class="newb" data-act="reload">Try again</button></div>`;
     const q = this.q.trim().toLowerCase();
     const js = this.jobs.filter(j => !q || [j.job, j.platform, j.pay, j.notes, j.payment].join(' ').toLowerCase().includes(q));

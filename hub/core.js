@@ -65,6 +65,9 @@ const Store = {
     if (error){ if (isNetErr(error) && Cache.read()) return this.openCached(); return Auth.showProblem(error.message || String(error)); }
     if (!ok) return Auth.showDenied(this.email);
     this.mode = 'cloud'; Auth.ready();
+    // Studio sent you here to sign in: go straight back to it
+    { let back = null; try { back = localStorage.getItem('return_to'); } catch(e){}
+      if (back && /\/studio\//.test(back) && back.startsWith(location.origin) && Gigs.moved()){ try { localStorage.removeItem('return_to'); } catch(e){} return location.replace(back); } }
     if (!(await this.load(true))) return;
     this.subscribe(); openFromHash(); DL.load(); PL.cached(); PL.load(true); Gigs.boot();
   },

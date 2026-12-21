@@ -437,7 +437,7 @@ function viewSettings(){
   return `<div id="banner"></div><div class="ph"><div><h1>Settings</h1><p>Accounts, reminders and your data</p></div></div>
   <div class="setg"><div class="tile">${th('user', 'Accounts')}
       <div class="srow st"><span class="sic">${I('tasks', 18)}</span><span class="mid"><b>Tasks, habits, focus, Mail, 2027</b><small>${esc(Store.email || '')}</small></span><button class="chip" data-act="signOut">Sign out</button></div>
-      <div class="srow st"><span class="sic">${I('brief', 18)}</span><span class="mid"><b>Side Gigs and Studio</b><small>${Gigs.email ? esc(Gigs.email) : 'Not connected'}</small></span>${Gigs.email ? '<button class="chip" data-act="gigsSignOut">Sign out</button>' : '<button class="chip pri" data-act="gigsSignIn">Connect</button>'}</div></div>
+      <div class="srow st"><span class="sic">${I('brief', 18)}</span><span class="mid"><b>Side Gigs and Studio</b><small>${Gigs.home ? 'Kept in your Home account' : Gigs.email ? esc(Gigs.email) : 'Not connected'}</small></span>${Gigs.home ? (Gigs.state === 'move' ? '<button class="chip pri" data-act="gigsSignIn">Bring over</button>' : '') : Gigs.email ? '<button class="chip" data-act="gigsSignOut">Sign out</button>' : '<button class="chip pri" data-act="gigsSignIn">Connect</button>'}</div></div>
     <div class="tile">${th('bell', 'Reminders')}
       ${row('notifySheet', 'bell', 'Notifications', 'Task reminders, habits, focus, morning plan')}
       ${row('widgetSheet', 'phone', 'Home screen widget', 'Tick off tasks and habits from your iPhone')}

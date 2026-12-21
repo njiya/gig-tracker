@@ -28,3 +28,7 @@
 - **Habits** are the ones in My 2027 (`planner/`, table `planner_docs`, docs `core` + `log`). Ticking one on Home writes to the same check-in log, so both pages agree. Add or change habits in My 2027.
 - **Bills & subscriptions** come from Dompet (`dompet_docs`). They show in Today, Scheduled, the week board and their own list under Tasks. Auto-pay ones are listed too, marked Auto-pay.
 - **Gigs and Studio** use the tracker's own account. Home connects it once in the background with the same Google account, so you don't sign in again when you switch pages. My 2027 and Mail share Home's sign-in.
+
+### One sign-in for Gigs and Studio
+Gigs, Studio and the old To-Dos live in Home's Supabase project (table `tracker_docs`, rows `gigs`, `cs`, `todos`, owned by `surat_owner()`).
+Set up once with `hub/supabase/tracker-docs.sql` in the Beres/Dompet project. The first time Home opens after that, it copies the data from the tracker's old project (asking to connect the old account once if this device isn't signed in to it). Until the SQL is run, Home and Studio keep using the old project. The classic tracker (`classic/`) still reads the old project.
