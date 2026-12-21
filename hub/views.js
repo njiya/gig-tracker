@@ -469,16 +469,53 @@ function keysSheet(){
 }
 
 /* ---------- sign-in screens ---------- */
-const Auth = {
-  shell(html){ document.body.classList.add('signedout'); $('#app').innerHTML = `<div class="authcard"><div class="authbox"><span class="logo big">${I('star', 26, 2.2)}</span>${html}</div></div>`; },
-  showLogin(){
-    this.shell(`<h1>Welcome back</h1><p class="muted">Tasks, habits, focus, mail and side gigs in one place.</p>
-      <button class="newb lg gbtn" data-act="googleSignIn"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg>Sign in with Google</button>
-      <p class="muted sm">Use the same Google account as Beres, Dompet and Mail.</p>`);
+/* ---------- signed out: the sky landing ---------- */
+const Sky = {
+  // the sky follows the time of day
+  phase(h = new Date().getHours()){ return h >= 5 && h < 7 ? 'dawn' : h >= 7 && h < 11 ? 'morning' : h >= 11 && h < 15 ? 'noon' : h >= 15 && h < 18 ? 'dusk' : 'night'; },
+  hello(h = new Date().getHours()){ return h >= 4 && h < 11 ? 'Good morning' : h >= 11 && h < 15 ? 'Good afternoon' : h >= 15 && h < 19 ? 'Good evening' : 'Good night'; },
+  html(){
+    let stars = '';
+    for (let i = 0; i < 70; i++) stars += `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 46).toFixed(1)}%;animation-delay:${(-Math.random() * 3).toFixed(2)}s;opacity:${(.3 + Math.random() * .7).toFixed(2)}"></i>`;
+    const ph = new URLSearchParams(location.search).get('sky') || this.phase();
+    return `<div class="sky" data-ph="${esc(ph)}" aria-hidden="true"><div class="stars">${stars}</div>
+      <div class="cl" style="top:18%;width:140px;animation-duration:48s;animation-delay:-10s"></div><div class="cl" style="top:30%;width:90px;animation-duration:36s;animation-delay:-25s"></div><div class="cl" style="top:12%;width:200px;animation-duration:60s;animation-delay:-40s"></div>
+      <div class="sun"></div>
+      <svg class="hills" viewBox="0 0 1440 300" preserveAspectRatio="none"><path class="h1" d="M0 160 C240 90 420 200 720 140 S1200 70 1440 150 V300 H0Z"/><path class="h2" d="M0 220 C300 150 520 260 860 200 S1260 170 1440 220 V300 H0Z"/></svg></div>`;
   },
-  showDenied(email){ this.shell(`<h1>Not on the list</h1><p class="muted"><b>${esc(email)}</b> isn’t allowed. Add it to <code>dompet_members</code> in Supabase, then sign in again.</p><button class="ghost" data-act="signOut">Use another account</button>`); },
-  showProblem(msg){ this.shell(`<h1>Can’t reach your tasks</h1><p class="muted">${esc(msg)}</p><div class="btnrow" style="max-width:340px;width:100%"><button class="btn" data-act="signOut">Sign out</button><button class="btn pri" data-act="reload">Try again</button></div>`); },
-  ready(){ document.body.classList.remove('signedout'); }
+  clock(){ const d = new Date(), h = d.getHours(); return `${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]} · ${h % 12 || 12}:${pad(d.getMinutes())} ${h < 12 ? 'AM' : 'PM'}`; },
+  timers:[],
+  stop(){ this.timers.forEach(t => { clearInterval(t); clearTimeout(t); }); this.timers = []; },
+  start(text){
+    this.stop();
+    const ty = $('#skyType'), ck = $('#skyClock'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (ck) this.timers.push(setInterval(() => { ck.textContent = this.clock(); }, 15000));
+    if (ty){
+      if (still) ty.textContent = text;
+      else { let i = 0; const iv = setInterval(() => { ty.textContent = text.slice(0, ++i); if (i >= text.length) clearInterval(iv); }, 65); this.timers.push(iv); }
+    }
+    document.querySelectorAll('.skylist .skr').forEach((el, k) => this.timers.push(setTimeout(() => el.classList.add('ok'), still ? 0 : 1400 + text.length * 65 + k * 700)));
+  }
+};
+const GLOGO = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+const Auth = {
+  shell(html, typed){
+    document.body.classList.add('signedout');
+    $('#app').innerHTML = `${Sky.html()}<div class="skywrap"><div class="skyclock" id="skyClock">${Sky.clock()}</div>
+      <h1 class="skyh"><span id="skyType"></span><span class="cur"></span></h1>${html}</div>`;
+    Sky.start(typed || '');
+  },
+  showLogin(){
+    const last = Store.lastUser(), first = (last?.name || '').trim().split(/\s+/)[0];
+    const row = (t, m) => `<div class="skr"><span class="cb">${I('check', 11, 3.2)}</span><span>${t}</span><em>${m}</em></div>`;
+    this.shell(`<p class="skysub">${last ? 'Welcome back. Here’s what’s waiting for you today.' : 'Tasks, habits, focus, mail and side gigs in one place.'}</p>
+      <div class="skylist">${row('Habits from My 2027', '2027')}${row('Today’s tasks', 'Tasks')}${row('Bills and subscriptions', 'Dompet')}</div>
+      <button class="skybtn" data-act="googleSignIn">${GLOGO}Continue with Google</button>
+      <p class="skyfine">Use the same Google account as Beres, Dompet and Mail. One sign-in opens every page.</p>`, `${Sky.hello()}${first ? ', ' + first : ''}.`);
+  },
+  showDenied(email){ this.shell(`<div class="skycard"><p><b>${esc(email)}</b> isn’t allowed. Add it to <code>dompet_members</code> in Supabase, then sign in again.</p><button class="skybtn" data-act="signOut">Use another account</button></div>`, 'Not on the list.'); },
+  showProblem(msg){ this.shell(`<div class="skycard"><p>${esc(msg)}</p><div class="btnrow"><button class="btn" data-act="signOut">Sign out</button><button class="btn pri" data-act="reload">Try again</button></div></div>`, 'Can’t reach your tasks.'); },
+  ready(){ Sky.stop(); document.body.classList.remove('signedout'); }
 };
 
 /* ---------- render ---------- */

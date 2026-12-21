@@ -569,3 +569,58 @@ body.signedout #top,body.signedout #dock{display:none}
 .bsum>div:first-child small{color:var(--darkMut)}
 .bsum small{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
 .bsum b{font-size:17px;letter-spacing:-.02em}
+
+/* ---------- signed out: sky landing (follows the time of day) ---------- */
+body.signedout{overflow:hidden}
+body.signedout #app{padding:0;max-width:none}
+.sky{position:fixed;inset:0;overflow:hidden;--ink:#fff;--sub:#ffffffd9;background:linear-gradient(180deg,#2a2140 0%,#5b3fa0 45%,#e9a7c9 82%,#ffd5b8 100%)}
+.sky[data-ph=dawn]{background:linear-gradient(180deg,#2a2140 0%,#6a4fc0 40%,#f3a7c9 78%,#ffd9b8 100%)}
+.sky[data-ph=morning]{background:linear-gradient(180deg,#9db8ff 0%,#cbb8ff 52%,#ffe3d3 100%)}
+.sky[data-ph=noon]{background:linear-gradient(180deg,#7fa6ff 0%,#b9cdff 55%,#efe9ff 100%)}
+.sky[data-ph=night]{background:linear-gradient(180deg,#120e26 0%,#241c44 50%,#47357d 100%)}
+.stars i{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:skytw 3s ease-in-out infinite}
+.sky[data-ph=morning] .stars,.sky[data-ph=noon] .stars{display:none}
+.sky[data-ph=dawn] .stars{opacity:.5}
+@keyframes skytw{50%{opacity:.15}}
+.sky .cl{position:absolute;left:0;height:26px;border-radius:999px;background:#ffffff40;filter:blur(1px);animation:skydr linear infinite}
+.sky[data-ph=night] .cl{background:#ffffff14}
+.sky[data-ph=morning] .cl,.sky[data-ph=noon] .cl{background:#ffffffa6}
+@keyframes skydr{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.sky .sun{position:absolute;left:50%;bottom:22%;width:180px;height:180px;margin-left:-90px;border-radius:50%;background:radial-gradient(circle,#fff3d6,#ffc6a0 60%,#ffc6a000 72%);animation:skysun 8s ease-out both}
+.sky[data-ph=morning] .sun{bottom:auto;top:58%;background:radial-gradient(circle,#fffbe8,#ffe1a8 58%,#ffe1a800 72%)}
+.sky[data-ph=noon] .sun{left:78%;bottom:auto;top:10%;width:150px;height:150px;background:radial-gradient(circle,#fffef4,#fff0b8 55%,#fff0b800 72%);animation:none}
+.sky[data-ph=night] .sun{left:80%;bottom:auto;top:12%;width:84px;height:84px;margin-left:-42px;background:radial-gradient(circle at 38% 38%,#fbf7ff,#ddd3f5 60%,#ddd3f500 72%);box-shadow:0 0 80px 10px #cbb8ff33;animation:none}
+@keyframes skysun{from{transform:translateY(120px);opacity:.2}}
+.sky .hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:34%}
+.sky .h1{fill:#3a2a66;opacity:.55}.sky .h2{fill:#2a2140}
+.sky[data-ph=morning] .h1,.sky[data-ph=noon] .h1{fill:#a48be0;opacity:.6}
+.sky[data-ph=morning] .h2,.sky[data-ph=noon] .h2{fill:#6a54a8}
+.sky[data-ph=night] .h1{fill:#2a2150;opacity:.8}.sky[data-ph=night] .h2{fill:#0f0b20}
+.skywrap{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:11vh 20px 24px;text-align:center;color:#fff;overflow:auto}
+.sky[data-ph=morning]~.skywrap,.sky[data-ph=noon]~.skywrap{color:var(--ink)}
+.skyclock{font-size:14px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.8;animation:skyin .8s both}
+.skyh{font-size:clamp(40px,6vw,78px);font-weight:700;letter-spacing:-.04em;line-height:1.04;margin:14px 0 10px;min-height:1.05em}
+.skyh .cur{display:inline-block;width:3px;height:.82em;background:currentColor;margin-left:4px;vertical-align:-.06em;animation:skybk 1s steps(1) infinite}
+@keyframes skybk{50%{opacity:0}}
+.skysub{font-size:17px;opacity:.88;max-width:460px;line-height:1.5;animation:skyin .8s .3s both}
+.skylist{margin:26px 0 24px;background:#ffffffeb;color:var(--ink);border-radius:24px;padding:8px 18px;width:min(360px,100%);text-align:left;box-shadow:0 30px 60px -25px #2a214099;animation:skyin .9s .5s both}
+.skylist .skr{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14.5px;border-top:1px solid var(--line)}
+.skylist .skr:first-child{border-top:0}
+.skylist .cb{width:19px;height:19px;border-radius:6px;border:1.6px solid var(--ckb);display:grid;place-items:center;flex:none;color:#fff;transition:background .3s,border-color .3s}
+.skylist .cb svg{opacity:0;transform:scale(.4);transition:.3s cubic-bezier(.3,1.6,.5,1)}
+.skylist .skr.ok .cb{background:var(--ink);border-color:var(--ink)}
+.skylist .skr.ok .cb svg{opacity:1;transform:none}
+.skylist .skr span:nth-child(2){transition:color .3s}
+.skylist .skr.ok span:nth-child(2){color:var(--mut);text-decoration:line-through}
+.skylist em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mut)}
+.skybtn{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 24px 0 16px;border-radius:999px;border:0;background:#fff;color:var(--ink);font:600 15.5px/1 var(--font),system-ui,sans-serif;cursor:pointer;box-shadow:0 14px 34px -14px #1e183099;transition:transform .2s;animation:skyin .9s .7s both}
+.skybtn:hover{transform:translateY(-2px)}
+.skybtn svg{background:#fff;border-radius:50%;padding:3px;width:26px;height:26px}
+.sky[data-ph=morning]~.skywrap .skybtn,.sky[data-ph=noon]~.skywrap .skybtn{background:var(--ink);color:#fff}
+.skyfine{font-size:12.5px;opacity:.8;margin-top:14px;max-width:340px;line-height:1.5;animation:skyin .9s .9s both}
+.skycard{margin-top:18px;background:#ffffffeb;color:var(--ink);border-radius:24px;padding:22px;width:min(400px,100%);display:flex;flex-direction:column;gap:14px;align-items:center;box-shadow:0 30px 60px -25px #2a214099}
+.skycard .skybtn{background:var(--ink);color:#fff;animation:none}
+.skycard .btnrow{width:100%}
+@keyframes skyin{from{opacity:0;transform:translateY(14px)}}
+@media (max-width:759px){.skywrap{padding-top:9vh}.skysub{font-size:15.5px}.sky .sun{bottom:24%}}
+@media (prefers-reduced-motion:reduce){.sky *,.skywrap *{animation:none!important}}

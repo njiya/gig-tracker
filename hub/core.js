@@ -59,7 +59,7 @@ const Store = {
   lastUser(){ try { return JSON.parse(localStorage.getItem('beres.lastUser') || 'null'); } catch(e){ return null; } },
   async start(session){
     this.uid = session.user.id; this.email = session.user.email; { const m = session.user.user_metadata || {}; this.name = m.full_name || m.name || ''; this.pic = m.avatar_url || m.picture || ''; }
-    try { localStorage.setItem('beres.lastUser', JSON.stringify({uid:this.uid, email:this.email})); } catch(e){}
+    try { localStorage.setItem('beres.lastUser', JSON.stringify({uid:this.uid, email:this.email, name:this.name})); } catch(e){}
     let ok, error;
     try { ({data:ok, error} = await this.sb.rpc('dompet_is_member')); } catch(e){ error = e; }
     if (error){ if (isNetErr(error) && Cache.read()) return this.openCached(); return Auth.showProblem(error.message || String(error)); }
