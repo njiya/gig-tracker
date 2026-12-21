@@ -638,5 +638,12 @@ body.signedout #app{padding:0;max-width:none}
 .t-money .mbar i.hi{background:var(--red)}
 .t-money .dm{font-size:12px}
 .bento .t-mail,.bento .t-money{min-height:0}
-.t-year .wk{flex:1;max-height:150px}.t-year .big{margin-top:auto!important;padding-top:10px}
+.t-year .wk{flex:1;max-height:110px}.t-year .big{margin-top:auto!important;padding-top:10px}
 @media (max-width:759px){.t-money .mon b{font-size:14px;white-space:nowrap}.t-money .mon{gap:4px}.t-mail .mrow{flex-direction:column;align-items:flex-start;gap:2px}}
+
+/* Home: coming up as three day columns */
+.t-up .u3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px;flex:1}
+.t-up .ucol{min-height:0;background:var(--soft);border-radius:16px;padding:10px}
+.t-up .ucol .card{background:var(--surf)}
+.t-up .ucol .dh b{font-size:22px}
+@media (max-width:759px){.t-up .u3{grid-template-columns:1fr;gap:8px}.t-up .ucol .addc{display:none}}

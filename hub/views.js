@@ -175,7 +175,6 @@ function viewHome(){
   const sub = things ? `${things} thing${things === 1 ? '' : 's'} today${bills.length ? `, ${bills.length} bill${bills.length === 1 ? '' : 's'} due` : ''}.` : doneN ? 'All done for today.' : 'A clear day.';
   const shown = [...over, ...todays].slice(0, 7);
   const mail = Mail.threads(), mu = mail.filter(x => x.unread).length;
-  const up = [1, 2, 3].map(i => addDays(t, i)).flatMap(dd => open().filter(x => x.due === dd).sort(sortTasks).map(x => ({x, dd}))).slice(0, 4);
   const best = hs.reduce((a, h) => Math.max(a, habitStreak(h)), 0);
   const billSum = billsWeek.reduce((a, o) => a + (o.dir === 'out' ? +o.amount || 0 : 0), 0);
   return `<div id="banner"></div>
@@ -198,8 +197,11 @@ function viewHome(){
     <a class="tile t-money" href="${HUB_CONFIG.links.dompet}" target="_blank" rel="noopener">${moneyTile()}</a>
     <a class="tile t-studio" href="${HUB_CONFIG.links.studio}">${Gigs.studioTile()}</a>
     <a class="tile dark t-year" href="${HUB_CONFIG.links.planner}">${yearTile()}</a>
-    <div class="tile t-up" data-act="tasksView" data-v="week">${th('cal', 'Coming up', arrowTo('tasksView', 'data-v="week"'))}
-      <div class="sl">${up.map(({x, dd}) => `<div data-act="openTask" data-id="${x.id}"><b class="dd">${WD[parseD(dd).getDay()]}</b><span class="nm">${esc(x.title)}</span><span>${x.time ? timeLabel(x.time) : ''}</span></div>`).join('') || '<div class="muted sm">Nothing in the next 3 days.</div>'}</div></div>
+    <div class="tile t-up">${th('cal', 'Coming up', arrowTo('tasksView', 'data-v="week"'))}
+      <div class="u3">${[1, 2, 3].map(i => { const dd = addDays(t, i), pd = parseD(dd), l = open().filter(x => x.due === dd).sort(sortTasks), bl = DL.due(dd, true).filter(o => o.due === dd);
+        return `<div class="col drop ucol" data-drop="${dd}"><div class="dh"><b>${pd.getDate()}</b><span>${i === 1 ? 'Tomorrow' : ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][pd.getDay()]}</span></div>
+          ${l.map(kanTask).join('')}${bl.map(kanBill).join('')}${!l.length && !bl.length ? '<div class="free">Free day</div>' : ''}
+          <button class="addc" data-act="addOn" data-d="${dd}">${I('plus', 14)}Add</button></div>`; }).join('')}</div></div>
   </div>`;
 }
 function moneyTile(){
