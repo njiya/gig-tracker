@@ -59,7 +59,8 @@ const ACT = {
   qToday: el => { const t = S.items[el.dataset.id]; const n = {...t, due:today()}; n.remindAt = remindAtOf(n); put(n); render(); toast('Moved to today', {label:'Undo', fn:() => { put({...t}); render(); }}); },
   qDate: el => { if (S.dp && S.dp.id === el.dataset.id) return closeDatePop(); openDatePop(el.dataset.id, el); },
   dpNav: el => { const [y, m] = S.dp.month.split('-').map(Number), d = new Date(y, m - 1 + +el.dataset.n, 1); S.dp.month = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; drawDatePop(); },
-  dpPick: el => { const t = S.items[S.dp.id], due = el.dataset.d || null; closeDatePop(); if (!t || t.due === due) return; const n = {...t, due}; n.remindAt = remindAtOf(n); put(n); render(); toast(due ? `Moved to ${dayLabel(due, true)}` : 'Date cleared', {label:'Undo', fn:() => { put({...t}); render(); }}); },
+  dfOpen: el => openDateField(el),
+  dpPick: el => { if (S.dp?.field){ const f = $('#' + S.dp.field), b = S.dp.btn; if (S.dp.q !== 'paid' && S.dp.q !== 'req' || el.dataset.d) f.value = el.dataset.d || ''; if (b) b.querySelector('span').textContent = dfLabel(f.value); closeDatePop(); return; } const t = S.items[S.dp.id], due = el.dataset.d || null; closeDatePop(); if (!t || t.due === due) return; const n = {...t, due}; n.remindAt = remindAtOf(n); put(n); render(); toast(due ? `Moved to ${dayLabel(due, true)}` : 'Date cleared', {label:'Undo', fn:() => { put({...t}); render(); }}); },
   qFocus: el => { S.ui.focusTask = el.dataset.id; S.ui.tab = 'focus'; render(); scrollTo(0, 0); },
   wk: el => { const n = +el.dataset.n; S.ui.wk = n === 0 ? 0 : Math.max(0, (S.ui.wk || 0) + n); render(); },
   toggleDone: () => { S.ui.showDone = !S.ui.showDone; render(); },
@@ -120,6 +121,7 @@ const ACT = {
   fsSave: () => { const w = Math.min(180, Math.max(1, parseInt($('#fsW').value) || 25)), b = Math.min(60, Math.max(1, parseInt($('#fsB').value) || 5)), g = Math.min(720, Math.max(10, parseInt($('#fsG')?.value) || 120)); saveSettings({focus:{...(settings().focus || {}), work:w, brk:b, goal:g}}); closeSheet(); render(); toast('Saved'); },
 
   /* gigs */
+  gigView: el => { try { localStorage.setItem('hub.gigView', el.dataset.v); } catch(e){} render(); },
   gigNew: () => Gigs.sheet(),
   gigOpen: el => Gigs.sheet(el.dataset.id),
   gigCol: el => { Gigs.col = el.dataset.c; render(); },
