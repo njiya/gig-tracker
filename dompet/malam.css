@@ -434,7 +434,7 @@ html.skypause #street *,#street.rest *{animation-play-state:paused!important}
 .say{position:relative;max-width:1480px;margin:0 auto;padding:88px 40px 0;color:var(--hi);transition:color .6s linear}
 .say .big{font:400 76px/1 var(--serif);letter-spacing:-.02em;white-space:nowrap}
 .say .big.hidden{filter:blur(16px)}
-.say p{margin:6px 0 0;font-size:16px;max-width:520px}
+.say p{margin:6px 0 0;font-size:16px;line-height:1.45;max-width:520px}.say p b{font-weight:600}
 .topbar{position:fixed;inset:0 0 auto;z-index:12;color:var(--hi);transition:background-color .2s var(--ease),color .2s var(--ease)}
 .topbar.solid{background:#0f1730;color:#fff;box-shadow:0 1px 0 var(--line)}
 .tin{max-width:1480px;margin:0 auto;padding:14px 40px;display:flex;align-items:center;gap:22px}
@@ -770,3 +770,4 @@ h2 .linkbtn{color:var(--acc);font:600 13.5px Figtree,system-ui;letter-spacing:0;
 .boom svg{position:absolute;width:200px;height:200px;margin:-100px 0 0 -100px;overflow:visible}
 .boom path{stroke-dasharray:26 100;animation:boom 1.1s var(--ease) both;animation-delay:inherit}
 @keyframes boom{0%{stroke-dashoffset:26;opacity:1}55%{opacity:1}100%{stroke-dashoffset:-62;opacity:0}}
+@media (max-width:400px){.ystats{grid-template-columns:1fr 1fr}}
