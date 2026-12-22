@@ -50,8 +50,6 @@ kbd{font:11px var(--mono);color:var(--t3);border:1px solid var(--line);border-ra
 .toast.show{opacity:1}
 .toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px}
 .toast .tact{all:unset;cursor:pointer;font-weight:600;color:var(--acc);padding:2px 4px}
-.toast:has(.kit-head){display:flex;align-items:center;gap:10px}
-.toast .kit-head{display:inline-block;margin:-6px -4px;width:28px;height:26px;flex:none}
 
 /* ---------- controls ---------- */
 .iconbtn{border:0;background:var(--raise);color:var(--t2);width:32px;height:32px;border-radius:8px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;transition:background-color .15s var(--ease),color .15s var(--ease)}
@@ -166,38 +164,8 @@ textarea.box{width:100%;min-height:180px;border:0;border-radius:9px;background:v
 .shake{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 body.signedout nav.tabs,body.signedout .fab{display:none}
-.authcard{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:20px}
-.authcard h1{font:400 40px/1.1 var(--serif);margin:4px 0 0}
-.authcard p{max-width:320px;margin:4px 0 14px;color:var(--t2)}
-.authcard code{background:var(--raise);padding:1px 5px;border-radius:4px;font:12.5px var(--mono)}
-.gbtn{max-width:300px}
-.scatter{display:none}
-
-/* cat kit: ink recoloured for the sky */
-svg.kit{overflow:visible;display:block}
-[id^=ck-] path[fill="#fff"]{fill:var(--catpaper,#fff)}
-[id^=ck-] path[fill="#0d3593"]{fill:var(--catink,#0d3593)}
-[id^=ck-] path[fill="#c9d6f2"]{fill:var(--catshade,#c9d6f2)}
-html[data-tone=dark]{--catpaper:#1f1f26;--catink:#e8e4da;--catshade:#3a3a46}
-svg.kit .kit-zz{font:500 30px Figtree,system-ui;fill:var(--t2)}
-svg.kit .kit-zz text{animation:kitzz 2.5s steps(30,end) infinite;opacity:0}
-svg.kit .kit-zz text:nth-child(2){animation-delay:.8s}svg.kit .kit-zz text:nth-child(3){animation-delay:1.6s}
-@keyframes kitzz{0%{opacity:0;transform:translate(0,6px)}25%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
-svg.kit-sleep use{animation:kitbreathe 2.5s steps(30,end) infinite;transform-origin:0 0}
-@keyframes kitbreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.035)}}
-.kit-loading{width:140px;height:138px;margin:0 auto 10px}
-.kit-empty,.empty svg.kit.empty-art{width:120px;height:68px;margin:0 auto 10px}
-svg.kit-sleep.kit-empty{width:100px;height:66px}
-svg.kit.auth-dompi{width:180px;height:119px}
-.signedout .wrap{padding-top:0}
-.kit-pop{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));width:130px;height:128px;margin-left:-65px;z-index:95;pointer-events:none;transition:opacity .4s var(--ease),transform .4s var(--ease)}
-.kit-pop.out{opacity:0;transform:translateY(10px)}
-.kit-logo{display:none}
-.sticker{display:block;margin:0 auto 10px;height:84px;width:auto;opacity:.9}
-[data-tone=dark] .sticker{filter:invert(1) hue-rotate(180deg) brightness(.92)}
 .fx{position:fixed;top:-40px;z-index:40;pointer-events:none;font-size:22px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(var(--r,360deg))}}
-.dompi,.ink.dompi{display:none}
 
 .spend{width:100%;height:auto;display:block;overflow:visible}
 .spend .ax{font:10.5px var(--mono);fill:var(--t3)}
@@ -307,7 +275,6 @@ button.d{cursor:pointer}
 /* ---------- desktop ---------- */
 @media (min-width:1000px){
   .toast{bottom:32px}
-  .kit-pop{bottom:40px;left:auto;right:120px}
   .back{align-items:center;padding:24px}
   .sheet{max-width:560px;max-height:88vh;border-radius:16px;padding:20px 24px 22px;border-bottom:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.35)}
   .grab{display:none}
@@ -773,3 +740,35 @@ h2 .linkbtn{color:var(--acc);font:600 13.5px Figtree,system-ui;letter-spacing:0;
   .fl .scan{display:none}.qks{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:12px -18px 0;padding:0 18px}.qks h4{display:none}.qks button{width:auto;flex:none;gap:8px;border:0;background:#e9dcc0;border-radius:99px;padding:8px 14px;font-size:13px}
   .catgrid{gap:6px}.catgrid button{font-size:11.5px;padding:10px 1px 8px}.catgrid .lw{font-size:10px;letter-spacing:-.03em;padding-inline:0}
 }
+
+/* ---------- signed out: the whole screen is the street, with one stall in the middle ---------- */
+.signedout{overflow-x:hidden;padding:0!important}
+.signedout #banner{display:none}
+.signedout .hero{position:fixed;inset:0;height:auto}
+.signedout .topbar.solid{background:none;box-shadow:none;color:var(--hi)}
+.signedout .brand{display:none}
+.signedout .wrap{max-width:none;min-height:100vh;min-height:100svh;padding:64px 18px;display:grid;place-items:center}
+.signedout #app{display:grid;place-items:center;width:100%}
+.signedout .skyl .haze,.signedout .skyl .rain,.signedout .skyl .flash{bottom:18px}
+.authcard{position:relative;width:min(400px,100%);padding-top:40px}
+.authcard::before{content:"";position:absolute;z-index:1;left:-14px;right:-14px;top:0;height:62px;border-radius:12px 12px 0 0;background:linear-gradient(90deg,#d6453d 50%,#f6ead2 50%) 0 0/calc(100%/5.5) 100%;
+  -webkit-mask:radial-gradient(50% 17px at 50% 45px,#000 97%,#0000) 0 0/calc(100%/11) 100%,linear-gradient(#000 0 0) 0 0/100% 45px no-repeat;mask:radial-gradient(50% 17px at 50% 45px,#000 97%,#0000) 0 0/calc(100%/11) 100%,linear-gradient(#000 0 0) 0 0/100% 45px no-repeat}
+.authcard .sin{background:var(--cream);color:var(--inkc);border-radius:0 0 22px 22px;padding:58px 34px 34px;text-align:center}
+.authcard h1{font:400 58px/1 var(--serif);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.authcard p,.authcard .muted{color:#62566a;font-size:15px;margin:8px 0 0;overflow-wrap:anywhere}
+.authcard p:has(+ .btn){margin-bottom:24px}
+.authcard code{background:#e9dcc0;padding:1px 5px;border-radius:4px;font:12.5px var(--mono)}
+.authcard .btn{width:100%;min-height:52px;font-size:16px}
+.authcard .btn:not(.pri){background:#e9dcc0;color:var(--inkc);border-color:transparent}
+.authcard .btn:focus-visible{outline:3px solid var(--inkc);outline-offset:2px}
+.authcard .btnrow{margin-top:24px}
+.authcard:has(.btnrow) h1,.authcard:has(code) h1{font-size:38px}
+.hang{position:absolute;z-index:0;top:44px;width:34px;height:104px;overflow:visible}.hang.l{left:-46px}.hang.r{right:-46px}
+@media (max-width:560px){.hang{display:none}.authcard .sin{padding:52px 24px 26px}}
+
+/* ---------- night market drawings for empty pages, and the fireworks ---------- */
+.art{display:block;width:132px;height:84px;margin:0 auto 14px;overflow:visible}
+.boom{position:fixed;z-index:95;left:50%;top:24vh;width:0;height:0;pointer-events:none}
+.boom svg{position:absolute;width:200px;height:200px;margin:-100px 0 0 -100px;overflow:visible}
+.boom path{stroke-dasharray:26 100;animation:boom 1.1s var(--ease) both;animation-delay:inherit}
+@keyframes boom{0%{stroke-dashoffset:26;opacity:1}55%{opacity:1}100%{stroke-dashoffset:-62;opacity:0}}
