@@ -1,5 +1,5 @@
 /* The date picker: a tear-off calendar page under a stall awning, in place of the browser's own.
-   Dates.field(id, value, {month, due, label}) gives a hidden input with that id plus the button that opens it.
+   Dates.field(id, value, {month, due, next, label}) gives a hidden input with that id plus the button that opens it.
    Values stay YYYY-MM-DD, or YYYY-MM with month:true. Picking one fires an input event on the hidden input. */
 window.Dates = (() => {
   const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -17,7 +17,7 @@ window.Dates = (() => {
   let pop = null, btn = null, input = null, at = '', months = false, monthOnly = false;
 
   function field(id, value, o = {}){
-    return `<input type="hidden" id="${id}" value="${value || ''}"><button type="button" class="dfield" data-df="${id}"${o.month ? ' data-month="1"' : ''}${o.due ? ` data-due="${o.due}"` : ''} aria-haspopup="dialog" aria-expanded="false" aria-label="${o.label || 'Date'}, ${text(value, o.month)}"><span>${text(value, o.month)}</span>${ICON.cal}</button>`;
+    return `<input type="hidden" id="${id}" value="${value || ''}"><button type="button" class="dfield" data-df="${id}"${o.month ? ' data-month="1"' : ''}${o.due ? ` data-due="${o.due}"` : ''}${o.next ? ' data-next="1"' : ''} aria-haspopup="dialog" aria-expanded="false" aria-label="${o.label || 'Date'}, ${text(value, o.month)}"><span>${text(value, o.month)}</span>${ICON.cal}</button>`;
   }
   function open(b){
     close();
@@ -54,7 +54,7 @@ window.Dates = (() => {
         const c = new Date(start); c.setDate(start.getDate() + i); const k = iso(c);
         h += `<button type="button" data-dday="${k}" tabindex="${k === at ? 0 : -1}" class="${c.getMonth() !== m ? 'out' : ''}${k === val ? ' on' : ''}${k === now ? ' now' : ''}${k === due ? ' due' : ''}" aria-label="${DAY[c.getDay()]} ${full(k)}${k === due ? ', due date' : ''}"${k === val ? ' aria-pressed="true"' : ''}${k === now ? ' aria-current="date"' : ''}>${c.getDate()}</button>`;
       }
-      const quick = [[now, 'Today'], [plus(now, -1), 'Yesterday']]; if (due && due !== now && due !== plus(now, -1)) quick.push([due, `Due day, ${parse(due).getDate()} ${MON[parse(due).getMonth()].slice(0, 3)}`]);
+      const quick = [[now, 'Today'], btn.dataset.next ? [plus(now, 1), 'Tomorrow'] : [plus(now, -1), 'Yesterday']]; if (due && due !== now && due !== plus(now, -1)) quick.push([due, `Due day, ${parse(due).getDate()} ${MON[parse(due).getMonth()].slice(0, 3)}`]);
       h += '</div><div class="dquick">' + quick.map(([k, t]) => `<button type="button" data-dday="${k}" class="${k === val ? 'on' : ''}">${t}</button>`).join('') + '</div>';
     }
     pop.innerHTML = h;
@@ -69,7 +69,7 @@ window.Dates = (() => {
     const b = e.target.closest?.('[data-df]');
     if (b){ e.preventDefault(); e.stopPropagation(); pop && btn === b ? close(true) : open(b); return; }
     if (!pop) return;
-    if (!pop.contains(e.target)){ if (e.target.id === 'back') e.stopPropagation(); close(); return; }
+    if (!pop.contains(e.target)){ if (e.target.id === 'back' || e.target.classList.contains('veil')) e.stopPropagation(); close(); return; }
     e.stopPropagation();
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.dday) pick(t.dataset.dday);
