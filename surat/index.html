@@ -466,7 +466,7 @@ const S = {
   picked: new Set(),
   more: {},
   sideShut: localStorage.getItem(K('sideShut')) === '1',
-  acct: null, cat: null, unread: false, q: '', open: null, openData: null, imgs: new Set(),
+  acct: null, cat: null, pile: null, unread: false, q: '', open: null, openData: null, imgs: new Set(),
   shut: new Set(load('shut', [])), status: {}, syncing: false, busy: '', aiStatus: null,
 };
 if (DEMO) { S.threads = new Map(); S.labels = {}; S.local = {}; }
@@ -902,10 +902,44 @@ function removeAccount(email){
 }
 
 // ---------- views ----------
+// Three piles over the categories. Anything unknown (Other, your own categories) counts as "For you" so it isn't missed.
+const PILES = [['you', 'For you'], ['money', 'Money'], ['read', 'Read later']];
+const PILE_OF = {bills:'money', finance:'money', shopping:'money', travel:'money', news:'read', promo:'read', social:'read'};
+const pileOf = t => PILE_OF[t.cat] || 'you';
+function amountOf(t){ // first rupiah amount in a bill, bank or order email
+  if (pileOf(t) !== 'money') return '';
+  const m = (t.subject + ' ' + t.snippet).match(/(?:\bRp\.?|\bIDR)\s*(\d[\d.,]*)/i); if (!m) return '';
+  const n = +m[1].replace(/[.,]\d{1,2}$/, '').replace(/\D/g, '');
+  return n ? 'Rp ' + n.toLocaleString('id-ID') : '';
+}
+function dayOf(ms){
+  const d0 = new Date().setHours(0, 0, 0, 0), k = Math.round((d0 - new Date(ms).setHours(0, 0, 0, 0)) / 864e5);
+  return k <= 0 ? 'Today' : k === 1 ? 'Yesterday' : k < 7 ? 'This week' : 'Earlier';
+}
+function pilesHTML(){
+  const all = [...S.threads.values()].filter(t => t.unread && (!S.acct || t.acct === S.acct));
+  return [['', 'All']].concat(PILES).map(([id, n]) => { const c = id ? all.filter(t => pileOf(t) === id).length : all.length, on = !S.cat && (S.pile || '') === id;
+    return `<button class="${on ? 'on' : ''}" data-pile="${id}" aria-pressed="${on}">${n}${c ? `<span class="ct">${c}</span>` : ''}</button>`; }).join('');
+}
+// The right side while no email is open: what matters now
+function briefHTML(){
+  const all = [...S.threads.values()].filter(t => !S.acct || t.acct === S.acct).sort((a, b) => b.date - a.date);
+  const you = all.filter(t => pileOf(t) === 'you' && t.unread), money = all.filter(amountOf), promo = all.filter(t => t.cat === 'promo');
+  const way = all.filter(t => t.cat === 'shopping' || t.cat === 'travel'), today = all.filter(t => dayOf(t.date) === 'Today').length;
+  const names = [...new Set(promo.map(t => t.from))], line = t => `<button class="bl${t.unread ? ' un' : ''}" data-open="${esc(t.key)}"><span class="bd" style="--c:${acctColor(t.acct)}" title="${esc(t.acct)}"></span><span class="bt"><b>${esc(t.subject)}</b><small>${esc(t.from)}</small></span><time>${fmtDate(t.date)}</time></button>`;
+  const none = x => `<p class="bnone">${x}</p>`;
+  return `<div class="brief"><header><h2>${you.length ? `${you.length} unread ${you.length === 1 ? 'email is' : 'emails are'} for you` : 'Nothing is waiting for you'}</h2><p>${today} ${today === 1 ? 'email' : 'emails'} came in today${S.acct ? ' at ' + esc(acctShort(S.acct)) : ''}.</p></header>
+    <section class="byou"><h3>For you${you.length > 4 ? `<button data-pile="you">See all ${you.length}</button>` : ''}</h3>${you.slice(0, 4).map(line).join('') || none('Work, personal and security emails show up here.')}</section>
+    <section class="bmoney"><h3>Money${money.length > 5 ? '<button data-pile="money">See all</button>' : ''}</h3>${money.slice(0, 5).map(t => `<button class="bl${t.unread ? ' un' : ''}" data-open="${esc(t.key)}"><span class="bd" style="--c:${acctColor(t.acct)}" title="${esc(t.acct)}"></span><span class="bt"><b>${esc(t.from)}</b><small>${esc(t.subject)}</small></span><span class="amt">${amountOf(t)}</span></button>`).join('') || none('Bills and payments with an amount show up here.')}</section>
+    ${promo.length ? `<section class="bpromo"><span class="big">${promo.length}</span><p>${promo.length === 1 ? 'promotion' : 'promotions'} from ${esc(names.slice(0, 3).join(', '))}${names.length > 3 ? ` and ${names.length - 3} more` : ''}</p><div><button class="btn sm" data-act="clearpromo">Archive all</button><button class="btn sm ghost" data-cat="promo">Look first</button></div></section>` : ''}
+    <section class="bway${promo.length ? '' : ' full'}"><h3>Orders and travel</h3>${way.slice(0, 3).map(line).join('') || none('Parcels, tickets and bookings show up here.')}</section>
+    <footer>Keys: J/K move · E archive · # delete · U unread · M move · R refresh · X select · / search</footer></div>`;
+}
 function visible(){
   let a = [...S.threads.values()];
   if (S.acct) a = a.filter(t => t.acct === S.acct);
   if (S.cat) a = a.filter(t => t.cat === S.cat);
+  if (S.pile) a = a.filter(t => pileOf(t) === S.pile);
   if (S.unread) a = a.filter(t => t.unread);
   if (S.q) { const q = S.q.toLowerCase(); a = a.filter(t => (t.from + ' ' + t.email + ' ' + t.subject + ' ' + t.snippet).toLowerCase().includes(q)); }
   return a.sort((x, y) => y.date - x.date);
@@ -932,8 +966,9 @@ function row(t){
   return `<button class="mrow${t.unread ? ' unread' : ''}${S.open === t.key ? ' sel' : ''}${S.picked.has(t.key) ? ' picked' : ''}" data-open="${esc(t.key)}">
     <span class="av" style="--c:${acctColor(t.acct)}" data-pick-row="${esc(t.key)}" title="Select">${esc((t.from.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase())}<span class="ck"><i class="fa-solid fa-check"></i></span></span>
     <span class="mid"><span class="l1"><b>${esc(t.from)}</b>${t.n > 1 ? `<span class="n">${t.n}</span>` : ''}<time>${fmtDate(t.date)}</time></span>
-    <span class="subj">${esc(t.subject)}</span><span class="snip">${esc(t.snippet)}</span>
+    <span class="subj${amountOf(t) ? ' wa' : ''}"><span>${esc(t.subject)}</span>${amountOf(t) ? `<span class="amt">${amountOf(t)}</span>` : ''}</span><span class="snip">${esc(t.snippet)}</span>
     <span class="tags">${S.view !== 'cats' ? `<span class="tag" style="--c:${c.color}"><i class="fa-solid ${c.icon}"></i>${esc(c.name)}</span>` : ''}${multi && S.view !== 'accounts' && !S.acct ? `<span class="tag" style="--c:${acctColor(t.acct)}">${esc(acctShort(t.acct))}</span>` : ''}${why && S.view === 'cats' && t.why !== 'label' ? `<span class="tag why" title="Not labelled in Gmail yet">sorted by ${why}</span>` : ''}</span></span>
+    <span class="quick">${[['archive', 'Archive', 'solid fa-box-archive'], ['read', t.unread ? 'Mark read' : 'Mark unread', t.unread ? 'regular fa-envelope-open' : 'solid fa-envelope'], ['trash', 'Delete', 'solid fa-trash-can']].map(([a, n, ic]) => `<span data-quick="${a}" data-key="${esc(t.key)}" title="${n}"><i class="fa-${ic}"></i></span>`).join('')}</span>
   </button>`;
 }
 function listHTML(){
@@ -952,7 +987,7 @@ function listHTML(){
     h += `<section class="group${shut ? ' shut' : ''}">`;
     if (g.id !== 'all') h += `<div class="ghead"><button class="gt" data-shut="${esc(gid)}"><span class="car"><i class="fa-solid fa-chevron-down"></i></span>${groupTitle(g)}<span class="cnt">${g.items.length}${un ? ' · ' + un + ' new' : ''}</span></button>${un ? `<button class="ga" data-gread="${esc(g.id)}">Mark read</button>` : ''}<button class="ga" data-garch="${esc(g.id)}">Archive all</button></div>`;
     const lim = S.more[gid] || (g.id === 'all' ? 300 : 100), rest = g.items.length - lim;
-    h += `<div class="list">${g.items.slice(0, lim).map(row).join('')}</div>${rest > 0 ? `<button class="more" data-more="${esc(gid)}">Show ${Math.min(rest, 300)} more <span class="muted">· ${rest} left</span></button>` : ''}</section>`;
+    h += `<div class="list">${g.items.slice(0, lim).map((t, i, a) => { const d = g.id === 'all' ? dayOf(t.date) : ''; return (d && (!i || dayOf(a[i - 1].date) !== d) ? `<div class="day">${d}</div>` : '') + row(t); }).join('')}</div>${rest > 0 ? `<button class="more" data-more="${esc(gid)}">Show ${Math.min(rest, 300)} more <span class="muted">· ${rest} left</span></button>` : ''}</section>`;
   }
   return h;
 }
@@ -978,8 +1013,8 @@ function sideHTML(){
   return h;
 }
 function headHTML(){
-  const all = [...S.threads.values()].filter(t => (!S.acct || t.acct === S.acct) && (!S.cat || t.cat === S.cat)), un = all.filter(t => t.unread).length;
-  const title = S.cat ? esc(catById(S.cat).name) : S.acct ? esc(acctShort(S.acct)) : 'All inboxes';
+  const all = [...S.threads.values()].filter(t => (!S.acct || t.acct === S.acct) && (!S.cat || t.cat === S.cat) && (!S.pile || pileOf(t) === S.pile)), un = all.filter(t => t.unread).length;
+  const title = S.cat ? esc(catById(S.cat).name) : S.pile ? PILES.find(p => p[0] === S.pile)[1] : S.acct ? esc(acctShort(S.acct)) : 'All inboxes';
   const accts = S.acct ? [S.acct] : S.set.accounts.map(a => a.email);
   const pics = S.cat ? cic(catById(S.cat)) : accts.length ? `<span class="stack">${accts.slice(0, 4).map(e => acctAv(e, 'lg')).join('')}</span>` : '';
   const nAcc = accts.length, fmt = n => n.toLocaleString('en-US');
@@ -1012,7 +1047,7 @@ function render(){
   if (!S.set) return;
   const app = $('#app');
   if (!app.querySelector('.app')) {
-    app.innerHTML = `<div class="app-shell"><aside class="sidebar"></aside><div class="app"><nav class="side"></nav><div class="main"><div class="lhead"></div><div class="split"><div class="listcol"><div class="scroll"></div></div><main class="reader"></main></div></div></div></div>`;
+    app.innerHTML = `<div class="app-shell"><aside class="sidebar"></aside><div class="app"><nav class="side"></nav><div class="main"><div class="lhead"></div><div class="split"><div class="listcol"><div class="piles"></div><div class="scroll"></div></div><main class="reader"></main></div></div></div></div>`;
   }
   const rail = app.querySelector('.sidebar'); if (!rail.innerHTML) rail.innerHTML = railHTML();
   app.querySelector('.app').classList.toggle('noside', !!S.sideShut);
@@ -1024,6 +1059,7 @@ function render(){
   if (focus) { const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); }
   for (const k of [...S.picked]) if (!S.threads.has(k)) S.picked.delete(k);
   const sc = app.querySelector('.scroll'); sc.classList.toggle('selmode', S.picked.size > 0);
+  app.querySelector('.piles').innerHTML = pilesHTML();
   sc.innerHTML = listHTML() + selbarHTML();
   renderReader();
 }
@@ -1071,6 +1107,7 @@ function renderReader(){
   const R = $('.reader'); if (!R) return;
   const t = S.open && S.threads.get(S.open);
   R.classList.toggle('show', !!t);
+  if (!t && S.threads.size) { R.innerHTML = briefHTML(); return; }
   if (!t) { R.innerHTML = `<div class="rempty"><i class="fa-regular fa-envelope-open"></i>Pick an email to read it here.<div class="sub" style="margin-top:6px">Keys: J/K move · E archive · # delete · U unread · M move · R refresh · X select · [ mailboxes</div></div>`; return; }
   const c = catById(t.cat), d = S.openData;
   let h = `<div class="rbar"><button class="iconbtn back" data-act="close"><i class="fa-solid fa-chevron-left"></i>Back</button><div class="tb"><button data-act="archive" title="Archive (E)"><i class="fa-solid fa-box-archive"></i><span>Archive</span></button><button data-act="toggleread" title="${t.unread ? 'Mark read' : 'Mark unread'} (U)"><i class="fa-${t.unread ? 'regular fa-envelope-open' : 'solid fa-envelope'}"></i><span>${t.unread ? 'Mark read' : 'Mark unread'}</span></button><button data-act="move" title="Move (M)"><i class="fa-solid fa-folder-open"></i><span>Move</span></button><button class="danger" data-act="trash" title="Delete (#)"><i class="fa-solid fa-trash-can"></i><span>Delete</span></button></div><span class="grow"></span><a class="glink" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(t.acct)}#all/${t.id}" target="_blank" rel="noopener" title="Open in Gmail"><span>Open in Gmail</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a></div>`;
@@ -1196,15 +1233,17 @@ async function loadLinks(sh){
 
 // ---------- events ----------
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-more],[data-sel],[data-pick-row],[data-open],[data-acct],[data-cat],[data-view],[data-shut],[data-gread],[data-garch],[data-act],[data-reconnect],[data-toggle],[data-imgs],[data-imgsender]');
+  const b = e.target.closest('[data-quick],[data-pile],[data-more],[data-sel],[data-pick-row],[data-open],[data-acct],[data-cat],[data-view],[data-shut],[data-gread],[data-garch],[data-act],[data-reconnect],[data-toggle],[data-imgs],[data-imgsender]');
   if (!b || b.closest('.sheet') && !b.dataset.reconnect && b.dataset.act !== 'add') return;
   const d = b.dataset;
   if (d.more) { S.more[d.more] = (S.more[d.more] || (d.more.endsWith('all') ? 300 : 100)) + 300; return render(); }
   if (d.sel) return selAct(d.sel);
+  if (d.quick) { const q = S.threads.get(d.key); if (!q) return; return d.quick === 'archive' ? archive([q]) : d.quick === 'trash' ? trash([q]) : markRead([q], q.unread); }
+  if (d.pile !== undefined) { S.pile = d.pile || null; S.cat = null; $('.scroll').scrollTop = 0; return render(); }
   if (d.pickRow) return pickRow(d.pickRow, e.shiftKey);
   if (d.open) return S.picked.size ? pickRow(d.open, e.shiftKey) : openThread(d.open);
   if (d.acct !== undefined) { S.acct = d.acct || null; return render(); }
-  if (d.cat !== undefined) { S.cat = d.cat || null; return render(); }
+  if (d.cat !== undefined) { S.cat = d.cat || null; S.pile = null; return render(); }
   if (d.view) { S.view = d.view; localStorage.setItem(K('view2'), d.view); return render(); }
   if (d.shut) { S.shut.has(d.shut) ? S.shut.delete(d.shut) : S.shut.add(d.shut); store('shut', [...S.shut]); return render(); }
   if (d.gread || d.garch) {
@@ -1225,6 +1264,7 @@ document.addEventListener('click', e => {
     case 'unread': S.unread = !S.unread; return render();
     case 'side': return toggleSide();
     case 'close': return closeReader();
+    case 'clearpromo': { const p = [...S.threads.values()].filter(x => x.cat === 'promo' && (!S.acct || x.acct === S.acct)); if (p.length > 3 && !confirm(`Archive all ${p.length} promotions? You can undo right after.`)) return; return archive(p); }
     case 'archive': return t && archive([t]);
     case 'trash': return t && trash([t]);
     case 'readall': { const u = visible().filter(x => x.unread); if (u.length > 20 && !confirm(`Mark all ${u.length} unread conversations shown here as read?`)) return; return markRead(u, true); }
