@@ -206,13 +206,19 @@ function viewHome(){
   </div>`;
 }
 function moneyTile(){
-  const m = DL.monthSums(), name = ['January','February','March','April','May','June','July','August','September','October','November','December'][new Date().getMonth()];
+  const m = DL.monthSums(), was = DL.monthSums(-1), mo = new Date().getMonth(), prev = MON[(mo + 11) % 12];
+  const name = ['January','February','March','April','May','June','July','August','September','October','November','December'][mo];
   const head = th('wallet', `${name} · Dompet`, `<span class="ar">${I('ext', 13)}</span>`);
   if (!m) return head + '<div class="muted sm" style="margin-top:10px">Your income and spending from Dompet show up here.</div>';
-  const p = m.inc ? Math.min(1, m.exp / m.inc) : (m.exp ? 1 : 0), net = m.inc - m.exp;
-  return head + `<div class="mon"><div><small>Income</small><b class="num">${DL.short(m.inc)}</b></div><div><small>Spent</small><b class="num">${DL.short(m.exp)}</b></div></div>
-    <div class="mbar"><i style="width:${Math.round(p * 100)}%" class="${p >= .9 ? 'hi' : ''}"></i></div>
-    <div class="dm">${m.inc ? `${Math.round(p * 100)}% of income spent · ` : ''}<span class="${net < 0 ? 'red' : ''}">${net < 0 ? 'Over by ' : 'Left '}${DL.short(Math.abs(net))}</span></div>`;
+  // each bar has its own scale; the tick is last month's total. More income is good, more spending isn't.
+  const line = (cls, label, now, old, upGood) => {
+    const max = Math.max(now, old || 0) * 1.08 || 1, pc = old ? Math.round((now - old) / old * 100) : null;
+    const tone = !pc ? '' : (pc > 0) === upGood ? 'good' : 'bad', sign = pc > 0 ? '+' : pc < 0 ? '−' : '';
+    const cmp = pc == null ? `<span>No ${prev} figures yet</span>` : `<b class="${tone}">${sign}${Math.abs(pc).toLocaleString('id-ID')}%</b><span>vs ${prev} ${DL.short(old)}</span>`;
+    return `<div class="mo ${cls}"><div class="mt"><small>${label}</small><b class="num">${DL.short(now)}</b></div>
+      <div class="mbar"><i style="width:${now / max * 100}%"></i>${old ? `<u style="left:${old / max * 100}%"></u>` : ''}</div><div class="mc">${cmp}</div></div>`;
+  };
+  return head + line('in', 'Income', m.inc, was?.inc, true) + line('out', 'Spent', m.exp, was?.exp, false);
 }
 function yearTile(){
   const CY = [['2027-01-04', 'Cycle 1'], ['2027-04-05', 'Cycle 2'], ['2027-07-05', 'Cycle 3'], ['2027-10-04', 'Cycle 4']], t = today();

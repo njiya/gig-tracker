@@ -45,7 +45,7 @@ const Demo = {
     { let sd = 11; const r2 = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
       for (let i = 1; i < 182; i++){ const dd = d(-i), w = parseD(dd).getDay(); for (const h of PL.core.habits){ if (!h.days.includes(w)) continue; const x = r2(); if (x < .72) (PL.log.hlog[dd] ||= {})[h.id] = x < .08 ? 'L' : 1; } }
       PL.log.hlog[t] = {sleep:1, quran:1, jp:'L'}; }
-    DL.months = {[t.slice(0, 7)]:{x1:{type:'income', amount:9500000}, x2:{type:'income', amount:1450000}, x3:{type:'expense', amount:2500000}, x4:{type:'expense', amount:3120000}, x5:{type:'expense', amount:1876000}, x6:{type:'transfer', amount:500000}}};
+    DL.months = {[t.slice(0, 7)]:{x1:{type:'income', amount:9500000}, x2:{type:'income', amount:1450000}, x3:{type:'expense', amount:2500000}, x4:{type:'expense', amount:3120000}, x5:{type:'expense', amount:1876000}, x6:{type:'transfer', amount:500000}}, [DL.mShift(t.slice(0, 7), -1)]:{y1:{type:'income', amount:9500000}, y2:{type:'expense', amount:6800000}}};
     Mail.threads = () => [['Bu Rina', 'Re: weekly report', 1, 12], ['OneForma', 'New project available', 1, 55], ['Tokopedia', 'Your order is on the way', 0, 180], ['Mercor', 'Interview slot', 1, 400], ['Kak Dita', 'Photos from Sunday', 0, 1500]].map(([from, subject, unread, m], i) => ({key:'m' + i, from, subject, unread:!!unread, date:now - m * 60000, labelIds:['INBOX']}));
     Gigs.state = 'ready'; Gigs.email = 'enji@example.com';
     Gigs.jobs = [

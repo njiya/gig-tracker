@@ -794,10 +794,11 @@ const DL = {
     }
     return out.sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name));
   },
-  // this month's income and spending (transfers left out)
-  monthSums(){
+  // a month's income and spending (transfers left out); n months from now, null when Dompet has nothing for it
+  monthSums(n = 0){
     if (!this.ok) return null;
-    const items = this.months[today().slice(0, 7)] || {}; let inc = 0, exp = 0;
+    const m = this.months[this.mShift(today().slice(0, 7), n)]; if (n && !m) return null;
+    const items = m || {}; let inc = 0, exp = 0;
     for (const id in items){ const t = items[id]; if (!t || t.del) continue; if (t.type === 'income') inc += +t.amount || 0; else if (t.type === 'expense') exp += +t.amount || 0; }
     return {inc, exp};
   },
