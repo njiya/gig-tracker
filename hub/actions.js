@@ -29,6 +29,17 @@ const ACT = {
   googleSignIn: () => Store.signIn().catch(e => toast(e.message || 'Sign-in failed')),
   signOut: () => Store.mode === 'cloud' ? Store.signOut() : toast('Not signed in'),
   gigsSignIn: () => Gigs.signIn().catch(e => toast(e.message || 'Sign-in failed')),
+  daysSheet: () => daysSheet(),
+  dayEdit: el => daysSheet(el.dataset.id),
+  dayKind: el => daysSheet($('#dId').value || null, el.dataset.v, {name:$('#dName').value, date:$('#dDate').value}),
+  daySave: () => {
+    const name = $('#dName').value.trim(); if (!name) return $('#dName').focus();
+    const kind = $('#dKind').value, date = $('#dDate').value || today(), id = $('#dId').value || uid();
+    let end = $('#dEnd')?.value || date; if (end < date) end = date;
+    const x = {id, kind, name, date, end:kind === 'holiday' ? end : undefined, yearly:$('#dYearly').checked, showAge:$('#dAge')?.checked || false};
+    saveSettings({days:[...myDays().filter(z => z.id !== id), x]}); closeSheet(); render(); toast('Saved');
+  },
+  dayDel: el => { const id = el.dataset.id; const old = myDays(); saveSettings({days:old.filter(z => z.id !== id)}); closeSheet(); render(); toast('Deleted', {label:'Undo', fn:() => { saveSettings({days:old}); render(); }}); },
   gigsFresh: () => confirmSheet('Start with no gigs?', 'Your old gigs stay in the tracker’s old account. You can still bring them over later from Settings.', 'Start fresh', () => Gigs.fresh()),
   gigsSignOut: () => confirmSheet('Disconnect Side Gigs?', 'Your gigs stay in the tracker. Connect again any time.', 'Disconnect', () => Gigs.signOut()),
 
