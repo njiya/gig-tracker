@@ -932,8 +932,7 @@ function briefHTML(){
     <section class="byou"><h3>For you${you.length > 4 ? `<button data-pile="you">See all ${you.length}</button>` : ''}</h3>${you.slice(0, 4).map(line).join('') || none('Work, personal and security emails show up here.')}</section>
     <section class="bmoney"><h3>Money${money.length > 5 ? '<button data-pile="money">See all</button>' : ''}</h3>${money.slice(0, 5).map(t => `<button class="bl${t.unread ? ' un' : ''}" data-open="${esc(t.key)}"><span class="bd" style="--c:${acctColor(t.acct)}" title="${esc(t.acct)}"></span><span class="bt"><b>${esc(t.from)}</b><small>${esc(t.subject)}</small></span><span class="amt">${amountOf(t)}</span></button>`).join('') || none('Bills and payments with an amount show up here.')}</section>
     ${promo.length ? `<section class="bpromo"><span class="big">${promo.length}</span><p>${promo.length === 1 ? 'promotion' : 'promotions'} from ${esc(names.slice(0, 3).join(', '))}${names.length > 3 ? ` and ${names.length - 3} more` : ''}</p><div><button class="btn sm" data-act="clearpromo">Archive all</button><button class="btn sm ghost" data-cat="promo">Look first</button></div></section>` : ''}
-    <section class="bway${promo.length ? '' : ' full'}"><h3>Orders and travel</h3>${way.slice(0, 3).map(line).join('') || none('Parcels, tickets and bookings show up here.')}</section>
-    <footer>Keys: J/K move · E archive · # delete · U unread · M move · R refresh · X select · / search</footer></div>`;
+    <section class="bway${promo.length ? '' : ' full'}"><h3>Orders and travel</h3>${way.slice(0, 3).map(line).join('') || none('Parcels, tickets and bookings show up here.')}</section></div>`;
 }
 function visible(){
   let a = [...S.threads.values()];
@@ -1047,7 +1046,7 @@ function render(){
   if (!S.set) return;
   const app = $('#app');
   if (!app.querySelector('.app')) {
-    app.innerHTML = `<div class="app-shell"><aside class="sidebar"></aside><div class="app"><nav class="side"></nav><div class="main"><div class="lhead"></div><div class="split"><div class="listcol"><div class="piles"></div><div class="scroll"></div></div><main class="reader"></main></div></div></div></div>`;
+    app.innerHTML = `<div class="app-shell"><aside class="sidebar"></aside><div class="app"><nav class="side"></nav><div class="main"><div class="lhead"></div><div class="split"><div class="listcol"><div class="piles"></div><div class="scroll"></div></div><main class="reader"></main></div><div class="keys"></div></div></div></div>`;
   }
   const rail = app.querySelector('.sidebar'); if (!rail.innerHTML) rail.innerHTML = railHTML();
   app.querySelector('.app').classList.toggle('noside', !!S.sideShut);
@@ -1103,12 +1102,30 @@ async function openThread(key){
   } catch (e) { S.openData = {err: e.message === 'needs-auth' ? 'auth' : e.message}; renderReader(); }
 }
 function closeReader(){ S.open = null; S.openData = null; render(); }
+// Shortcut reminders along the bottom (desktop): only the keys that do something right now
+const KEYS = [
+  ['J', 'Next email', 'or ↓'], ['K', 'Previous email', 'or ↑'],
+  ['E', 'Archive', 'then opens the next email', 1], ['#', 'Delete', 'moves it to Gmail’s Trash', 1], ['U', 'Read or unread', '', 1], ['M', 'Move', 'to another category', 1], ['X', 'Select', 'Shift-click a letter icon to select a range', 1],
+  ['/', 'Search', ''], ['R', 'Refresh', ''], ['[', 'Sidebar', 'show or hide'], ['Esc', 'Back', 'or clear the selection', 1], ['?', 'All shortcuts', '']];
+function keysHTML(){
+  if (document.activeElement && document.activeElement.id === 'q') return '<span><kbd>Esc</kbd>Leave the search box to use shortcuts</span>';
+  const open = !!(S.open && S.threads.get(S.open));
+  return KEYS.filter(k => k[0] === '?' || (open ? k[3] || /[JK]/.test(k[0]) : !k[3])).map(([k, n]) => k === '?' ? `<button data-act="keys"><kbd>?</kbd>${n}</button>` : `<span><kbd>${k}</kbd>${n.replace(' email', '')}</span>`).join('');
+}
+function paintKeys(){ const el = $('.keys'); if (el) el.innerHTML = keysHTML(); }
+function openKeys(){
+  const part = (t, l) => `<h3 class="kh">${t}</h3>${l.map(([k, n, x]) => `<div class="kr"><kbd>${k}</kbd><b>${n}</b><span>${x}</span></div>`).join('')}`;
+  sheet('Shortcuts', part('Any time', KEYS.filter(k => !k[3])) + part('With an email open', KEYS.filter(k => k[3])));
+}
+document.addEventListener('focusin', paintKeys);
+document.addEventListener('focusout', () => setTimeout(paintKeys));
 function renderReader(){
+  paintKeys();
   const R = $('.reader'); if (!R) return;
   const t = S.open && S.threads.get(S.open);
   R.classList.toggle('show', !!t);
   if (!t && S.threads.size) { R.innerHTML = briefHTML(); return; }
-  if (!t) { R.innerHTML = `<div class="rempty"><i class="fa-regular fa-envelope-open"></i>Pick an email to read it here.<div class="sub" style="margin-top:6px">Keys: J/K move · E archive · # delete · U unread · M move · R refresh · X select · [ mailboxes</div></div>`; return; }
+  if (!t) { R.innerHTML = `<div class="rempty"><i class="fa-regular fa-envelope-open"></i>Pick an email to read it here.</div>`; return; }
   const c = catById(t.cat), d = S.openData;
   let h = `<div class="rbar"><button class="iconbtn back" data-act="close"><i class="fa-solid fa-chevron-left"></i>Back</button><div class="tb"><button data-act="archive" title="Archive (E)"><i class="fa-solid fa-box-archive"></i><span>Archive</span></button><button data-act="toggleread" title="${t.unread ? 'Mark read' : 'Mark unread'} (U)"><i class="fa-${t.unread ? 'regular fa-envelope-open' : 'solid fa-envelope'}"></i><span>${t.unread ? 'Mark read' : 'Mark unread'}</span></button><button data-act="move" title="Move (M)"><i class="fa-solid fa-folder-open"></i><span>Move</span></button><button class="danger" data-act="trash" title="Delete (#)"><i class="fa-solid fa-trash-can"></i><span>Delete</span></button></div><span class="grow"></span><a class="glink" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(t.acct)}#all/${t.id}" target="_blank" rel="noopener" title="Open in Gmail"><span>Open in Gmail</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a></div>`;
   h += `<div class="rsubj">${esc(t.subject)}</div><div class="tags"><span class="tag" style="--c:${c.color}"><i class="fa-solid ${c.icon}"></i>${esc(c.name)}</span><span class="tag" style="--c:${acctColor(t.acct)}">${esc(t.acct)}</span></div>`;
@@ -1260,6 +1277,7 @@ document.addEventListener('click', e => {
   switch (d.act) {
     case 'add': return connect();
     case 'settings': return openSettings();
+    case 'keys': return openKeys();
     case 'refresh': return syncAll();
     case 'unread': S.unread = !S.unread; return render();
     case 'side': return toggleSide();
@@ -1275,7 +1293,7 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => { const a = e.target.closest('[data-tracker]'); if (a && a.dataset.tracker !== 'create') try { localStorage.setItem('sidegig_tab', a.dataset.tracker); } catch (err) {} }, true);
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render(); } });
 document.addEventListener('keydown', e => {
-  if (!S.set || document.querySelector('.veil') || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'Escape') closeSheet(); return; }
+  if (!S.set || document.querySelector('.veil') || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'Escape') { if (document.activeElement.id === 'q') document.activeElement.blur(); closeSheet(); } return; }
   const v = visible(), i = v.findIndex(t => t.key === S.open), t = S.open && S.threads.get(S.open);
   if (e.key === 'j' || e.key === 'ArrowDown') { const n = v[Math.min(v.length - 1, i + 1)]; if (n) { openThread(n.key); document.querySelector(`[data-open="${CSS.escape(n.key)}"]`)?.scrollIntoView({block: 'nearest'}); } }
   else if (e.key === 'k' || e.key === 'ArrowUp') { const n = v[Math.max(0, i - 1)]; if (n) { openThread(n.key); document.querySelector(`[data-open="${CSS.escape(n.key)}"]`)?.scrollIntoView({block: 'nearest'}); } }
@@ -1285,6 +1303,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'm' && t) openMove(t);
   else if (e.key === 'r') syncAll();
   else if (e.key === '[') toggleSide();
+  else if (e.key === '?') openKeys();
   else if (e.key === 'x' && t) pickRow(t.key);
   else if (e.key === 'Escape' && S.picked.size) { S.picked.clear(); render(); }
   else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
