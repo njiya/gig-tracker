@@ -172,6 +172,9 @@ function normalize(s, months){
 const S = { settings:null, months:{}, ui:{tab:'home', month:today().slice(0,7), wallet:'all', search:'', cat:null, label:null} };
 const cat = id => S.settings.categories.find(c => c.id === id);
 const wal = id => S.settings.wallets.find(w => w.id === id);
+// Money goes through Bank unless another wallet is picked.
+const defaultWal = ws => ws.find(w => /^bank$/i.test(w.name.trim())) || ws.find(w => /\bbank\b/i.test(w.name)) || ws.find(w => w.emoji === '🏦') || ws[0];
+const bankId = () => defaultWal(S.settings.wallets)?.id;
 const lab = id => S.settings.labels.find(l => l.id === id);
 const excluded = id => !!wal(id)?.exclude;
 function allTx(){
@@ -925,7 +928,7 @@ function quickAddRow(){
 function quickAdd(id){
   const f = (S.settings.favorites || []).find(x => x.id === id); if (!f) return;
   if (f.type !== 'transfer' && !cat(f.catId)) return toast('That quick add’s category was removed — edit it in More');
-  const t = {id:uid(), type:f.type, amount:f.amount, catId:f.catId, walletId:wal(f.walletId) ? f.walletId : S.settings.wallets[0]?.id, toWalletId:f.toWalletId || null, note:f.note || '', labels:[...(f.labels || [])], date:today()};
+  const t = {id:uid(), type:f.type, amount:f.amount, catId:f.catId, walletId:wal(f.walletId) ? f.walletId : bankId(), toWalletId:f.toWalletId || null, note:f.note || '', labels:[...(f.labels || [])], date:today()};
   putTx(t); S.anim = false; if ($('#back').classList.contains('open')) closeSheet(); render();
   toast(`${favEmoji(f)} ${favLabel(f)} · ${fmt(f.amount)} added`, {label:'Undo', fn:() => { deleteTx(findTx(t.id, t.date) || t); render(); toast('Removed'); }});
 }
@@ -993,12 +996,6 @@ function smartDefaults(d){
   const score = {}; near.forEach(t => score[t.catId] = (score[t.catId] || 0) + 1 + (t.createdAt - since) / (120 * 864e5));
   const top = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
   if (top && near.filter(t => t.catId === top[0]).length >= 3 && top[1] / Object.values(score).reduce((a, b) => a + b, 0) >= .35){ d.catId = top[0]; d.catAuto = 'time'; }
-  if (S.ui.wallet === 'all'){
-    const pool = recent.filter(t => !d.catId || t.catId === d.catId), wc = {};
-    pool.forEach(t => wc[t.walletId] = (wc[t.walletId] || 0) + 1);
-    const w = Object.entries(wc).sort((a, b) => b[1] - a[1])[0];
-    if (w && wal(w[0])) d.walletId = w[0];
-  }
 }
 function onNoteInput(){
   const note = $('#note')?.value || '', id = suggestFromNote(note, draft.type), hint = $('#catHint');
@@ -1120,7 +1117,7 @@ function autopayBills(){
     for (let i = 3; i >= 0; i--){
       const month = shiftMonth(t.slice(0, 7), -i), o = billOcc(b, month, all);
       if (!o || o.tx || o.due > t || o.due < (b.created || t) || (b.skip || []).includes(o.period)) continue;
-      putTx({id:'b' + b.id + '_' + o.period.replace('-', ''), type:'expense', amount:b.amount, catId:b.catId, walletId:wal(b.walletId) ? b.walletId : S.settings.wallets[0]?.id, date:o.due, note:b.name, bill:b.id, billPeriod:o.period, labels:[]});
+      putTx({id:'b' + b.id + '_' + o.period.replace('-', ''), type:'expense', amount:b.amount, catId:b.catId, walletId:wal(b.walletId) ? b.walletId : bankId(), date:o.due, note:b.name, bill:b.id, billPeriod:o.period, labels:[]});
     }
   }
 }
@@ -1146,7 +1143,7 @@ function billCalendar(month, occ){
     <div class="bleg"><span><i class="paid"></i>Paid</span><span><i class="soon"></i>Due soon</span><span><i class="due"></i>Upcoming</span><span><i class="overdue"></i>Overdue</span></div></div>`;
 }
 function billSheet(id){
-  const b = id ? billList().find(x => x.id === id) : {id:'', name:'', amount:0, catId:(catByName('Subscription') || S.settings.categories.find(c => c.type === 'expense'))?.id, walletId:S.settings.wallets[0]?.id, freq:'monthly', day:+today().slice(8), month:+today().slice(5, 7), autopay:false, remind:true, varies:false};
+  const b = id ? billList().find(x => x.id === id) : {id:'', name:'', amount:0, catId:(catByName('Subscription') || S.settings.categories.find(c => c.type === 'expense'))?.id, walletId:bankId(), freq:'monthly', day:+today().slice(8), month:+today().slice(5, 7), autopay:false, remind:true, varies:false};
   edit = {kind:'bill', id:b.id};
   const ecats = S.settings.categories.filter(c => c.type === 'expense');
   openSheet(`<div class="shead"><h3>${id ? 'Edit bill' : 'New bill'}</h3><button class="iconbtn" data-act="close" aria-label="Close">✕</button></div>
@@ -1241,7 +1238,7 @@ function debtRow(o){
       <span class="amt ${paid ? 'muted' : lent ? 'inc' : ''}">${lent ? '+' : ''}${fmt(paid && o.tx ? o.tx.amount : o.amount)}</span></button></div>`;
 }
 function debtSheet(id){
-  const d = id ? debtList().find(x => x.id === id) : {id:'', dir:'owe', name:'', platform:'', kind:'installment', principal:0, monthly:0, tenor:12, paidBefore:0, start:today().slice(0, 7), day:+today().slice(8), rate:'', walletId:S.settings.wallets[0]?.id, autopay:false, remind:true, note:''};
+  const d = id ? debtList().find(x => x.id === id) : {id:'', dir:'owe', name:'', platform:'', kind:'installment', principal:0, monthly:0, tenor:12, paidBefore:0, start:today().slice(0, 7), day:+today().slice(8), rate:'', walletId:bankId(), autopay:false, remind:true, note:''};
   edit = {kind:'debt', id:d.id, dir:d.dir};
   drawDebtSheet(d);
 }
@@ -1330,7 +1327,7 @@ function debtPaySheet(d, period){
   const a = $('#dpAmt'); a.addEventListener('input', () => { const n = parseAmt(a.value); a.value = n ? fmtPlain(n) : ''; });
 }
 function debtTx(d, amount, date, walletId, period){
-  return {id:uid(), type:d.dir === 'lent' ? 'income' : 'expense', amount, catId:d.catId, walletId:wal(walletId) ? walletId : S.settings.wallets[0]?.id, date, note:`${d.name}${d.platform ? ' · ' + d.platform : ''}`, debt:d.id, debtPeriod:period, labels:[]};
+  return {id:uid(), type:d.dir === 'lent' ? 'income' : 'expense', amount, catId:d.catId, walletId:wal(walletId) ? walletId : bankId(), date, note:`${d.name}${d.platform ? ' · ' + d.platform : ''}`, debt:d.id, debtPeriod:period, labels:[]};
 }
 function autopayDebts(){
   if (!S.settings || !debtList().length) return;
@@ -1803,7 +1800,7 @@ let draft = null;
 function defaultDate(){ const t = today(); return t.startsWith(S.ui.month) ? t : S.ui.month + '-01'; }
 function txSheet(existing){
   const ws = S.settings.wallets;
-  draft = existing ? {...existing, _orig:existing} : {type:'expense', amount:0, catId:null, walletId:(S.ui.wallet !== 'all' ? S.ui.wallet : ws[0]?.id), toWalletId:ws[1]?.id || null, date:defaultDate(), note:'', repeat:'none', labels:[], photo:null};
+  draft = existing ? {...existing, _orig:existing} : {type:'expense', amount:0, catId:null, walletId:bankId(), toWalletId:ws.find(w => w.id !== bankId())?.id || null, date:defaultDate(), note:'', repeat:'none', labels:[], photo:null};
   draft.labels = [...(draft.labels || [])];
   if (!existing) smartDefaults(draft);
   if (draft.type === 'transfer' && !draft.toWalletId) draft.toWalletId = ws.find(w => w.id !== draft.walletId)?.id;
@@ -2190,7 +2187,7 @@ async function doImport(){
     let c = S.settings.categories.find(x => x.type === type && x.name.toLowerCase() === cname.toLowerCase());
     if (!c){ c = {id:uid(), name:cname, emoji:type==='income'?'💰':'🧾', color:PALETTE[(S.settings.categories.length*3) % PALETTE.length], type}; S.settings.categories.push(c); newCats++; }
     const wname = (iWal >= 0 ? r[iWal] : '').trim();
-    let w = wname ? S.settings.wallets.find(x => x.name.toLowerCase() === wname.toLowerCase()) : S.settings.wallets[0];
+    let w = wname ? S.settings.wallets.find(x => x.name.toLowerCase() === wname.toLowerCase()) : defaultWal(S.settings.wallets);
     if (!w){ w = {id:uid(), name:wname, emoji:'💳', color:PALETTE[S.settings.wallets.length*5 % PALETTE.length], initial:0}; S.settings.wallets.push(w); newWals++; }
     putTx({id:uid(), type, amount:Math.abs(amt), catId:c.id, walletId:w.id, date, note:iNote >= 0 ? (r[iNote] || '').trim() : ''});
     added++;
@@ -2450,7 +2447,7 @@ const ACT = {
       render(); return toast(`${b.name} marked as not paid`, {label:'Undo', fn:() => { putTx({...tx, del:undefined}); if (b.skip){ b.skip = b.skip.filter(x => x !== period); Store.saveSettings(); } render(); }});
     }
     if (b.varies) return payBillSheet(b, period);
-    const t = {id:uid(), type:'expense', amount:b.amount, catId:b.catId, walletId:wal(b.walletId) ? b.walletId : S.settings.wallets[0]?.id, date:today(), note:b.name, bill:b.id, billPeriod:period, labels:[]};
+    const t = {id:uid(), type:'expense', amount:b.amount, catId:b.catId, walletId:wal(b.walletId) ? b.walletId : bankId(), date:today(), note:b.name, bill:b.id, billPeriod:period, labels:[]};
     putTx(t); if (b.skip) b.skip = b.skip.filter(x => x !== period);
     render(); toast(`✅ ${b.name} paid · ${fmt(b.amount)}`, {label:'Undo', fn:() => { deleteTx(findTx(t.id, t.date) || t); render(); }});
   },
