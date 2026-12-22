@@ -1075,12 +1075,36 @@ function bodyOf(p){
     if (!x) return;
     const ct = ((x.headers || []).find(h => h.name.toLowerCase() === 'content-type') || {}).value || '';
     const cs = (ct.match(/charset="?([^";]+)/i) || [])[1];
-    if (x.filename && x.body && x.body.attachmentId) files.push({name: x.filename, size: x.body.size});
+    if (x.filename && x.body && (x.body.attachmentId || x.body.data)) files.push({name: x.filename, size: x.body.size, type: x.mimeType, id: x.body.attachmentId, data: x.body.data});
     else if (x.mimeType === 'text/html' && x.body && x.body.data && !html) html = b64d(x.body.data, cs);
     else if (x.mimeType === 'text/plain' && x.body && x.body.data && !text) text = b64d(x.body.data, cs);
     (x.parts || []).forEach(walk);
   })(p);
   return {html, text, files};
+}
+// Attachments. Only PDFs and plain pictures may open in the browser: anything else (HTML, SVG) could run code as this site, so it only downloads.
+const VIEW_TYPES = {pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp'};
+const fileExt = f => (f.name.match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
+const fileSize = n => !n ? '' : n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+const fileIcon = f => { const x = fileExt(f); return x === 'pdf' ? 'fa-file-pdf' : /^image\//.test(VIEW_TYPES[x] || '') ? 'fa-file-image' : /^docx?$/.test(x) ? 'fa-file-word' : /^(xlsx?|csv)$/.test(x) ? 'fa-file-excel' : /^pptx?$/.test(x) ? 'fa-file-powerpoint' : /^(zip|rar|7z)$/.test(x) ? 'fa-file-zipper' : 'fa-file'; };
+const fileHTML = (f, mi, fi) => { const at = `data-mi2="${mi}" data-fx="${fi}"`, view = VIEW_TYPES[fileExt(f)];
+  return `<div class="file"><i class="fa-solid ${fileIcon(f)}"></i><span class="fnm" title="${esc(f.name)}">${esc(f.name)}</span><small>${fileSize(f.size)}</small>${view ? `<button data-file="open" ${at}>Open</button>` : ''}<button data-file="save" ${at}><i class="fa-solid fa-download"></i>Download</button></div>`; };
+async function getFile(how, b){
+  const t = S.open && S.threads.get(S.open), m = S.openData && S.openData.msgs && S.openData.msgs[+b.dataset.mi2], f = m && m.files[+b.dataset.fx]; if (!t || !f) return;
+  const type = how === 'open' ? VIEW_TYPES[fileExt(f)] : 'application/octet-stream'; if (!type) return;
+  const tab = how === 'open' ? window.open('', '_blank') : null; // opened during the click, or the browser blocks it
+  if (tab) { tab.opener = null; tab.document.title = f.name; tab.document.body.textContent = 'Opening ' + f.name + '…'; }
+  b.disabled = true;
+  try {
+    const data = f.data || (await gm(t.acct, `messages/${m.id}/attachments/${encodeURIComponent(f.id)}`)).data;
+    if (!data) throw new Error('Gmail sent an empty file. Try again.');
+    const bin = atob(data.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u], {type}));
+    if (tab && !tab.closed) tab.location.replace(url);
+    else { const a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(() => URL.revokeObjectURL(url), 10 * 60e3);
+  } catch (e) { if (tab) tab.close(); toast(e.message === 'needs-auth' ? '⚠ Reconnect ' + t.acct + ' first, then try again' : '⚠ Couldn’t get the file: ' + e.message); }
+  b.disabled = false;
 }
 const linkify = s => s.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>');
 function frameDoc(html, imgs){
@@ -1136,10 +1160,10 @@ function renderReader(){
     d.msgs.forEach((m, i) => {
       const open = i === d.msgs.length - 1 || m.forceOpen;
       const hasImg = /<img[^>]+src=["']?https?:/i.test(m.html), imgs = imgsOk(m);
-      h += `<div class="msg${open ? '' : ' closed'}" data-mi="${i}"><button class="mh" data-toggle="${i}"><span class="av" style="--c:${acctColor(t.acct)}">${esc((m.from.name.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase())}</span><span class="mid"><b>${esc(m.from.name)}</b> <span class="muted" style="font-size:12.5px">&lt;${esc(m.from.email)}&gt;</span><span class="to">to ${esc(m.to)}${m.cc ? ', cc ' + esc(m.cc) : ''}</span><span class="snip">${esc(m.snippet)}</span></span><time>${fmtDate(m.date, true)}</time></button>
+      h += `<div class="msg${open ? '' : ' closed'}" data-mi="${i}"><button class="mh" data-toggle="${i}"><span class="av" style="--c:${acctColor(t.acct)}">${esc((m.from.name.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase())}</span><span class="mid"><b>${esc(m.from.name)}</b> <span class="muted" style="font-size:12.5px">&lt;${esc(m.from.email)}&gt;</span><span class="to">to ${esc(m.to)}${m.cc ? ', cc ' + esc(m.cc) : ''}</span><span class="snip">${esc(m.snippet)}</span></span>${m.files.length ? `<span class="clip" title="${m.files.length} attached"><i class="fa-solid fa-paperclip"></i>${m.files.length}</span>` : ''}<time>${fmtDate(m.date, true)}</time></button>
         <div class="mb">${hasImg && !imgs ? `<div class="imgbar"><i class="fa-regular fa-image"></i>Pictures are hidden so senders can’t tell you opened this. <button class="linkbtn" data-imgsender="${esc(m.from.email)}">Always show from this sender</button><button class="linkbtn" data-imgs="${m.id}">Show pictures</button></div>` : ''}${m.unsub ? `<div class="imgbar"><i class="fa-regular fa-newspaper"></i>A mailing list. <a class="linkbtn" href="${esc(m.unsub)}" target="_blank" rel="noopener">Unsubscribe</a></div>` : ''}
         <iframe sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" data-fi="${i}"></iframe>
-        ${m.files.length ? `<div class="files">${m.files.map(f => `<span class="file"><i class="fa-solid fa-paperclip"></i>${esc(f.name)}</span>`).join('')}</div>` : ''}</div></div>`;
+        ${m.files.length ? `<div class="files">${m.files.map((f, k) => fileHTML(f, i, k)).join('')}</div>` : ''}</div></div>`;
     });
   }
   R.innerHTML = h;
@@ -1250,11 +1274,12 @@ async function loadLinks(sh){
 
 // ---------- events ----------
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-quick],[data-pile],[data-more],[data-sel],[data-pick-row],[data-open],[data-acct],[data-cat],[data-view],[data-shut],[data-gread],[data-garch],[data-act],[data-reconnect],[data-toggle],[data-imgs],[data-imgsender]');
+  const b = e.target.closest('[data-file],[data-quick],[data-pile],[data-more],[data-sel],[data-pick-row],[data-open],[data-acct],[data-cat],[data-view],[data-shut],[data-gread],[data-garch],[data-act],[data-reconnect],[data-toggle],[data-imgs],[data-imgsender]');
   if (!b || b.closest('.sheet') && !b.dataset.reconnect && b.dataset.act !== 'add') return;
   const d = b.dataset;
   if (d.more) { S.more[d.more] = (S.more[d.more] || (d.more.endsWith('all') ? 300 : 100)) + 300; return render(); }
   if (d.sel) return selAct(d.sel);
+  if (d.file) return getFile(d.file, b);
   if (d.quick) { const q = S.threads.get(d.key); if (!q) return; return d.quick === 'archive' ? archive([q]) : d.quick === 'trash' ? trash([q]) : markRead([q], q.unread); }
   if (d.pile !== undefined) { S.pile = d.pile || null; S.cat = null; $('.scroll').scrollTop = 0; return render(); }
   if (d.pickRow) return pickRow(d.pickRow, e.shiftKey);
@@ -1421,6 +1446,7 @@ const Demo = (() => {
       if (/^threads\/[^/?]+\/(un)?trash$/.test(path)) { const [, id, act] = path.split('/'), t = th.find(x => x.id === id);
         t.messages.forEach(m => { m.labelIds = act === 'trash' ? m.labelIds.filter(l => l !== 'INBOX').concat('TRASH') : m.labelIds.filter(l => l !== 'TRASH').concat('INBOX'); });
         t.historyId = String(+t.historyId + 1); return t; }
+      if (/^messages\/[^/]+\/attachments\//.test(path)) return {data: b64('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF')};
       if (path.startsWith('threads/')) { const id = path.slice(8).split('?')[0], t = th.find(x => x.id === id); return /format=full/.test(path) ? t : meta(t); }
       if (path === 'messages/batchModify') {
         th.forEach(t => { let ch = false; t.messages.forEach(m => { if (!body.ids.includes(m.id)) return; ch = true;
