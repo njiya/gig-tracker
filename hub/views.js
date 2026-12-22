@@ -174,17 +174,20 @@ function viewHome(){
   const f = Focus.cur(), fm = focusMinutes(t), left = f ? Focus.left(f) : (S.ui.focusMin || settings().focus?.work || 25) * 60;
   const things = todays.length + over.length + bills.length;
   const sub = things ? `${things} thing${things === 1 ? '' : 's'} today${bills.length ? `, ${bills.length} bill${bills.length === 1 ? '' : 's'} due` : ''}.` : doneN ? 'All done for today.' : 'A clear day.';
-  const shown = [...over, ...todays].slice(0, 7);
+  // Today first, then what is next: at least three upcoming tasks, more when today is short.
+  const upAll = open().filter(x => x.due && x.due > t).sort(sortTasks), dueNow = [...over, ...todays];
+  const shown = dueNow.slice(0, Math.max(5, 8 - upAll.length)), upN = upAll.slice(0, Math.max(3, 8 - shown.length - Math.min(2, bills.length)));
   const mail = Mail.threads(), mu = mail.filter(x => x.unread).length;
   const best = hs.reduce((a, h) => Math.max(a, habitStreak(h)), 0);
   const billSum = billsWeek.reduce((a, o) => a + (o.dir === 'out' ? +o.amount || 0 : 0), 0);
   return `<div id="banner"></div>
   <div class="ph home"><div><h1>${greeting()}${Store.name ? ', ' + esc(Store.name.split(' ')[0]) : ''}.<br><span>${esc(sub)}</span></h1></div><div class="r"><p>${dateLong(d)} ${d.getFullYear()}</p></div></div>
   <div class="bento">
-    <div class="tile t-tasks">${th('tasks', 'Today’s tasks', `<em>${doneN}/${total} done</em>`)}<div class="tl">
+    <div class="tile t-tasks">${th('tasks', 'Tasks', `<em>${doneN}/${total} done today</em>`)}<div class="tl">
       ${bills.slice(0, 2).map(o => billRow(o, {noDate:o.due === t})).join('')}
       ${shown.length ? taskList(shown, {noDate:true, short:true}) : (bills.length ? '' : `<div class="muted sm" style="padding:12px 0">${doneN ? 'Everything’s done. Nice.' : 'Nothing due today.'}</div>`)}
       ${over.length + todays.length > shown.length ? `<button class="more" data-act="tab" data-tab="tasks">+${over.length + todays.length - shown.length} more</button>` : ''}
+      ${upN.length ? `<div class="tsub"><span>Upcoming</span>${upAll.length > upN.length ? `<button data-act="tab" data-tab="tasks">See all ${upAll.length}</button>` : ''}</div>${upN.map(x => taskRow(x, {noDate:true, short:true}).replace('<span class="tm">' + (x.time ? timeLabel(x.time) : ''), `<span class="tm"><b>${dayLabel(x.due)}</b>${x.time ? ' ' + timeLabel(x.time) : ''}`)).join('')}` : ''}
       <label class="addline"><span>${I('plus', 16)}</span><input id="inlineAdd" placeholder="Add a task for today…" enterkeyhint="done" autocomplete="off"></label></div></div>
     <div class="tile dark t-focus" data-act="tab" data-tab="focus">${th('timer', 'Focus', arrowTo('tab', 'data-tab="focus"'))}
       <div class="big num" id="homeTimer">${mmss(left)}</div>

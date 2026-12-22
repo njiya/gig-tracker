@@ -114,6 +114,9 @@ a.tile:hover,[data-act].tile:hover{box-shadow:0 6px 22px rgba(30,24,48,.08)}
 .t-tasks{grid-area:tasks}.t-focus{grid-area:focus}.t-habits{grid-area:habits}.t-mail{grid-area:mail}.t-gigs{grid-area:gigs}.t-money{grid-area:money}.t-studio{grid-area:studio}.t-year{grid-area:year}.t-up{grid-area:up}
 .t-tasks .tl{margin-top:6px;display:flex;flex-direction:column}
 .t-tasks .tkrow{padding:9px 2px}
+.tsub{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding:0 2px 4px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.tsub button{font-size:12.5px;color:var(--acc2)}.tsub button:hover{text-decoration:underline}
+.t-tasks .tm{white-space:nowrap}.t-tasks .tm b{font-weight:600}
 .addline{display:flex;align-items:center;gap:10px;height:42px;border-radius:12px;background:var(--soft);padding:0 12px;color:var(--mut);margin-top:10px;cursor:text}
 .addline input{flex:1;border:0;background:none;font-size:14px;color:var(--ink);min-width:0}
 .more{font-size:12.5px;color:var(--acc2);font-weight:600;padding:8px 2px;align-self:flex-start}
