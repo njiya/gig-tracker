@@ -474,7 +474,8 @@ function viewFocus(){
     ${th('timer', label, `<em>${s.work} / ${s.brk} min <button class="lnk dk" data-act="focusSettings">Change</button></em>`)}
     <div class="fwhat"><small>${f ? (f.type === 'break' ? 'Rest your eyes' : 'Working on') : 'Focus on'}</small>
       ${f ? `<b>${task ? esc(task.title) : f.type === 'break' ? 'Stretch, drink water, look away' : 'Free focus'}</b>` : `<select id="fTask"><option value="">Free focus</option>${pick.map(x => `<option value="${x.id}" ${S.ui.focusTask === x.id ? 'selected' : ''}>${esc(x.title.slice(0, 60))}</option>`).join('')}</select>`}</div>
-    <div class="fring">${ring(p, desk ? 250 : 230, 14, 'var(--acc)', 'rgba(255,255,255,.08)')}<div class="fin"><b class="clock num" id="tmrTime">${mmss(left)}</b><small>${f ? `${Math.round(p * 100)}% · then ${f.type === 'break' ? 'focus' : (f.brk || brkMin()) + ' min break'}` : `${pickMin} min, then ${brkMin()} min break`}</small></div></div>
+    <div class="fring">${FocusSky.svg()}<b class="clock num" id="tmrTime">${mmss(left)}</b></div>
+    <small class="fcap">${f ? `${Math.round(p * 100)}% · then ${f.type === 'break' ? 'focus' : (f.brk || brkMin()) + ' min break'}` : `${pickMin} min, then ${brkMin()} min break`}</small>
     ${f ? '' : `<div class="opts">${opts.map(v => `<button class="${v === pickMin ? 'on' : ''}" data-act="fPick" data-m="${v}">${v}</button>`).join('')}<label class="${opts.includes(pickMin) ? '' : 'on'}"><input id="fMin" type="number" inputmode="numeric" min="1" max="180" placeholder="Own" value="${opts.includes(pickMin) ? '' : pickMin}"></label><span class="osep"></span>${[5, 10, 15].map(v => `<button class="${v === brkMin() ? 'on' : ''}" data-act="fBrk" data-m="${v}">Break ${v}</button>`).join('')}</div>`}
     <div class="fctl">${ctl}</div></div>
   <div class="fside"><div class="tile acc">${th('sparkle', 'Today')}<div class="big num">${hm(fm)}<small>of ${hm(goal)} goal</small></div><div class="bar"><i style="width:${Math.min(100, fm / goal * 100)}%"></i></div></div>
@@ -491,7 +492,7 @@ function fsHtml(){
   const f = Focus.cur(), s = settings().focus || {work:25, brk:5}, pickMin = S.ui.focusMin || s.work;
   const left = f ? Focus.left(f) : pickMin * 60, tot = f ? f.min * 60 : left, task = f?.task ? S.items[f.task] : (S.ui.focusTask ? S.items[S.ui.focusTask] : null);
   const label = f ? (f.type === 'break' ? 'Break' : f.paused ? 'Paused' : 'Focusing') : S.ui.justDone ? '' : 'Ready';
-  return `<div class="fstop"><span class="fstask">${task ? esc(task.title) : f?.type === 'break' ? 'Stretch, drink water, rest your eyes' : 'Free focus'}</span>
+  return `${FocusSky.svg(true)}<div class="fstop"><span class="fstask">${task ? esc(task.title) : f?.type === 'break' ? 'Stretch, drink water, rest your eyes' : 'Free focus'}</span>
       <button class="circ dk" data-act="fExit" title="Exit full screen (Esc)" aria-label="Exit full screen">${I('x', 16)}</button></div>
     <div class="fsmain"><small class="fslabel">${label}</small><b id="fsTime">${mmss(left)}</b>
       <div class="fsbar"><i id="fsBar" style="width:${(100 * (1 - left / tot)).toFixed(2)}%"></i></div></div>
