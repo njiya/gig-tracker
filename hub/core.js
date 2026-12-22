@@ -761,7 +761,7 @@ const DL = {
   all(){ const out = []; for (const m in this.months) for (const id in this.months[m]){ const t = this.months[m][id]; if (t && !t.del) out.push(t); } return out; },
   fmt(n){ const c = this.settings?.currency || 'IDR'; try { return new Intl.NumberFormat(c === 'IDR' ? 'id-ID' : undefined, {style:'currency', currency:c, maximumFractionDigits:c === 'IDR' ? 0 : 2, minimumFractionDigits:0}).format(n); } catch(e){ return c + ' ' + Math.round(n).toLocaleString(); } },
   emoji(catId){ return (this.settings?.categories || []).find(c => c.id === catId)?.emoji || '🧾'; },
-  wallet(id){ const ws = this.settings?.wallets || []; return ws.find(w => w.id === id) || ws[0]; },
+  wallet(id){ const ws = this.settings?.wallets || []; return ws.find(w => w.id === id) || ws.find(w => /^bank$/i.test(w.name.trim())) || ws.find(w => /\bbank\b/i.test(w.name)) || ws.find(w => w.emoji === '🏦') || ws[0]; } /* Bank unless another wallet is picked, as in Dompet */,
   // what's due: unpaid bills and instalments from the last 3 months up to `until`. Auto-pay ones pay themselves, so they're left out.
   due(until, withAuto){
     if (!this.ok) return [];
