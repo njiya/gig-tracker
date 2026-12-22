@@ -430,7 +430,7 @@ function listSheet(id){
 }
 
 /* ---------- habits ---------- */
-const habitCount = (h, d) => h.plan ? (PL.v(d, h.pid) ? 1 : 0) : S.items[`hl:${h.id}:${d}`]?.n || 0;
+const habitCount = (h, d) => h.salat ? PL.prayed(d) : h.plan ? (PL.v(d, h.pid) ? 1 : 0) : S.items[`hl:${h.id}:${d}`]?.n || 0;
 function habitDueOn(h, d){ const days = h.days && h.days.length ? h.days : [0,1,2,3,4,5,6]; return days.includes(parseD(d).getDay()) && d >= ymd(new Date(h.created || 0)); }
 function habitStreak(h){
   let n = 0, d = today(); const target = h.target || 1;
@@ -482,7 +482,7 @@ function habitDetail(id){
   openSheet(`<div class="shead"><h3>${esc(h.name)}</h3><button class="circ" data-act="close" aria-label="Close">${I('x', 16)}</button></div>
     <div class="hstats" style="grid-template-columns:repeat(3,1fr)">${[['Streak', habitStreak(h) + ' days'], ['Best', habitBest(h)], ['30 days', habitRate(h) + '%']].map(([a, b]) => `<div class="hst"><small class="muted">${a}</small><b style="display:block;font-size:18px">${b}</b></div>`).join('')}</div>
     <div class="heat" style="--hc:${h.color}">${cells}</div><div class="note">Last ${weeks} weeks · ${(h.days?.length && h.days.length < 7) ? 'on ' + [...h.days].sort().map(d => WD[d]).join(', ') : 'every day'}${h.target > 1 ? ` · ${h.target} ${esc(h.unit || 'times')} a day` : ''}${h.remind ? ' · reminder ' + h.remind : ''}</div>
-    ${h.plan ? `${h.goal || h.low ? `<div class="note">${h.goal ? 'For ' + esc(h.goal) : ''}${h.goal && h.low ? ' · ' : ''}${h.low ? 'Light version: ' + esc(h.low) : ''}</div>` : ''}
+    ${h.salat ? `${prayBeads(today())}<div class="note">Tap once for on time, twice for late, a third time to clear.</div><div class="btnrow"><button class="btn pri" data-act="editHabit" data-id="${h.id}">Open My 2027</button></div>` : h.plan ? `${h.goal || h.low ? `<div class="note">${h.goal ? 'For ' + esc(h.goal) : ''}${h.goal && h.low ? ' · ' : ''}${h.low ? 'Light version: ' + esc(h.low) : ''}</div>` : ''}
     <div class="btnrow">${PL.v(today(), h.pid) ? `<button class="btn" data-act="habitMinus" data-id="${h.id}">Undo today</button>` : h.low ? `<button class="btn" data-act="lightHabit" data-id="${h.id}">Did the light version</button>` : ''}<button class="btn pri" data-act="editHabit" data-id="${h.id}">Edit in My 2027</button></div>`
     : `<div class="btnrow"><button class="btn" data-act="habitMinus" data-id="${h.id}">Undo one today</button><button class="btn pri" data-act="editHabit" data-id="${h.id}">Edit</button></div>`}`);
 }

@@ -41,7 +41,8 @@ const Demo = {
       goals:[{id:'g1', area:'body', title:'Dance 3x a week'}, {id:'g2', area:'growth', pri:2, title:'Japan & Korea trip, fully saved', type:'savings', cfg:{target:22000000}, log:[{v:6500000}]}, {id:'g3', area:'spirit', title:'Pray consistently'}, {id:'g4', area:'career', pri:1, title:'Land a remote job', type:'milestones', ms:[{done:true}, {done:false}, {done:false}, {done:false}]}, {id:'g5', area:'body', pri:3, title:'Post 3 videos a week', type:'counter', cfg:{target:150}, val:18}],
       habits:[{id:'sleep', t:'Lights out by 11', goal:'g1', days:[0,1,2,3,4,5,6], low:'In bed within an hour'}, {id:'move', t:'Move for 20 minutes', goal:'g1', days:[0,1,2,3,4,5,6], low:'5 minute walk'},
         {id:'jp', t:'Japanese, 15 min', goal:'g2', days:[1,2,3,4,5], low:'One Duolingo lesson'}, {id:'quran', t:'Qur’an time', goal:'g3', days:[0,1,2,3,4,5,6], low:'One page'}, {id:'apply', t:'Send one application', goal:'g4', days:[1,3,6], low:'Save one job post'}, {id:'dance', t:'Dance drills', goal:'g1', days:[1,4,5,0], low:'One song run-through'}]};
-    PL.log = {hlog:{}};
+    PL.log = {hlog:{}, salat:{}};
+    { let q = 7; const r3 = () => (q = (q * 9301 + 49297) % 233280) / 233280; for (let i = 1; i < 60; i++) for (const [k] of PRAYERS){ const x = r3(); if (x < .93 || i < 4) (PL.log.salat[d(-i)] ||= {})[k] = x < (k === 's' ? .3 : .12) && i > 3 ? 2 : 1; } PL.log.salat[t] = {s:1, z:2}; }
     { let sd = 11; const r2 = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
       for (let i = 1; i < 182; i++){ const dd = d(-i), w = parseD(dd).getDay(); for (const h of PL.core.habits){ if (!h.days.includes(w)) continue; const x = r2(); if (x < .72) (PL.log.hlog[dd] ||= {})[h.id] = x < .08 ? 'L' : 1; } }
       PL.log.hlog[t] = {sleep:1, quran:1, jp:'L'}; }
