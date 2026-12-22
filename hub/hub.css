@@ -632,16 +632,21 @@ body.signedout #app{padding:0;max-width:none}
 .t-mail .mrow .big{margin:0}
 .t-mail .mnew{font-size:12.5px;color:var(--mut);padding-bottom:4px}
 .t-mail .mnew b{color:var(--ink);font-size:15px;margin-right:2px}
-.t-money .mon{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.t-money .mon small{display:block;font-size:11.5px;color:var(--mut)}
-.t-money .mon b{font-size:18px;letter-spacing:-.02em}
-.t-money .mbar{height:6px;border-radius:99px;background:var(--soft);margin:10px 0 7px;overflow:hidden}
-.t-money .mbar i{display:block;height:100%;border-radius:99px;background:var(--acc2)}
-.t-money .mbar i.hi{background:var(--red)}
-.t-money .dm{font-size:12px}
+.t-money{--c:var(--acc2);--ct:#efeaff}
+.t-money .out{--c:#d9487a;--ct:#fbe8ef}
+.t-money .mo{margin-top:10px}
+.t-money .mt{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.t-money .mt small{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.t-money .mt small:before{content:"";width:8px;height:8px;border-radius:3px;background:var(--c)}
+.t-money .mt b{font-size:16px;white-space:nowrap}
+.t-money .mbar{position:relative;height:8px;border-radius:4px;background:var(--ct);margin:4px 0 5px}
+.t-money .mbar i{display:block;height:100%;border-radius:4px;background:var(--c)}
+.t-money .mbar u{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--surf)}
+.t-money .mc{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 5px;font-size:11.5px;color:var(--mut)}
+.t-money .mc b{font-weight:600}.t-money .mc .good{color:#177a4c}.t-money .mc .bad{color:#cf2f3a}
 .bento .t-mail,.bento .t-money{min-height:0}
 .t-year .wk{flex:1;max-height:110px}.t-year .big{margin-top:auto!important;padding-top:10px}
-@media (max-width:759px){.t-money .mon b{font-size:14px;white-space:nowrap}.t-money .mon{gap:4px}.t-mail .mrow{flex-direction:column;align-items:flex-start;gap:2px}}
+@media (max-width:759px){.t-money .mt b{font-size:14px}.t-mail .mrow{flex-direction:column;align-items:flex-start;gap:2px}}
 
 /* Home: coming up as three day columns */
 .t-up .u3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px;flex:1}
@@ -707,7 +712,7 @@ body.signedout #app{padding:0;max-width:none}
 
 /* numbers in Geist Mono, like Dompet */
 :root{--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
-.num,.big,#fsTime,.gnums b,.stg b,.col .dh b,.tld b,.bsum b,.mon b{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:-.04em}
+.num,.big,#fsTime,.gnums b,.stg b,.col .dh b,.tld b,.bsum b,.t-money .mt b{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:-.04em}
 .big small{font-family:var(--font);letter-spacing:0;font-weight:500}
 .gtable td>span{display:inline-flex;align-items:center;gap:4px}
 
