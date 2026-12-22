@@ -174,3 +174,68 @@
   .cwh button{flex-direction:column;gap:0;height:50px}
   .cwd .cev time{display:none}
 }
+
+/* add, edit, delete */
+.cnew{height:38px;padding:0 16px;margin-right:4px;white-space:nowrap}
+.cdo{display:flex;gap:8px;flex-wrap:wrap}
+.clink{font-size:13px;font-weight:500;color:var(--label-2);display:inline-flex;gap:8px;align-items:center}
+.clink:hover{color:var(--label);text-decoration:underline}
+.clink i{font-size:11.5px}
+.cwd{cursor:copy}
+.cwd .cev{cursor:pointer}
+.cfsheet{max-width:600px}
+.cform{display:flex;flex-direction:column;gap:12px;padding:12px 4px 2px}
+.cform input[type=text],.cform select,.cform textarea,.cform .dfield{border:1px solid #ddd7ea;border-radius:12px;background-color:#fff;height:42px;padding:0 12px;font:inherit;font-size:14px;color:var(--label);min-width:0}
+.cform select{padding-right:30px}
+.cform textarea{height:auto;width:100%;padding:10px 12px;resize:vertical;line-height:1.5}
+.cform textarea:focus{border-color:var(--accent);box-shadow:var(--focus-ring);outline:0}
+.cform input.cftitle{height:50px;font-size:19px;font-weight:600;letter-spacing:-.01em}
+.cform .seg{margin:0;height:42px}
+.cform .seg button.on{color:var(--label)}
+.cfw{display:grid;grid-template-columns:minmax(0,1fr) 86px auto minmax(0,1fr) 86px;gap:8px;align-items:center}
+.cfw em{font-style:normal;font-size:13px;color:var(--label-2)}
+.cform .ctm{font-family:'Geist Mono',monospace;padding:0 8px 0 10px;background-image:none}
+.dfield{display:flex;width:100%;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;white-space:nowrap;overflow:hidden}
+.dfield span{overflow:hidden;text-overflow:ellipsis}
+.dfield svg{flex:none;color:var(--accent);width:15px}
+.allday .ctm{display:none}
+.allday .cfw{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.cfl,.cfs{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;font-size:13.5px}
+.cfl>span,.cfs>span:first-child{color:var(--label-2);font-weight:500}
+.cfl.top{align-items:start}.cfl.top>span{padding-top:11px}
+.cfl b{font-weight:500;overflow-wrap:anywhere}
+.cfs{grid-template-columns:1fr auto;min-height:32px;cursor:pointer}
+.cfs>span:first-child{color:var(--label)}
+.cfe{color:#b3261e;font-size:13.5px;font-weight:500}.cfe:empty{display:none}
+.cfb{display:flex;justify-content:flex-end;gap:8px;margin-top:4px;flex-wrap:wrap}
+.cdel{padding:12px 4px 2px;font-size:14px;display:flex;flex-direction:column;gap:12px;line-height:1.55}
+.btn.cred{background:#b3261e;color:#fff}.btn.cred:hover{background:#971d17}
+.btn:disabled{opacity:.55}
+
+/* the date picker (dompet/dates.js) in plum */
+.dpop{position:fixed;z-index:1300;width:308px;max-width:calc(100vw - 20px);background:#fff;border-radius:20px;box-shadow:var(--sheet-shadow);padding:10px 0 4px;font-size:14px}
+.dhead{display:flex;align-items:center;justify-content:space-between;padding:4px 12px 6px}
+.dhead>button:not(.dttl){width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--label-2)}
+.dhead button:hover,.ddays button:hover,.dmons button:hover{background:var(--fill)}
+.dttl{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;font-size:15px;font-weight:600}
+.dttl span,.dttl svg{color:var(--label-2)}.dttl svg{width:14px}
+.dweek,.ddays{display:grid;grid-template-columns:repeat(7,1fr);padding:0 12px;justify-items:center}
+.dweek{font-size:12px;font-weight:500;color:var(--label-2);padding-bottom:6px}
+.ddays button{width:36px;height:36px;border-radius:50%;margin:1px 0;font:500 13px 'Geist Mono',monospace}
+.ddays .out{color:var(--label-3)}
+.ddays .now,.dmons .now{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.dpop .ddays .on,.dpop .dmons .on{background:var(--dark);color:#fff;box-shadow:none}
+.dmons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 14px 12px}
+.dmons button{height:42px;border-radius:12px;font-weight:500}
+.dquick{display:flex;gap:6px;margin:8px 14px 0;padding:10px 0 10px;border-top:1px solid var(--hairline)}
+.dquick button{padding:8px 13px;border-radius:99px;background:var(--fill);font-size:13px;font-weight:600}
+.dquick .on{background:var(--dark);color:#fff}
+@media (max-width:1240px) and (min-width:900px){.cnew span{display:none}.cnew{width:38px;padding:0;justify-content:center}}
+@media (max-width:899px){
+  .ctt{flex:1 1 50%}.cnew{margin:0;order:2}
+  .cfw{grid-template-columns:minmax(0,1fr) 92px}.cfw em{display:none}
+  .allday .cfw{grid-template-columns:1fr}
+  .cform input[type=text],.cform select,.cform textarea{font-size:16px}
+  .cfl{grid-template-columns:78px minmax(0,1fr)}
+  .cfb .btn{flex:1;justify-content:center}
+}
