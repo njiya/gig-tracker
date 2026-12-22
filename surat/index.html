@@ -448,9 +448,9 @@ const hbi = (n, s = 16, w = 1.8) => `<svg viewBox="0 0 24 24" width="${s}" heigh
 function railHTML(){
   const u = (S.user && S.user.user_metadata) || {}, pic = u.avatar_url || u.picture || '', nm = u.full_name || u.name || (S.user && S.user.email) || 'Demo';
   const nav = [['../', 'home', 'Home'], ['../#tasks', 'tasks', 'Tasks'], ['../#habits', 'flame', 'Habits'], ['../#focus', 'timer', 'Focus'], ['./', 'mail', 'Mail', 1], ['../#gigs', 'brief', 'Gigs']];
-  const ext = [['../studio/', 'clap', 'Studio'], ['../planner/', 'sprout', '2027'], ['https://dompet-enji.netlify.app/', 'wallet', 'Dompet', 1]];
+  const ext = [['../studio/', 'clap', 'Studio'], ['../planner/', 'sprout', '2027'], ['../dompet/', 'wallet', 'Dompet']];
   return `<a class="hb-brand" href="../" aria-label="Home" title="Home">${hbi('star', 17, 2.2)}</a>
-    <nav class="hb-nav">${nav.map(([h, ic, l, on]) => `<a class="hb-nv ${on ? 'on' : ''}" href="${h}">${hbi(ic)}<span>${l}</span></a>`).join('')}<span class="hb-sep"></span>${ext.map(([h, ic, l, blank]) => `<a class="hb-nv ext" href="${h}" ${blank ? 'target="_blank" rel="noopener"' : ''}>${hbi(ic)}<span>${l}</span>${hbi('ext', 11, 2)}</a>`).join('')}</nav>
+    <nav class="hb-nav">${nav.map(([h, ic, l, on]) => `<a class="hb-nv ${on ? 'on' : ''}" href="${h}">${hbi(ic)}<span>${l}</span></a>`).join('')}<span class="hb-sep"></span>${ext.map(([h, ic, l]) => `<a class="hb-nv ext" href="${h}">${hbi(ic)}<span>${l}</span>${hbi('ext', 11, 2)}</a>`).join('')}</nav>
     <button class="hb-av sb-avatar" data-act="settings" title="${esc(nm)} · Mail settings">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : esc(nm[0].toUpperCase())}</button>
     <nav class="hb-dock">${[['../', 'home'], ['../#tasks', 'tasks'], ['../#habits', 'flame'], ['./', 'mail', 1], ['../#gigs', 'brief'], ['../#more', 'grid']].map(([h, ic, on]) => `<a class="hb-fi ${on ? 'on' : ''}" href="${h}" aria-label="${ic}">${hbi(ic, 21, 1.9)}</a>`).join('')}</nav>`;
 }

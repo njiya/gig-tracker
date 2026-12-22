@@ -17,6 +17,6 @@ window.HUB_CONFIG = {
     mail: 'surat/',
     studio: 'studio/',
     planner: 'planner/',
-    dompet: 'https://dompet-enji.netlify.app/'
+    dompet: 'dompet/'
   }
 };
