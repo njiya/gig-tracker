@@ -621,5 +621,5 @@ function openFromHash(){
   if (h.startsWith('task-')){ const id = h.slice(5); if (S.items[id]) taskSheet(id); }
   else if (['home','tasks','habits','focus','gigs','settings'].includes(h)){ S.ui.tab = h; render(); }
   else if (h === 'more'){ render(); moreSheet(); }
-  else if (['today','upcoming','lists'].includes(h)){ S.ui.tab = 'tasks'; if (h === 'upcoming') S.ui.tv = 'week'; render(); }
+  else if (['today','upcoming','lists'].includes(h)){ S.ui.tab = 'tasks'; S.ui.tv = h === 'upcoming' ? 'week' : 'list'; render(); }
 }

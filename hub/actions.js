@@ -4,7 +4,8 @@ const ACT = {
   tab: el => {
     const tab = el.dataset.tab; if (tab === 'more') return moreSheet();
     S.ui.tab = tab; S.ui.showDone = false; S.ui.search = ''; S.ui.tag = null;
-    if (tab === 'tasks' && el.dataset.list) S.ui.list = el.dataset.list;
+    // Tasks opens on the week board; a link to one list opens that list
+    if (tab === 'tasks'){ if (el.dataset.list) S.ui.list = el.dataset.list; S.ui.tv = el.dataset.list ? 'list' : 'week'; }
     closeSheet(); $('#acctpop')?.remove(); render(); scrollTo(0, 0);
   },
   tasksView: el => {
@@ -243,7 +244,7 @@ setInterval(() => { const el = $('#homeTimer'); if (!el) return; const f = Focus
 /* ---------- start ---------- */
 (async () => {
   drawShell();
-  S.ui.tab = 'home'; S.ui.list = 'today'; S.ui.tv = 'list';
+  S.ui.tab = 'home'; S.ui.list = 'today'; S.ui.tv = 'week';
   if (new URLSearchParams(location.search).has('demo')) return Demo.start();
   const g = await Gigs.early(); if (g === 'leaving') return;
   Store.boot();

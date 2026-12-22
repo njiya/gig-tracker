@@ -61,6 +61,6 @@ const Demo = {
     ];
     Gigs.cs = {projects:[['ideate', 'Day in my life: WFO edition'], ['ideate', 'Dance class vlog'], ['script', 'Japan trip budget breakdown'], ['shoot', 'K-pop cover · part 2'], ['edit', 'Cafe hopping Blok M'], ['edit', 'Desk setup 2027'], ['publish', '5 AI side gigs that pay'], ['posted', 'Morning routine']].map(([stage, title]) => ({stage, title}))};
     Auth.ready(); afterLoad();
-    const h = new URLSearchParams(location.search).get('demo') || location.hash.slice(1); if (h){ const [tab, sub] = h.split('/'); S.ui.tab = tab; if (sub === 'week') S.ui.tv = 'week'; if (sub) { if (tab === 'tasks' && sub !== 'week') { S.ui.mlist = sub; S.ui.list = sub === 'lists' ? 'lmain' : sub; } } render(); }
+    const h = new URLSearchParams(location.search).get('demo') || location.hash.slice(1); if (h){ const [tab, sub] = h.split('/'); S.ui.tab = tab; if (sub) S.ui.tv = sub === 'week' ? 'week' : 'list'; if (sub) { if (tab === 'tasks' && sub !== 'week') { S.ui.mlist = sub; S.ui.list = sub === 'lists' ? 'lmain' : sub; } } render(); }
   }
 };
