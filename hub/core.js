@@ -542,7 +542,7 @@ function paintTimer(){
   const left = f ? Focus.left(f) : (S.ui.focusMin || settings().focus?.work || 25) * 60, tot = f ? f.min * 60 : left;
   el.textContent = mmss(left);
   const ft = $('#fsTime'); if (ft){ ft.textContent = mmss(left); const fb = $('#fsBar'); if (fb) fb.style.width = (100 * (1 - left / tot)).toFixed(2) + '%'; }
-  const c = $('#tmrFg'); if (c) c.style.strokeDashoffset = String(Math.round(691 * (1 - left / tot) * 100) / 100);
+  FocusSky.paint();
 }
 function paintMini(){
   let m = $('#minipill'); const f = Focus.cur();
