@@ -193,7 +193,7 @@ const Cal = (() => {
       <div class="cwb"><div class="cwt" style="height:${24 * HOUR}px"><div class="chrs">${Array.from({length: 23}, (_, i) => `<span style="top:${(i + 1) * HOUR}px">${pad(i + 1)}:00</span>`).join('')}</div>${days.map(d => {
         const a = +day(d), b = +day(plus(d, 1));
         const xs = columns(l.filter(e => !span(e) && e.s < b && (e.e > a || e.s >= a)).map(e => { const s = Math.max(e.s, a), z = Math.max(Math.min(e.e, b), s + 28 * 6e4); return {e, s, z}; }));
-        return `<div class="cwd${d === now ? ' now' : ''}" data-cday="${d}">${xs.map(x => { const h = (x.z - x.s) / 36e5 * HOUR - 2; return chip(x.e, `top:${(x.s - a) / 36e5 * HOUR}px;height:${h}px;left:calc(${x.c / x.n * 100}% + 2px);width:calc(${100 / x.n}% - 4px)`, `<span>${esc(x.e.t)}</span>${h > 34 ? `<time>${hm(x.e.s)} to ${hm(x.e.e)}</time>` : ''}`).replace('cev', h > 34 ? 'cev tall' : 'cev'); }).join('')}${d === now ? `<i class="cnow" style="top:${(Date.now() - a) / 36e5 * HOUR}px"></i>` : ''}</div>`;
+        return `<div class="cwd${d === now ? ' now' : ''}" data-cday="${d}">${xs.map(x => { const h = (x.z - x.s) / 36e5 * HOUR - 2; return chip(x.e, `top:${(x.s - a) / 36e5 * HOUR}px;height:${h}px;left:calc(${x.c / x.n * 100}% + 2px);width:calc(${100 / x.n}% - 4px)`, `<span>${esc(x.e.t)}</span>${h > 34 && x.n === 1 ? `<time>${hm(x.e.s)} to ${hm(x.e.e)}</time>` : ''}`).replace('cev', h > 34 ? 'cev tall' : 'cev'); }).join('')}${d === now ? `<i class="cnow" style="top:${(Date.now() - a) / 36e5 * HOUR}px"></i>` : ''}</div>`;
       }).join('')}</div></div></div>`;
   }
   const row = e => `<button class="cli${cls(e)}" data-cev="${esc(e.k)}" style="${col(e)}">${e.all || e.d0 !== e.d1 ? '<time class="ad">All day</time>' : `<time>${hm(e.s)}<small>${hm(e.e)}</small></time>`}<i></i><span class="ctx"><b>${esc(e.t)}</b><small>${e.hol ? `<span>${esc(e.cn)}</span>` : e.in.map(i => `<span class="cwho"><u style="background:${acctColor(i.a)}"></u>${esc(acctShort(i.a))}</span>`).join('')}${e.loc ? `<span class="cloc">${esc(e.loc)}</span>` : ''}${e.ask ? '<span class="cask">Not answered yet</span>' : e.no ? '<span>Declined</span>' : ''}</small></span></button>`;
@@ -272,7 +272,7 @@ const Cal = (() => {
     const g = box.querySelector('.cgrid'), sc = g.querySelector('.cwb'), y = sc ? sc.scrollTop : 0;
     const wide = !phone(), mode = view === 'list' || (view === 'week' && !wide) ? 'list' : view;
     box.dataset.v = mode;
-    if (put(g, mode === 'list' ? listHTML(l) : mode === 'week' ? weekHTML(l) : monthHTML(l, wide ? g.clientHeight - 34 : 6 * 52)) && mode === 'week') g.querySelector('.cwb').scrollTop = toNow || !sc ? Math.max(0, (Math.min(new Date().getHours(), 14) - 1.5) * HOUR) : y;
+    if (put(g, mode === 'list' ? listHTML(l) : mode === 'week' ? weekHTML(l) : monthHTML(l, wide ? g.clientHeight - 34 : 6 * 52)) && mode === 'week') g.querySelector('.cwb').scrollTop = toNow || !sc ? Math.max(0, (Math.min(new Date().getHours() - 1.5, 7.75)) * HOUR) : y;
     toNow = false;
     const e = open && l.find(x => x.k === open); if (open && !e) open = null;
     put(box.querySelector('.cpanel'), e && wide ? `<button class="iconbtn cback" data-cact="back"><i class="fa-solid fa-chevron-left"></i>${short(sel)}</button>${openHTML(e)}` : dayHTML(l));
