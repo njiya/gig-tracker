@@ -26,6 +26,7 @@
 </script>
 <script src="config.js"></script>
 <script src="../hub/session.js"></script>
+<script src="calendar.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
@@ -395,6 +396,7 @@ button.srow:hover{background:#FAFAFC}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/500.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/600.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/700.css">
 <link rel="stylesheet" href="hub-theme.css">
+<link rel="stylesheet" href="calendar.css">
 </head>
 <body>
 <div id="app"><div class="loading"><div class="mload"><div class="mpaper"><i></i><i></i><i></i></div><div class="mback"></div><div class="mfront"></div><div class="mflap"></div></div><div class="mtxt">Opening your mail</div><div class="dots"><i></i><i></i><i></i></div></div></div>
@@ -403,7 +405,7 @@ button.srow:hover{background:#FAFAFC}
 const CFG = window.SURAT_CONFIG || {};
 const DEMO = /[?&]demo\b/.test(location.search);
 const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
-const SCOPE = GMAIL_SCOPE + ' https://www.googleapis.com/auth/userinfo.profile';
+const SCOPE = GMAIL_SCOPE + ' https://www.googleapis.com/auth/userinfo.profile ' + CAL_SCOPE;   // calendar can be unticked: Mail works without it
 const K = n => (DEMO ? 'surat-demo-' : 'surat-') + n;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -466,6 +468,7 @@ const S = {
   picked: new Set(),
   more: {},
   sideShut: localStorage.getItem(K('sideShut')) === '1',
+  page: location.hash === '#calendar' ? 'cal' : 'mail',
   acct: null, cat: null, pile: null, unread: false, q: '', open: null, openData: null, imgs: new Set(),
   shut: new Set(load('shut', [])), status: {}, syncing: false, busy: '', aiStatus: null,
 };
@@ -549,7 +552,7 @@ async function gm(acct, path, opt = {}){
   if (DEMO) return Demo.call(acct, path, opt.method || 'GET', opt.body);
   if (!tokOk(acct) && !(await serverTok(acct))) throw authErr(acct);
   for (let i = 0, renewed = false; i < 4; i++) {
-    const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + path, {
+    const r = await fetch((opt.base || 'https://gmail.googleapis.com/gmail/v1/users/me/') + path, {
       method: opt.method || 'GET',
       headers: Object.assign({Authorization: 'Bearer ' + S.tok[acct].token}, opt.body ? {'Content-Type': 'application/json'} : {}),
       body: opt.body ? JSON.stringify(opt.body) : undefined,
@@ -558,10 +561,10 @@ async function gm(acct, path, opt = {}){
     if (r.status === 429 || r.status >= 500) { await sleep(700 * 2 ** i); continue; }
     if (r.status === 204) return {};
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error((j.error && j.error.message) || ('Gmail error ' + r.status));
+    if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || ('Google error ' + r.status)), {status: r.status, info: JSON.stringify(j.error || '')});
     return j;
   }
-  throw new Error('Gmail is busy. Try again in a minute.');
+  throw new Error('Google is busy. Try again in a minute.');
 }
 async function loadLabels(acct){
   const j = await gm(acct, 'labels'), byId = {}, byName = {};
@@ -853,7 +856,7 @@ async function connectKept(cid, hint){
   a.kept = !!data.kept; if (data.pic) a.pic = data.pic; if (data.name) a.name = data.name;
   saveSettings();
   toast(data.kept ? '✅ ' + email + ' stays connected' : '✅ ' + email + ' connected for 1 hour. To stay connected, remove Surat at myaccount.google.com/permissions and add it again.');
-  S.status[email] = null; closeSheet(); render();
+  S.status[email] = null; closeSheet(); render(); Cal.again(email);
   await syncAll(email);
 }
 async function connect(hint){
@@ -886,7 +889,7 @@ async function connect(hint){
       S.set.accounts.push({email, color: ACOLORS.find(c => !used.includes(c)) || ACOLORS[S.set.accounts.length % ACOLORS.length]});
       saveSettings(); toast('✅ Added ' + email);
     } else toast('✅ ' + email + ' is connected');
-    S.status[email] = null; closeSheet(); render();
+    S.status[email] = null; closeSheet(); render(); Cal.again(email);
     fetchPic(email);
     await syncAll(email);
   } catch (e) { if (e.message !== 'closed') toast('⚠ ' + e.message); }
@@ -895,7 +898,7 @@ function removeAccount(email){
   if (!confirm(`Remove ${email} from Surat? Your mail and labels in Gmail stay as they are.`)) return;
   if (!DEMO && S.sb && (S.set.accounts.find(a => a.email === email) || {}).kept) S.sb.functions.invoke('surat-google', {body: {action: 'forget', email}}).catch(() => {});
   else if (!DEMO && window.google && google.accounts && google.accounts.oauth2 && S.tok[email]) google.accounts.oauth2.revoke(S.tok[email].token);
-  S.set.accounts = S.set.accounts.filter(a => a.email !== email); delete S.tok[email]; delete S.labels[email]; saveTok();
+  S.set.accounts = S.set.accounts.filter(a => a.email !== email); delete S.tok[email]; delete S.labels[email]; saveTok(); Cal.forget(email);
   for (const k of [...S.threads.keys()]) if (k.startsWith(email + '|')) S.threads.delete(k);
   if (S.acct === email) S.acct = null;
   saveSettings(); saveCache(); render(); openSettings();
@@ -993,7 +996,7 @@ function listHTML(){
 function sideHTML(){
   const all = [...S.threads.values()], un = a => a.filter(t => t.unread).length;
   const nav = (attrs, on, em, nm, ct, extra = '') => `<button class="nav${on ? ' on' : ''}" ${attrs}><span class="em">${em}</span><span class="nm">${nm}</span>${extra}${ct ? `<span class="ct${ct.u ? ' u' : ''}">${ct.n}</span>` : ''}</button>`;
-  let h = `<h3>Mailboxes</h3>`;
+  let h = Cal.pageSwitch('') + `<h3>Mailboxes</h3>`;
   h += nav('data-acct=""', !S.acct, '<i class="fa-solid fa-inbox"></i>', 'All inboxes', {n: un(all) || all.length, u: un(all)});
   for (const a of S.set.accounts) {
     const ts = all.filter(t => t.acct === a.email), bad = S.status[a.email] === 'auth' || (!a.kept && !tokOk(a.email));
@@ -1017,7 +1020,7 @@ function headHTML(){
   const accts = S.acct ? [S.acct] : S.set.accounts.map(a => a.email);
   const pics = S.cat ? cic(catById(S.cat)) : accts.length ? `<span class="stack">${accts.slice(0, 4).map(e => acctAv(e, 'lg')).join('')}</span>` : '';
   const nAcc = accts.length, fmt = n => n.toLocaleString('en-US');
-  return `<div class="top"><div class="ttl"><button class="sidetog" data-act="side" title="${S.sideShut ? 'Show' : 'Hide'} mailboxes ([)"><i class="fa-solid fa-table-columns"></i></button>${pics}<div><h1>${title}</h1><div class="stats">${un ? `<span class="st un"><i></i><b>${fmt(un)}</b> unread</span>` : `<span class="st ok"><i class="fa-solid fa-check"></i>All read</span>`}<span class="st"><i class="fa-regular fa-comments"></i><b>${fmt(all.length)}</b> conversation${all.length === 1 ? '' : 's'}</span>${S.acct ? `<span class="st"><i class="fa-regular fa-envelope"></i>${esc(S.acct)}</span>` : `<span class="st"><i class="fa-regular fa-user"></i><b>${nAcc}</b> account${nAcc === 1 ? '' : 's'}</span>`}</div></div></div>
+  return `${Cal.pageSwitch('mtop')}<div class="top"><div class="ttl"><button class="sidetog" data-act="side" title="${S.sideShut ? 'Show' : 'Hide'} mailboxes ([)"><i class="fa-solid fa-table-columns"></i></button>${pics}<div><h1>${title}</h1><div class="stats">${un ? `<span class="st un"><i></i><b>${fmt(un)}</b> unread</span>` : `<span class="st ok"><i class="fa-solid fa-check"></i>All read</span>`}<span class="st"><i class="fa-regular fa-comments"></i><b>${fmt(all.length)}</b> conversation${all.length === 1 ? '' : 's'}</span>${S.acct ? `<span class="st"><i class="fa-regular fa-envelope"></i>${esc(S.acct)}</span>` : `<span class="st"><i class="fa-regular fa-user"></i><b>${nAcc}</b> account${nAcc === 1 ? '' : 's'}</span>`}</div></div></div>
     <div style="display:flex;gap:6px"><button class="iconbtn" data-act="readall" title="Mark everything shown here as read" ${un ? '' : 'disabled'}><i class="fa-solid fa-check-double"></i><span class="lbl">Mark all read</span></button><button class="iconbtn" data-act="refresh" title="Refresh (R)" ${S.syncing ? 'disabled' : ''}><i class="fa-solid fa-rotate-right"></i></button><button class="iconbtn mtop" data-act="settings" title="Settings"><i class="fa-solid fa-gear"></i></button></div></div>
     <div class="row2"><div class="search"><input type="text" id="q" placeholder="Search sender, subject…" value="${esc(S.q)}" autocomplete="off"><button class="togg${S.unread ? ' on' : ''}" data-act="unread" title="Show only unread"><i class="fa-solid fa-circle"></i>Unread</button></div>
     <div class="chips mtop">${[['', 'All']].concat(S.set.accounts.length > 1 ? S.set.accounts.map(a => [a.email, acctShort(a.email)]) : []).map(([e, n]) => `<button class="chip${(S.acct || '') === e ? ' on' : ''}" data-acct="${esc(e)}">${e ? `<span class="dot" style="--c:${acctColor(e)}"></span>` : ''}${esc(n)}</button>`).join('')}${S.cat ? `<button class="chip on" data-cat="">${esc(catById(S.cat).name)} <i class="fa-solid fa-xmark"></i></button>` : ''}</div>
@@ -1046,12 +1049,14 @@ function render(){
   if (!S.set) return;
   const app = $('#app');
   if (!app.querySelector('.app')) {
-    app.innerHTML = `<div class="app-shell"><aside class="sidebar"></aside><div class="app"><nav class="side"></nav><div class="main"><div class="lhead"></div><div class="split"><div class="listcol"><div class="piles"></div><div class="scroll"></div></div><main class="reader"></main></div><div class="keys"></div></div></div></div>`;
+    app.innerHTML = `<div class="app-shell"><aside class="sidebar"></aside><div class="app"><nav class="side"></nav><div class="main"><div class="lhead"></div><div class="split"><div class="listcol"><div class="piles"></div><div class="scroll"></div></div><main class="reader"></main></div><section class="cal"></section><div class="keys"></div></div></div></div>`;
   }
   const rail = app.querySelector('.sidebar'); if (!rail.innerHTML) rail.innerHTML = railHTML();
   app.querySelector('.app').classList.toggle('noside', !!S.sideShut);
   S.set.accounts.forEach(a => { if (!a.pic) fetchPic(a.email); });
-  app.querySelector('.side').innerHTML = sideHTML();
+  app.querySelector('.app').classList.toggle('oncal', S.page === 'cal');
+  if (S.page === 'cal') return Cal.paint(app);
+  const side = app.querySelector('.side'); side._h = null; side.innerHTML = sideHTML();
   const lh = app.querySelector('.lhead'), focus = document.activeElement && document.activeElement.id === 'q';
   const pos = focus ? document.activeElement.selectionStart : 0;
   lh.innerHTML = headHTML();
@@ -1130,8 +1135,9 @@ function closeReader(){ S.open = null; S.openData = null; render(); }
 const KEYS = [
   ['J', 'Next email', 'or ↓'], ['K', 'Previous email', 'or ↑'],
   ['E', 'Archive', 'then opens the next email', 1], ['#', 'Delete', 'moves it to Gmail’s Trash', 1], ['U', 'Read or unread', '', 1], ['M', 'Move', 'to another category', 1], ['X', 'Select', 'Shift-click a letter icon to select a range', 1],
-  ['/', 'Search', ''], ['R', 'Refresh', ''], ['[', 'Sidebar', 'show or hide'], ['Esc', 'Back', 'or clear the selection', 1], ['?', 'All shortcuts', '']];
+  ['/', 'Search', ''], ['R', 'Refresh', ''], ['[', 'Sidebar', 'show or hide'], ['C', 'Calendar', 'switch between Mail and Calendar'], ['Esc', 'Back', 'or clear the selection', 1], ['?', 'All shortcuts', '']];
 function keysHTML(){
+  if (S.page === 'cal') return Cal.KEYS.map(([k, n]) => `<span><kbd>${k}</kbd>${n}</span>`).join('') + '<button data-act="keys"><kbd>?</kbd>All shortcuts</button>';
   if (document.activeElement && document.activeElement.id === 'q') return '<span><kbd>Esc</kbd>Leave the search box to use shortcuts</span>';
   const open = !!(S.open && S.threads.get(S.open));
   return KEYS.filter(k => k[0] === '?' || (open ? k[3] || /[JK]/.test(k[0]) : !k[3])).map(([k, n]) => k === '?' ? `<button data-act="keys"><kbd>?</kbd>${n}</button>` : `<span><kbd>${k}</kbd>${n.replace(' email', '')}</span>`).join('');
@@ -1139,7 +1145,7 @@ function keysHTML(){
 function paintKeys(){ const el = $('.keys'); if (el) el.innerHTML = keysHTML(); }
 function openKeys(){
   const part = (t, l) => `<h3 class="kh">${t}</h3>${l.map(([k, n, x]) => `<div class="kr"><kbd>${k}</kbd><b>${n}</b><span>${x}</span></div>`).join('')}`;
-  sheet('Shortcuts', part('Any time', KEYS.filter(k => !k[3])) + part('With an email open', KEYS.filter(k => k[3])));
+  sheet('Shortcuts', part('Any time', KEYS.filter(k => !k[3])) + part('With an email open', KEYS.filter(k => k[3])) + part('In the calendar', Cal.KEYS));
 }
 document.addEventListener('focusin', paintKeys);
 document.addEventListener('focusout', () => setTimeout(paintKeys));
@@ -1319,6 +1325,8 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-trac
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render(); } });
 document.addEventListener('keydown', e => {
   if (!S.set || document.querySelector('.veil') || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'Escape') { if (document.activeElement.id === 'q') document.activeElement.blur(); closeSheet(); } return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (S.page === 'cal') { if (Cal.keydown(e.key)) e.preventDefault(); return; }
   const v = visible(), i = v.findIndex(t => t.key === S.open), t = S.open && S.threads.get(S.open);
   if (e.key === 'j' || e.key === 'ArrowDown') { const n = v[Math.min(v.length - 1, i + 1)]; if (n) { openThread(n.key); document.querySelector(`[data-open="${CSS.escape(n.key)}"]`)?.scrollIntoView({block: 'nearest'}); } }
   else if (e.key === 'k' || e.key === 'ArrowUp') { const n = v[Math.max(0, i - 1)]; if (n) { openThread(n.key); document.querySelector(`[data-open="${CSS.escape(n.key)}"]`)?.scrollIntoView({block: 'nearest'}); } }
@@ -1327,6 +1335,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'u' && t) markRead([t], t.unread);
   else if (e.key === 'm' && t) openMove(t);
   else if (e.key === 'r') syncAll();
+  else if (e.key === 'c') document.querySelector('[data-cpage="cal"]').click();
   else if (e.key === '[') toggleSide();
   else if (e.key === '?') openKeys();
   else if (e.key === 'x' && t) pickRow(t.key);
@@ -1342,7 +1351,7 @@ setInterval(() => { if (!document.hidden && S.set && S.set.accounts.some(a => to
 // ---------- start ----------
 async function start(){
   if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
-  if (DEMO) { S.set = fixSettings(load('settings', null) || Object.assign({}, DEFAULTS, {accounts: Demo.accounts})); S.set.accounts = Demo.accounts; render(); return syncAll(); }
+  if (DEMO) { S.set = fixSettings(load('settings', null) || Object.assign({}, DEFAULTS, {accounts: Demo.accounts})); S.set.accounts = Demo.accounts; render(); Cal.ensure(); return syncAll(); }
   if (!CFG.supabaseUrl) throw new Error('config.js is missing');
   // The same saved sign-in as Home, 2027 and Studio (hub/session.js)
   S.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: EnjiSession.KEY}});
@@ -1362,7 +1371,7 @@ async function start(){
   S.owner = (!oErr && own) || S.user.id;
   // Linked inboxes, Gmail access and cached mail on this device belong to one mailbox only.
   if (load('owner', null) !== S.owner) {
-    ['settings', 'cache', 'labels', 'local', 'tokens'].forEach(k => localStorage.removeItem(K(k)));
+    ['settings', 'cache', 'labels', 'local', 'tokens', 'cal'].forEach(k => localStorage.removeItem(K(k)));
     S.tok = {}; S.threads = new Map(); S.labels = {}; S.local = {};
     store('owner', S.owner);
   }
@@ -1379,6 +1388,7 @@ async function start(){
   for (const k of [...S.threads.values()]) [k.cat, k.why] = decide(k);
   render();
   await renewAll();
+  Cal.ensure();
   if (S.set.accounts.some(a => tokOk(a.email))) syncAll();
 }
 

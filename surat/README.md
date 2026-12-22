@@ -11,6 +11,7 @@ Surat means "letter". It lives inside the tracker at `/surat/` (the **Mail** but
 - **Learns from you.** Press **Move** on an email, pick a category, keep "Always put mail from … here" ticked, and Surat makes a rule. Rules are listed in Settings, where you can also add rules by address, domain or subject words.
 - **Optional AI sorting** with a Gemini key, for mail no rule covers. Only the sender, subject and the short preview line go to Gemini, through your own Supabase function. It's off until you switch it on.
 - **Read mail right there.** Remote pictures are hidden until you press "Show pictures", so senders can't track that you opened it. Mailing lists get an **Unsubscribe** link. **Gmail ↗** opens the same conversation in Gmail.
+- **One calendar for every account.** The **Calendar** switch at the top shows all linked accounts' Google calendars together (month, week or list), with a colour per account. An invite that reached two accounts shows once. It only looks: events are added and changed in Google Calendar.
 - **Desktop keys:** `J`/`K` next and previous, `E` archive, `U` mark unread, `M` move, `R` refresh, `/` search, `Esc` close.
 
 Rules are checked in this order: a Surat label already in Gmail, your own Move, your rules, AI, then Surat's built-in guess (which knows Indonesian banks, shops, airlines and words like *tagihan* and *pesanan*).
@@ -26,6 +27,8 @@ Without step 5, the pass Google gives the browser lasts about an hour, and Mail 
 
 Nothing from your mail is stored in Supabase: only your settings, categories, rules, the list of linked addresses and (with step 5) the renewal keys.
 Surat sorts and labels new mail when you open it (and every few minutes while it's open), not in the background.
+
+The calendar uses `calendar.readonly`. It's asked for in the same pop-up, and an account can leave it unticked and still use Mail. Events are kept only in your browser.
 
 ## Setup (about 15 minutes)
 
@@ -57,5 +60,10 @@ The Beres/Dompet project already has the `GEMINI_API_KEY` secret from Dompet's r
 6. In Mail, press **Reconnect** (or remove and add) once per account. Settings → Gmail accounts then says **Stays connected**.
 
 If an account still says "connected for 1 hour", Google didn't hand out a renewal key because it had already given one before: open myaccount.google.com/permissions for that account, remove the app, and add the account in Mail again.
+
+### 6. Calendar
+1. Google Cloud → **APIs & Services → Library** → **Google Calendar API** → **Enable**.
+2. **Google Auth Platform → Data access** → **Add or remove scopes** → tick `.../auth/calendar.readonly` → Update → Save.
+3. In Mail, open **Calendar** and press each account's button once, then allow the calendar on Google's screen. Accounts linked before this step need it too.
 
 GitHub Pages publishes the page itself on every push to `main`; nothing to do there.
