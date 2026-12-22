@@ -88,8 +88,9 @@ function draw(page, w, h){
   const vw = w / scale, vh = h / scale, top = 470 - vh, mark = small ? W * .5 : W * .585, front = page === 'more';
   // On a phone Monas stands to the right of the amount; the wide landmarks go under it.
   const left = small ? Math.max(0, Math.min(W - vw, mark - vw * (page === 'home' ? .72 : .5))) : 0;
-  const sun = small ? [left + vw * .86, top + 200] : page === 'home' ? [Math.min(W * .765, W / 2 + 460), 120] : [Math.min(W * .81, W / 2 + 460), w < 1400 ? 226 : 176]; // clear of the New entry button
-  const id = 'sk' + ++ids, land = `<g transform="translate(${mark.toFixed(0)} 0)">${(MARK[page] || MARK.home)()}</g>`;
+  const sun = small ? [left + vw * .86, top + 200] : [Math.min(W * .81, W / 2 + 460), w < 1400 ? 226 : 176]; // clear of the New entry button
+  const id = 'sk' + ++ids, tall = page === 'home' && !small ? (w < 1240 ? .68 : .8) : 1, // Monas is the tallest landmark: keep its flame under the menu
+    land = `<g transform="translate(${mark.toFixed(0)} ${(382 * (1 - tall)).toFixed(1)}) scale(${tall})">${(MARK[page] || MARK.home)()}</g>`;
   const stalls = [30, 170, 310, W - 470, W - 330, W - 190], colors = ['#d6453d', '#e09a2b', '#2f7f86'];
   return `<svg viewBox="${left.toFixed(0)} ${top.toFixed(0)} ${vw.toFixed(0)} ${vh.toFixed(0)}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="var(--s1)"/><stop offset="1" stop-color="var(--s2)"/></linearGradient></defs>
     <rect x="-10" y="${(top - 10).toFixed(0)}" width="${W + 20}" height="${(vh + 20).toFixed(0)}" fill="url(#${id})"/>${stars(W, top, 230, small ? 60 : 70)}

@@ -416,7 +416,6 @@ html[data-wx=storm] .skyl .flash{animation:bolt 13s linear infinite}
 /* ---------- the street and the menu on top ---------- */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .hero{position:relative;height:380px;overflow:hidden}
-[data-page=home] .hero{height:440px}
 #street,.skyl{position:absolute;inset:0;overflow:hidden}
 .skyl>svg{display:block;width:100%;height:100%}
 .skyl>i{position:absolute;display:block}
@@ -436,7 +435,6 @@ html.skypause #street *,#street.rest *{animation-play-state:paused!important}
 .say .big{font:400 76px/1 var(--serif);letter-spacing:-.02em;white-space:nowrap}
 .say .big.hidden{filter:blur(16px)}
 .say p{margin:6px 0 0;font-size:16px;max-width:520px}
-[data-page=home] .say .big{font-size:84px}
 .topbar{position:fixed;inset:0 0 auto;z-index:12;color:var(--hi);transition:background-color .2s var(--ease),color .2s var(--ease)}
 .topbar.solid{background:#0f1730;color:#fff;box-shadow:0 1px 0 var(--line)}
 .tin{max-width:1480px;margin:0 auto;padding:14px 40px;display:flex;align-items:center;gap:22px}
@@ -699,9 +697,9 @@ h2 .linkbtn{color:var(--acc);font:600 13.5px Figtree,system-ui;letter-spacing:0;
 /* ---------- phone and small tablet ---------- */
 @media (max-width:999px){
   .wrap{max-width:none;padding:18px 18px 24px}
-  .hero,[data-page=home] .hero{height:360px}.skyl .haze,.skyl .rain,.skyl .flash{bottom:17px}
+  .hero{height:360px}.skyl .haze,.skyl .rain,.skyl .flash{bottom:17px}
   .say{padding:calc(66px + env(safe-area-inset-top)) 18px 0}
-  .say .big,[data-page=home] .say .big{font-size:50px}.say p{font-size:14.5px;max-width:270px;margin-top:4px}
+  .say .big{font-size:50px}.say p{font-size:14.5px;max-width:270px;margin-top:4px}
   .tin{padding:calc(10px + env(safe-area-inset-top)) 18px 10px;gap:10px}
   .homelink{margin-right:-2px}
   .topbar .newbtn{min-height:40px;padding:0 16px}
