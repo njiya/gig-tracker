@@ -8,12 +8,12 @@
 | Gigs | Side gigs from the tracker (same tables, edits show in both) | `hub/gigs.js` |
 | Mail | Surat, restyled to match, with the Home menu | `surat/` (`surat/hub-theme.css`) |
 | Studio, 2027 | Keep their own design, linked from the menu | `studio/`, `planner/` |
-| Dompet | Its own app on Netlify, linked from the menu | — |
+| Dompet | Money tracker with its own design. Its Supabase setup files are in the private beres-dompet repo | `dompet/` |
 | Old tracker | The previous design, kept for now | `classic/` |
 
 ## How it fits together
 - Tasks, habits and focus live in the Beres/Dompet Supabase project (`beres_items`), so Beres on Netlify and Home show the same data. Unpaid Dompet bills show in Tasks and can be ticked off there.
-- Home, Mail, 2027 and Studio share one saved Google sign-in (`hub/session.js`, localStorage `surat-auth`). No page may delete that key except a real sign-out.
+- Home, Mail, 2027, Studio and Dompet share one saved Google sign-in (`hub/session.js`, localStorage `surat-auth`). No page may delete that key except a real sign-out.
 - Gigs, Studio counts and the old To-Dos come from the tracker's own Supabase project. Connect it once from the Gigs page.
 - Settings → *Bring in tracker To-Dos* copies the old To-Do list into Tasks, with a list per area (Main job, Side job, Content, Personal).
 - `?demo` opens Home with made-up data. Nothing is saved.

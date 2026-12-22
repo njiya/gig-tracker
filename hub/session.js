@@ -1,4 +1,4 @@
-/* One saved Google sign-in for every page on this site: Home, Mail, 2027 and Studio.
+/* One saved Google sign-in for every page on this site: Home, Mail, 2027, Studio and Dompet.
    They all read and write the same localStorage key, so no page may delete it except a real sign-out. */
 window.EnjiSession = (() => {
   const REF = 'fcbyowagogzdjdydpxlx', KEY = 'surat-auth', OLD_MAIL = KEY + '-' + REF;

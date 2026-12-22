@@ -140,7 +140,7 @@ function drawShell(){
   $('#topnav').innerHTML = NAV.map(([id, ic, l]) => id === 'mail'
     ? `<a class="nv" href="${L.mail}" data-nav="mail">${I(ic, 16)}${l}<b class="nb" id="nb-mail"></b></a>`
     : `<button class="nv" data-act="tab" data-tab="${id}" data-nav="${id}">${I(ic, 16)}${l}${id === 'tasks' ? '<b class="nb" id="nb-tasks"></b>' : ''}</button>`).join('')
-    + '<span class="nsep"></span>' + EXT.map(([id, ic, l]) => `<a class="nv ext" href="${L[id]}" ${id === 'dompet' ? 'target="_blank" rel="noopener"' : ''}>${I(ic, 16)}${l}${I('ext', 11, 2)}</a>`).join('');
+    + '<span class="nsep"></span>' + EXT.map(([id, ic, l]) => `<a class="nv ext" href="${L[id]}">${I(ic, 16)}${l}${I('ext', 11, 2)}</a>`).join('');
   $('#dock').innerHTML = [['home', 'home'], ['tasks', 'tasks'], ['habits', 'flame'], ['mail', 'mail'], ['gigs', 'brief'], ['more', 'grid']].map(([id, ic]) => id === 'mail'
     ? `<a class="fi" href="${L.mail}" aria-label="Mail">${I(ic, 21, 1.9)}</a>`
     : `<button class="fi" data-act="${id === 'more' ? 'moreSheet' : 'tab'}" data-tab="${id}" data-nav="${id}" aria-label="${id}">${I(ic, 21, 1.9)}</button>`).join('');
@@ -195,7 +195,7 @@ function viewHome(){
     <a class="tile t-mail" href="${HUB_CONFIG.links.mail}">${th('mail', 'Mail', `<span class="ar">${I('arrow', 14)}</span>`)}
       <div class="mrow"><div class="big num sm2">${mu}<small>unread</small></div><div class="mnew"><b class="num">${Mail.today()}</b> new today</div></div></a>
     <div class="tile t-gigs" data-act="tab" data-tab="gigs">${Gigs.homeTile()}</div>
-    <a class="tile t-money" href="${HUB_CONFIG.links.dompet}" target="_blank" rel="noopener">${moneyTile()}</a>
+    <a class="tile t-money" href="${HUB_CONFIG.links.dompet}">${moneyTile()}</a>
     <a class="tile t-studio" href="${HUB_CONFIG.links.studio}">${Gigs.studioTile()}</a>
     <a class="tile dark t-year" href="${HUB_CONFIG.links.planner}">${yearTile()}</a>
     <div class="tile t-up">${th('cal', 'Coming up', arrowTo('tasksView', 'data-v="week"'))}
@@ -298,7 +298,7 @@ function billsMain(){
   const card = (l, v) => `<div><small>${l}</small><b class="num">${DL.fmt(Math.round(v))}</b></div>`;
   return `<div class="bsum">${card('Every month', tot)}${card('Bills', m.bills)}${card('Subscriptions', m.subs)}${m.debts ? card('Instalments', m.debts) : ''}</div>
     ${groups.map(([l, f, c]) => { const g = all.filter(f); return g.length ? `<div class="gh ${c || ''}">${l} <span>${g.length} · ${DL.fmt(g.reduce((a, o) => a + (o.varies ? 0 : o.amount), 0))}</span></div>${g.map(o => billRow(o)).join('')}` : ''; }).join('') || empty('Every bill is paid. Nice.', 'check')}
-    <div class="muted sm" style="padding:14px 6px 4px">Tick one to record the payment in Dompet. Auto-pay ones pay themselves on the day. <a class="lnk" href="${HUB_CONFIG.links.dompet}" target="_blank" rel="noopener">Edit in Dompet ${I('ext', 12)}</a></div>`;
+    <div class="muted sm" style="padding:14px 6px 4px">Tick one to record the payment in Dompet. Auto-pay ones pay themselves on the day. <a class="lnk" href="${HUB_CONFIG.links.dompet}">Edit in Dompet ${I('ext', 12)}</a></div>`;
 }
 function tasksTitle(){
   if (S.ui.search || S.ui.tag) return 'Search';
@@ -530,7 +530,7 @@ function moreSheet(){
     ${it('data-act="tab" data-tab="focus"', 'timer', 'Focus', focusMinutes(today()) + 'm today')}
     ${it('data-act="tasksView" data-v="week"', 'cal', 'Upcoming', open().filter(x => x.due && x.due > today()).length + ' tasks')}
     ${it('data-act="tab" data-tab="settings"', 'gear', 'Settings', 'Reminders, data')}
-    ${it(`href="${L.studio}"`, 'clap', 'Studio', 'Videos', 1)}${it(`href="${L.planner}"`, 'sprout', '2027', 'Year plan', 1)}${it(`href="${L.dompet}" target="_blank" rel="noopener"`, 'wallet', 'Dompet', 'Money', 1)}
+    ${it(`href="${L.studio}"`, 'clap', 'Studio', 'Videos', 1)}${it(`href="${L.planner}"`, 'sprout', '2027', 'Year plan', 1)}${it(`href="${L.dompet}"`, 'wallet', 'Dompet', 'Money', 1)}
   </div><div class="muted sm" style="margin:12px 4px 0">Studio, 2027 and Dompet open in their own design.</div>`);
 }
 function acctPop(anchor){
