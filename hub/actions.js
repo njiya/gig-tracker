@@ -99,6 +99,7 @@ const ACT = {
   /* habits */
   habitTap: el => {
     const h = habitById(el.dataset.id), d = today(); if (!h) return;
+    if (h.salat) return habitDetail(h.id);
     if (!habitDueOn(h, d)) return toast('Rest day, no check-in needed');
     if (h.plan){
       const v = PL.v(d, h.pid);
@@ -110,8 +111,16 @@ const ACT = {
     put({id:key, kind:'hlog', habit:h.id, date:d, n:cur + 1}); render();
     if (cur + 1 >= tgt){ celebrate(null, 10); toast(`${h.name} done · ${habitStreak(h)}-day streak`); } else toast(`${h.name} ${cur + 1}/${tgt}`);
   },
+  pray: el => {
+    const d = el.dataset.d, k = el.dataset.k, v = PL.pray(d, k), next = !v ? 1 : v === 1 ? 2 : null, name = PRAYERS.find(p => p[0] === k)[1];
+    PL.setPray(d, k, next);
+    if ($('#sheet .beads')) habitDetail('ph-salat');
+    if (next === 1 && PL.prayed(d) === 5) celebrate(null, 10);
+    toast(next === 1 ? (PL.prayed(d) === 5 ? 'All five prayers are in' : `${name}, on time`) : next === 2 ? `${name}, late` : `${name} cleared`);
+  },
+  prayDay: el => { S.ui.prayDay = el.dataset.d === today() ? null : el.dataset.d; render(); },
   habitOpen: el => habitDetail(el.dataset.id),
-  hCell: el => { const h = habitById(el.dataset.id), d = el.dataset.d; if (h.plan){ if (d > today()) return; PL.set(h, d, PL.v(d, h.pid) ? null : 1); return; } const key = `hl:${h.id}:${d}`, cur = S.items[key]?.n || 0, tgt = h.target || 1; const n = cur >= tgt ? 0 : tgt; put({id:key, kind:'hlog', habit:h.id, date:d, n}); render(); },
+  hCell: el => { const h = habitById(el.dataset.id), d = el.dataset.d; if (h.salat) return; if (h.plan){ if (d > today()) return; PL.set(h, d, PL.v(d, h.pid) ? null : 1); return; } const key = `hl:${h.id}:${d}`, cur = S.items[key]?.n || 0, tgt = h.target || 1; const n = cur >= tgt ? 0 : tgt; put({id:key, kind:'hlog', habit:h.id, date:d, n}); render(); },
   habitMinus: el => { const h = habitById(el.dataset.id); if (h.plan){ PL.set(h, today(), null); closeSheet(); return; } const key = `hl:${h.id}:${today()}`, cur = S.items[key]?.n || 0; if (cur) put({id:key, kind:'hlog', habit:h.id, date:today(), n:cur - 1}); closeSheet(); render(); },
   editHabit: el => PL.ok ? PL.edit() : habitSheet(el.dataset.id),
   lightHabit: el => { const h = habitById(el.dataset.id); if (h?.plan){ PL.set(h, today(), 'L'); closeSheet(); toast(`${h.name}: light version counted`); } },

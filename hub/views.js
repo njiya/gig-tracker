@@ -174,24 +174,27 @@ function viewHome(){
   const f = Focus.cur(), fm = focusMinutes(t), left = f ? Focus.left(f) : (S.ui.focusMin || settings().focus?.work || 25) * 60;
   const things = todays.length + over.length + bills.length;
   const sub = things ? `${things} thing${things === 1 ? '' : 's'} today${bills.length ? `, ${bills.length} bill${bills.length === 1 ? '' : 's'} due` : ''}.` : doneN ? 'All done for today.' : 'A clear day.';
-  const shown = [...over, ...todays].slice(0, 7);
+  // Today first, then what is next: at least three upcoming tasks, more when today is short.
+  const upAll = open().filter(x => x.due && x.due > t).sort(sortTasks), dueNow = [...over, ...todays];
+  const shown = dueNow.slice(0, Math.max(5, 8 - upAll.length)), upN = upAll.slice(0, Math.max(3, 8 - shown.length - Math.min(2, bills.length)));
   const mail = Mail.threads(), mu = mail.filter(x => x.unread).length;
   const best = hs.reduce((a, h) => Math.max(a, habitStreak(h)), 0);
   const billSum = billsWeek.reduce((a, o) => a + (o.dir === 'out' ? +o.amount || 0 : 0), 0);
   return `<div id="banner"></div>
   <div class="ph home"><div><h1>${greeting()}${Store.name ? ', ' + esc(Store.name.split(' ')[0]) : ''}.<br><span>${esc(sub)}</span></h1></div><div class="r"><p>${dateLong(d)} ${d.getFullYear()}</p></div></div>
   <div class="bento">
-    <div class="tile t-tasks">${th('tasks', 'Today’s tasks', `<em>${doneN}/${total} done</em>`)}<div class="tl">
+    <div class="tile t-tasks">${th('tasks', 'Tasks', `<em>${doneN}/${total} done today</em>`)}<div class="tl">
       ${bills.slice(0, 2).map(o => billRow(o, {noDate:o.due === t})).join('')}
       ${shown.length ? taskList(shown, {noDate:true, short:true}) : (bills.length ? '' : `<div class="muted sm" style="padding:12px 0">${doneN ? 'Everything’s done. Nice.' : 'Nothing due today.'}</div>`)}
       ${over.length + todays.length > shown.length ? `<button class="more" data-act="tab" data-tab="tasks">+${over.length + todays.length - shown.length} more</button>` : ''}
+      ${upN.length ? `<div class="tsub"><span>Upcoming</span>${upAll.length > upN.length ? `<button data-act="tab" data-tab="tasks">See all ${upAll.length}</button>` : ''}</div>${upN.map(x => taskRow(x, {noDate:true, short:true}).replace('<span class="tm">' + (x.time ? timeLabel(x.time) : ''), `<span class="tm"><b>${dayLabel(x.due)}</b>${x.time ? ' ' + timeLabel(x.time) : ''}`)).join('')}` : ''}
       <label class="addline"><span>${I('plus', 16)}</span><input id="inlineAdd" placeholder="Add a task for today…" enterkeyhint="done" autocomplete="off"></label></div></div>
     <div class="tile dark t-focus" data-act="tab" data-tab="focus">${th('timer', 'Focus', arrowTo('tab', 'data-tab="focus"'))}
       <div class="big num" id="homeTimer">${mmss(left)}</div>
       <div class="frow"><button class="newb sm" data-act="${f ? (f.paused ? 'fResume' : 'fPause') : 'fStart'}">${I(f && !f.paused ? 'pause' : 'play', 13, 2)}${f ? (f.paused ? 'Resume' : 'Pause') : 'Start'}</button><span class="dm">${f?.task && S.items[f.task] ? esc(S.items[f.task].title) : fm + 'm focused today'}</span></div></div>
     <div class="tile acc t-habits" data-act="tab" data-tab="habits">${th('flame', 'Habits', arrowTo('tab', 'data-tab="habits"'))}
       <div class="hring">${ring(hs.length ? hDone / hs.length : 0, 88, 10, 'currentColor', 'rgba(30,24,48,.12)')}</div>
-      <div class="big num">${hDone}/${hs.length}<small>done</small></div><div class="hs2">${best ? `${best}-day best streak` : hs.length ? 'Tap a habit to check in' : 'Add your first habit'}</div></div>
+      <div class="big num">${hDone}/${hs.length}<small>done</small></div><div class="hs2">${best ? `${best}-day best streak` : hs.length ? 'Tap a habit to check in' : 'Add your first habit'}</div>${PL.ok ? prayBeads(t, true) : ''}</div>
     <a class="tile t-mail" href="${HUB_CONFIG.links.mail}">${th('mail', 'Mail', `<span class="ar">${I('arrow', 14)}</span>`)}
       <div class="mrow"><div class="big num sm2">${mu}<small>unread</small></div><div class="mnew"><b class="num">${Mail.today()}</b> new today</div></div></a>
     <div class="tile t-gigs" data-act="tab" data-tab="gigs">${Gigs.homeTile()}</div>
@@ -422,6 +425,20 @@ function weekAttention(over, billOver){
 }
 
 /* ---------- Habits ---------- */
+const PRAY_ICON = {
+  s:'<path d="M3 19h18M7 19a5 5 0 0 1 10 0M12 5v5M9.5 7.5 12 5l2.5 2.5"/>', z:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
+  a:'<circle cx="16" cy="9" r="3.5"/><path d="M3 19h18M4 15q7-9 8-9"/>', m:'<path d="M3 17h18M7 17a5 5 0 0 1 10 0M7 21h10M12 4v5M9.5 6.5 12 9l2.5-2.5"/>', i:'<path d="M20 14.5A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10.5z"/>'
+};
+// the five prayers of one day: tap for on time, again for late, again to clear
+const prayBeads = (d, small) => `<div class="beads ${small ? 'sm' : ''}">${PRAYERS.map(([k, n]) => { const v = PL.pray(d, k), st = v === 1 ? 'On time' : v === 2 ? 'Late' : 'Not yet';
+  return `<button class="bead ${v === 1 ? 'on' : v === 2 ? 'late' : ''}" data-act="pray" data-d="${d}" data-k="${k}" aria-label="${n}: ${st}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PRAY_ICON[k]}</svg><b>${n}</b>${small ? '' : `<span>${st}</span>`}</button>`; }).join('')}</div>`;
+function prayCard(h){
+  const t = today(), days = Array.from({length:7}, (_, i) => addDays(t, i - 6)), d = days.includes(S.ui.prayDay) ? S.ui.prayDay : t, n = PL.prayed(d), st = habitStreak(h), sub = PL.subuhStreak();
+  return `<div class="tile prayc"><div class="prayh"><div><div class="th">${I('flame', 15)}<span>${st ? `${st}-day streak` : 'No streak yet'}${sub ? ` · Subuh on time ${sub} day${sub === 1 ? '' : 's'} in a row` : ''}</span></div>
+      <div class="hn">Five prayers <span class="num">${n}/5</span></div><div class="hs">${d === t ? 'Today' : fullDay(d)} · tap once for on time, twice for late</div></div>
+      <div class="pdays">${days.map(x => { const c = PL.prayed(x); return `<button class="${x === d ? 'on' : ''}" data-act="prayDay" data-d="${x}" aria-pressed="${x === d}" aria-label="${fullDay(x)}, ${c} of 5"><i style="--p:${c * 20}"><span>${c === 5 ? I('check', 12, 3) : c}</span></i>${WD[parseD(x).getDay()]}</button>`; }).join('')}</div></div>
+    ${prayBeads(d)}</div>`;
+}
 function habitCardB(h, i){
   const t = today(), n = habitCount(h, t), tgt = h.target || 1, due = habitDueOn(h, t), done = n >= tgt, st = habitStreak(h);
   const days = Array.from({length:7}, (_, k) => addDays(t, k - 6));
@@ -448,7 +465,7 @@ function viewHabits(){
   const desk = innerWidth >= 760;
   return `<div id="banner"></div>${desk ? `<div class="ph"><div><h1>Habits${hs.length ? `<br><span>${done} of ${due.length} done today.</span>` : ''}</h1></div><div class="r">${PL.ok ? `<span class="muted sm">From My 2027</span><button class="ghost" data-act="editHabit" data-id="">${I('edit', 15)}Edit habits</button>` : `<button class="newb" data-act="editHabit" data-id="">${I('plus', 16, 2.4)}New habit</button>`}</div></div>`
     : `<div class="ptop"><h1>Habits</h1><button class="circ" data-act="editHabit" data-id="" aria-label="New habit">${I('plus', 17, 2.2)}</button></div><p class="psub">${hs.length ? `${done} of ${due.length} done today` : ''}</p>`}
-    ${hs.length ? `<div class="hg">${hs.map(habitCardB).join('')}</div>
+    ${hs.length ? `${hs[0].salat ? prayCard(hs[0]) : ''}<div class="hg">${hs.filter(h => !h.salat).map(habitCardB).join('')}</div>
     <div class="tile heatwrap">${th('cal', 'Last 26 weeks · all habits', `<em>${monthRate}% in the last 30 days</em>`)}<div class="heat">${cells}</div></div>`
     : `<div class="tile">${empty('Build small habits: drink water, read 10 pages, stretch.<br>Check in each day and keep your streak going.', 'flame')}<div class="btnrow" style="max-width:260px;margin:0 auto"><button class="btn pri" data-act="editHabit" data-id="">New habit</button></div></div>`}`;
 }

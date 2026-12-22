@@ -1,6 +1,6 @@
 // Dompet service worker: shows push notifications and opens the app when one is tapped.
-const CACHE = 'dompet-app-v20';
-const CORE = ['./', 'index.html', 'config.js', '../hub/session.js', 'malam.css', 'icons.js', 'scene.js', 'sky.js', 'fonts/instrument-serif-latin-400-normal.woff2', 'fonts/figtree-latin-400-normal.woff2', 'fonts/figtree-latin-500-normal.woff2', 'fonts/figtree-latin-600-normal.woff2', 'fonts/figtree-latin-700-normal.woff2', 'fonts/geist-mono-latin-400-normal.woff2', 'fonts/geist-mono-latin-500-normal.woff2', 'manifest.webmanifest', 'icons/icon-192.png'];
+const CACHE = 'dompet-app-v22';
+const CORE = ['./', 'index.html', 'config.js', '../hub/session.js', 'malam.css', 'icons.js', 'scene.js', 'dates.js', 'sky.js', 'fonts/instrument-serif-latin-400-normal.woff2', 'fonts/figtree-latin-400-normal.woff2', 'fonts/figtree-latin-500-normal.woff2', 'fonts/figtree-latin-600-normal.woff2', 'fonts/figtree-latin-700-normal.woff2', 'fonts/geist-mono-latin-400-normal.woff2', 'fonts/geist-mono-latin-500-normal.woff2', 'manifest.webmanifest', 'icons/lantern-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('dompet-') && k !== CACHE) await caches.delete(k);
@@ -23,8 +23,8 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = {body: e.data ? e.data.text() : ''}; }
   e.waitUntil(self.registration.showNotification(d.title || 'Dompet', {
     body: d.body || '',
-    icon: 'icons/icon-192.png',
-    badge: 'icons/icon-192.png',
+    icon: 'icons/lantern-192.png',
+    badge: 'icons/lantern-badge.png',
     tag: d.tag || undefined,
     data: {url: d.url || './'}
   }));
