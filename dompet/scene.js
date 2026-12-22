@@ -81,14 +81,16 @@ function trees(W){
 }
 
 let ids = 0;
-/* page: home, tx, bills, debts, budget or more. w, h: the size of the hero in px. */
+/* page: home, tx, bills, debts, budget, more, or auth (the whole screen). w, h: the size of the hero in px. */
 function draw(page, w, h){
+  if (page === 'auth') return full(w, h);
   const small = w < 1000, scale = small ? .56 : 1, W = small ? Math.max(1480, Math.ceil(w / scale)) : w;
   const vw = w / scale, vh = h / scale, top = 470 - vh, mark = small ? W * .5 : W * .585, front = page === 'more';
   // On a phone Monas stands to the right of the amount; the wide landmarks go under it.
   const left = small ? Math.max(0, Math.min(W - vw, mark - vw * (page === 'home' ? .72 : .5))) : 0;
-  const sun = small ? [left + vw * .86, top + 200] : page === 'home' ? [Math.min(W * .765, W / 2 + 460), 120] : [Math.min(W * .81, W / 2 + 460), w < 1400 ? 226 : 176]; // clear of the New entry button
-  const id = 'sk' + ++ids, land = `<g transform="translate(${mark.toFixed(0)} 0)">${(MARK[page] || MARK.home)()}</g>`;
+  const sun = small ? [left + vw * .86, top + 200] : [Math.min(W * .81, W / 2 + 460), w < 1400 ? 226 : 176]; // clear of the New entry button
+  const id = 'sk' + ++ids, tall = page === 'home' && !small ? (w < 1240 ? .68 : .8) : 1, // Monas is the tallest landmark: keep its flame under the menu
+    land = `<g transform="translate(${mark.toFixed(0)} ${(382 * (1 - tall)).toFixed(1)}) scale(${tall})">${(MARK[page] || MARK.home)()}</g>`;
   const stalls = [30, 170, 310, W - 470, W - 330, W - 190], colors = ['#d6453d', '#e09a2b', '#2f7f86'];
   return `<svg viewBox="${left.toFixed(0)} ${top.toFixed(0)} ${vw.toFixed(0)} ${vh.toFixed(0)}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="var(--s1)"/><stop offset="1" stop-color="var(--s2)"/></linearGradient></defs>
     <rect x="-10" y="${(top - 10).toFixed(0)}" width="${W + 20}" height="${(vh + 20).toFixed(0)}" fill="url(#${id})"/>${stars(W, top, 230, small ? 60 : 70)}
@@ -99,5 +101,44 @@ function draw(page, w, h){
     <rect x="-10" y="318" width="${W + 20}" height="9" fill="var(--rail)"/>${times(Math.ceil(W / 150), i => `<path d="M${70 + i * 150} 327v110" stroke="var(--rail)" stroke-width="12"/>`)}
     ${train(W)}${lanterns(W)}${stalls.map((x, i) => stall(x, colors[i % 3], i)).join('')}<rect x="-10" y="440" width="${W + 20}" height="40" fill="var(--base)"/>${front ? land : ''}${car(W)}</svg>`;
 }
-window.Scene = {draw};
+// Signed out: the same street, full screen, with Monas on one side of the sign-in stall and the funfair wheel on the other.
+function full(w, h){
+  const scale = w < 700 ? Math.max(.62, Math.min(.9, h / 1050)) : Math.max(.8, Math.min(1.6, h / 700, w / 1000)), W = Math.ceil(w / scale), vh = h / scale, top = 456 - vh;
+  const id = 'sk' + ++ids, colors = ['#d6453d', '#e09a2b', '#2f7f86'], sky = 456 - top - 250, narrow = w < 700;
+  const at = (x, m) => `<g transform="translate(${(W * x).toFixed(0)} 0)">${MARK[m]()}</g>`;
+  const xs = narrow ? [-30, W - 90] : [30, 170, W - 290, W - 150];
+  return `<svg viewBox="0 ${top.toFixed(0)} ${W} ${vh.toFixed(0)}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="var(--s1)"/><stop offset="1" stop-color="var(--s2)"/></linearGradient></defs>
+    <rect x="-10" y="${(top - 10).toFixed(0)}" width="${W + 20}" height="${(vh + 20).toFixed(0)}" fill="url(#${id})"/>${stars(W, top, 230, narrow ? 60 : 110)}
+    <g class="sun" transform="translate(${(W * (narrow ? .8 : .74)).toFixed(0)} ${(top + Math.max(100, sky * .2)).toFixed(0)})"><circle r="62" fill="var(--sun)" ${an('puls', 6)}/><circle r="40" fill="var(--sun)"/><g style="opacity:var(--star)" fill="#d9cfae"><circle cx="-12" cy="-8" r="8"/><circle cx="12" cy="12" r="6"/></g></g>
+    ${[[.12, 1.1, 120, .3], [.3, .7, 90, .7], [.55, .9, 140, .05], [.78, .6, 110, .5]].map(([y, k, sec, o]) => cloud(W, (top + sky * y + 40).toFixed(0), k, sec, o)).join('')}
+    <g class="wxc">${times(8, i => cloud(W, (top + sky * [.1, .4, .02, .65, .25, .5, .8, .15][i] + 30).toFixed(0), [1.9, 1.5, 2.2, 1.3, 1.6, 2, 1.7, 1.4][i], [150, 180, 130, 200, 165, 145, 190, 170][i], i / 8))}</g>
+    ${houses(3, W, 400, 90, 230, 'var(--b1)', 0, 0)}${houses(40, W, 410, 50, 150, 'var(--b2)', 1, 14)}${at(narrow ? .16 : .19, 'home')}${at(narrow ? .72 : .81, 'budget')}${trees(W)}
+    <rect x="-10" y="318" width="${W + 20}" height="9" fill="var(--rail)"/>${times(Math.ceil(W / 150), i => `<path d="M${70 + i * 150} 327v110" stroke="var(--rail)" stroke-width="12"/>`)}
+    ${train(W)}${lanterns(W)}${xs.map((x, i) => stall(x, colors[i % 3], i)).join('')}<rect x="-10" y="440" width="${W + 20}" height="40" fill="var(--base)"/>${car(W)}</svg>`;
+}
+
+/* ---------- small drawings for empty pages ---------- */
+const lamp = (x, y, c, lit = 1) => `<path d="M${x} ${y}v7" stroke="#8b94b8" stroke-width="1.6"/><rect x="${x - 8}" y="${y + 7}" width="16" height="19" rx="7" fill="${lit ? c : '#3b4a7a'}"/>${lit ? `<rect x="${x - 3}" y="${y + 11}" width="6" height="11" rx="3" fill="#fff3d0" opacity=".75"/>` : ''}`;
+const string = lit => `<path d="M4 16Q34 34 66 26T128 16" fill="none" stroke="#8b94b8" stroke-width="1.6"/>${lamp(26, 25, '#e4573d', lit)}${lamp(52, 28, '#f5b93f', lit)}${lamp(80, 26, '#3f9a90', lit)}${lamp(106, 21, '#f2d7a0', lit)}`;
+const booth = open => `<path d="M22 34v46M110 34v46" stroke="#5b699c" stroke-width="4"/>${open ? '<rect x="26" y="36" width="80" height="24" fill="#f8cd6b"/><circle cx="58" cy="50" r="7" fill="#2b2138"/><path d="M46 64a12 12 0 0 1 24 0z" fill="#2b2138"/>' : `<rect x="26" y="36" width="80" height="24" fill="#2c3a66"/>${times(3, i => `<path d="M26 ${43 + i * 6}h80" stroke="#46527e" stroke-width="1.6"/>`)}`}
+  <rect x="22" y="58" width="88" height="22" fill="#7a4a3a"/>${times(7, k => `<path d="M${14 + k * 104 / 7} 12h${104 / 7}v18a${52 / 7} 8 0 0 1 ${-104 / 7} 0z" fill="${k % 2 ? '#f6ead2' : '#d6453d'}"/>`)}<rect x="12" y="6" width="108" height="8" rx="2" fill="#d6453d"/>`;
+const ART = {
+  lanterns: () => string(1), unlit: () => string(0), stall: () => booth(1), closed: () => booth(0),
+  ticket: () => `<g transform="rotate(-7 66 42)"><path d="M14 24h70a6 6 0 0 0 12 0h22v36H96a6 6 0 0 0-12 0H14z" fill="#2f7f86"/></g><g transform="rotate(5 66 42)"><path d="M14 24h70a6 6 0 0 0 12 0h22v36H96a6 6 0 0 0-12 0H14z" fill="#d6453d"/><path d="M90 32v21" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-dasharray="3 4"/><rect x="22" y="32" width="19" height="19" rx="5" fill="#fff"/><path d="M48 38h28M48 46h18" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></g>`,
+  punch: () => `<rect x="12" y="10" width="108" height="64" rx="11" fill="#e09a2b"/><path d="M24 24h42" stroke="#2a1c06" stroke-width="4" stroke-linecap="round"/>${times(10, i => `<circle cx="${28 + i % 5 * 19}" cy="${41 + (i > 4) * 19}" r="6.6" fill="${i < 3 ? '#fff' : 'none'}" stroke="${i < 3 ? '#fff' : '#2a1c06'}" stroke-width="1.8"/>`)}`,
+  nota: () => `<path d="M38 4h56v70l-7-6-7 6-7-6-7 6-7-6-7 6-7-6-7 6z" fill="#f8efdc"/><path d="M54 16h24" stroke="#2a2233" stroke-width="3.6" stroke-linecap="round"/><path d="M46 28h40M46 52h40" stroke="#cbbd9f" stroke-width="1.8" stroke-dasharray="4 3"/><path d="M47 36h20M47 44h14" stroke="#8d8194" stroke-width="2.6" stroke-linecap="round"/><path d="M78 36h7M75 44h10" stroke="#d6453d" stroke-width="2.6" stroke-linecap="round"/>`
+};
+function art(kind){
+  if (kind === 'hanging') return ['l', 'r'].map((s, i) => `<svg class="hang ${s}" viewBox="0 0 34 104" aria-hidden="true"><g ${an('sway', 5, i / 2, 'transform-origin:17px 0')}><path d="M17 0v34" stroke="var(--st2)" stroke-width="2"/><rect x="2" y="34" width="30" height="38" rx="13" fill="${i ? '#f5b93f' : '#e4573d'}"/><rect x="11" y="41" width="12" height="24" rx="6" fill="#fff3d0" opacity=".75"/><path d="M11 34h12M11 72h12M17 72v20" stroke="var(--st2)" stroke-width="3"/></g></svg>`).join('');
+  return `<svg class="art" viewBox="0 0 132 84" aria-hidden="true">${(ART[kind] || ART.nota)()}</svg>`;
+}
+/* ---------- fireworks when something is paid or saved up ---------- */
+function cheer(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.boom')) return;
+  const el = document.createElement('div'); el.className = 'boom'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = [[0, 0, 1, '#f5b93f', 0], [-130, 46, .7, '#ff7a63', .18], [128, 30, .78, '#6fd0c0', .32]].map(([x, y, k, c, d]) =>
+    `<svg viewBox="-100 -100 200 200" style="left:${x}px;top:${y}px;scale:${k};animation-delay:${d}s">${times(14, i => `<path transform="rotate(${i * 360 / 14})" d="M0-10V-96" stroke="${i % 2 ? c : '#fff3d0'}" stroke-width="4" stroke-linecap="round"/>`)}</svg>`).join('');
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1700);
+}
+window.Scene = {draw, art, cheer};
 })();
