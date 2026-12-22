@@ -13,7 +13,7 @@
 
 ## How it fits together
 - Tasks, habits and focus live in the Beres/Dompet Supabase project (`beres_items`), so Beres on Netlify and Home show the same data. Unpaid Dompet bills show in Tasks and can be ticked off there.
-- Sign-in on Home is the same Google sign-in as Mail (they share the session on this site).
+- Home, Mail, 2027 and Studio share one saved Google sign-in (`hub/session.js`, localStorage `surat-auth`). No page may delete that key except a real sign-out.
 - Gigs, Studio counts and the old To-Dos come from the tracker's own Supabase project. Connect it once from the Gigs page.
 - Settings → *Bring in tracker To-Dos* copies the old To-Do list into Tasks, with a list per area (Main job, Side job, Content, Personal).
 - `?demo` opens Home with made-up data. Nothing is saved.

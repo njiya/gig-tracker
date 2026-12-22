@@ -408,6 +408,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px}
 <div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="row between"><h2 id="sheetTitle"></h2><button class="ibtn" type="button" data-act="closeSheet" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="sheetBody"></div></div></div>
 <div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
 <script src="config.js"></script>
+<script src="../hub/session.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
 #gate{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 60% at 85% 0%,#1d5546 0%,#0a1d18 62%);color:#eef5f0;font-family:Figtree,system-ui,sans-serif}
@@ -433,12 +434,13 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px}
  const LOCAL=()=>Object.keys(localStorage).filter(k=>k==='enji-2027-v1'||k.startsWith('enji-img-')||k==='enji-bview');
  if(!window.supabase||!CFG.supabaseUrl){card('<h1>My 2027</h1><p>The sign-in service did not load. Check your connection and reload.</p>');return}
  const ref=(CFG.supabaseUrl.match(/https:\/\/([^.]+)/)||[])[1]||'x';
- const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',storageKey:'surat-auth'}});
- window.__plannerSignOut=async()=>{LOCAL().forEach(k=>localStorage.removeItem(k));localStorage.removeItem('planner-owner');await sb.auth.signOut();location.reload()};
+ const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',storageKey:EnjiSession.KEY}});
+ window.__plannerSignOut=async()=>{LOCAL().forEach(k=>localStorage.removeItem(k));localStorage.removeItem('planner-owner');await sb.auth.signOut({scope:'local'});location.reload()};
  (async()=>{
   // wait for a PKCE code in the URL to be swapped for a session
-  let {data:{session}}=await sb.auth.getSession();
+  let {session,saved}=await EnjiSession.get(sb);
   if(!session&&/[?&]code=/.test(location.search)){await new Promise(r=>setTimeout(r,800));({data:{session}}=await sb.auth.getSession())}
+  if(!session&&saved){card('<h1>My 2027</h1><p>You are still signed in, but the connection dropped. Try again in a moment.</p><button id="gRe">Try again</button>');document.getElementById('gRe').onclick=()=>location.reload();return}
   if(!session){
    LOCAL().forEach(k=>localStorage.removeItem(k));
    card('<h1>My 2027</h1><p>Your year planner. Sign in to open your plan, it stays private to you.</p><button id="gIn">Sign in with Google</button><div class="sub"><a href="../">Back to the tracker</a></div>');
