@@ -1503,22 +1503,14 @@ function viewHome(all){
   const items = dueItems(month, all), left = items.filter(unpaid), leftAmt = left.reduce((a, x) => a + x.amount, 0);
   const free = inc - exp - (live ? leftAmt : 0);
   const prev = shiftMonth(month, -1);
-  const sameDay = sum(all.filter(x => x.type === 'expense' && x.date.startsWith(prev) && +x.date.slice(8) <= day && touchesWallet(x, wallet)));
+  const sameDay = sum(all.filter(x => x.type === 'expense' && x.date.startsWith(prev) && (!live || +x.date.slice(8) <= day) && touchesWallet(x, wallet)));
   const pace = sameDay ? Math.round((exp - sameDay) / sameDay * 100) : null;
   const next = [...(live ? earlierBills(all) : []), ...left].sort((a, b) => (b.status === 'overdue') - (a.status === 'overdue') || a.due.localeCompare(b.due));
 
-  // Last month up to the same day, counted the same way: bills it still had to pay by then come off too.
-  const cut = `${prev}-${live ? pad(day) : '31'}`, upTo = type => sum(all.filter(x => x.type === type && x.date.startsWith(prev) && x.date <= cut && touchesWallet(x, wallet)));
-  const prevInc = upTo('income'), prevExp = upTo('expense');
-  const prevDue = live ? dueItems(prev, all).filter(x => unpaid(x) || x.o.tx?.date > cut).reduce((a, x) => a + x.amount, 0) : 0;
-  const sm = m => loc(m).slice(0, 3), than = live ? `${Math.min(day, new Date(...prev.split('-').map(Number), 0).getDate())} ${sm(prev)}` : loc(prev);
-  const change = (now, was, what) => {
-    const pct = was > 0 ? Math.round((now - was) / was * 100) : null, sign = n => n > 0 ? '+' : n < 0 ? '−' : '';
-    if (pct === null || Math.abs(pct) > 999) return `<b>${sign(now - was)}${rp(Math.abs(now - was))}</b> ${what} vs ${than}`;
-    return `<b>${sign(pct)}${Math.abs(pct)}%</b> ${what} vs ${than}`;
-  };
-  const vs = !prevInc && !prevExp ? `Nothing logged in ${loc(prev)} to compare with` : inc ? prevInc ? change(free, prevInc - prevExp - prevDue, 'money left') : `No income logged${live ? ' by' : ' in'} ${than} to compare with` : change(exp, prevExp, 'spent');
-  hero('Overview', rp(inc ? free : exp), `${vs}<br>${inc ? `<b>${rp(inc)}</b> total income in ${sm(month)}${inWallet()}` : `No income logged in ${loc(month)}${inWallet()}${live ? ' yet' : ''}`}`);
+  // Spending against last month (the same days while the month is running): red when it is up, green when it is down.
+  const sm = m => loc(m).slice(0, 3), dir = pace > 0 ? 'mom-up' : pace < 0 ? 'mom-dn' : 'mom-eq';
+  const tag = pace === null ? '' : `<span class="mom ${dir}" title="${rp(exp)} spent, ${rp(sameDay)} ${live ? 'by the same day' : 'in all'} last month">${pace ? `<svg width="11" height="9" viewBox="0 0 12 10" aria-hidden="true"><path d="${pace > 0 ? 'M6 0l6 10H0z' : 'M6 10L0 0h12z'}"/></svg>` : ''}<b>${pace > 0 ? '+' : pace < 0 ? '−' : ''}${Math.abs(pace)}%</b> spending vs ${sm(prev)}</span>`;
+  hero('Overview', rp(inc ? free : exp) + tag, inc ? `<b>${rp(inc)}</b> total income in ${sm(month)}${inWallet()}` : `No income logged in ${loc(month)}${inWallet()}${live ? ' yet' : ''}`);
 
   const look = live ? needsLook(all, items) : [];
   const backup = Store.mode === 'cloud' && Backup.driveDue() ? `<div class="card insight"><span class="big-e">${ico('upload', 20)}</span><div style="flex:1"><b style="font-weight:500">Weekly backup</b><div class="note" style="margin:2px 0 0">Time to copy your data to Google Drive</div></div><button class="btn sm" data-act="driveNow">Back up</button></div>` : '';
