@@ -133,7 +133,7 @@ function kanTask(t){
 function kanBill(o){ return `<div class="card bill"><button class="ck" data-act="dlTick" data-k="${o.key}" aria-label="Mark paid"></button><button class="t" data-act="dlOpen" data-k="${o.key}"><span class="tt">${esc(o.name)}</span><span class="cm"><span class="d" style="background:#e5484d"></span>Dompet · ${o.varies ? 'varies' : DL.fmt(o.amount)}</span></button></div>`; }
 
 /* ---------- shell ---------- */
-const NAV = [['home', 'home', 'Home'], ['tasks', 'tasks', 'Tasks'], ['habits', 'flame', 'Habits'], ['focus', 'timer', 'Focus'], ['mail', 'mail', 'Mail'], ['gigs', 'brief', 'Gigs']];
+const NAV = [['home', 'home', 'Home'], ['tasks', 'tasks', 'Tasks'], ['habits', 'flame', 'Habits'], ['mail', 'mail', 'Mail'], ['gigs', 'brief', 'Gigs']];
 const EXT = [['studio', 'clap', 'Studio'], ['planner', 'sprout', '2027'], ['dompet', 'wallet', 'Dompet']];
 function drawShell(){
   const L = window.HUB_CONFIG.links;
