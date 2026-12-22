@@ -79,7 +79,7 @@ function client() {
 }
 const moved = () => { try { return localStorage.getItem('hub.trackerMoved') === '1'; } catch (e) { return false; } };
 function homeClient() {
-  if (!home && window.supabase) home = window.supabase.createClient(HOME_URL, HOME_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce', storageKey: 'surat-auth' } });
+  if (!home && window.supabase) home = window.supabase.createClient(HOME_URL, HOME_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce', storageKey: window.EnjiSession.KEY } });
   return home;
 }
 function setUser(u) {
@@ -92,7 +92,8 @@ let src = 'old';   // 'home' = tracker_docs in Home's account, 'old' = the track
 export async function boot() {
   if (DEMO) { loadDemo(); return true; }
   const h = homeClient(); if (!h) throw new Error('Could not reach the sign-in service');
-  let hs = null; try { ({ data: { session: hs } } = await h.auth.getSession()); } catch (e) {}
+  const { session: hs, saved } = await window.EnjiSession.get(h);
+  if (saved) throw new Error('You’re still signed in, but the connection dropped. Reload in a moment.');
   if (hs) {
     try {
       const { data: o, error: oe } = await h.rpc('surat_owner'); owner = (!oe && o) || hs.user.id;
@@ -129,7 +130,7 @@ export async function signIn() {
   const { error } = await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: root, queryParams: { prompt: 'select_account' } } });
   if (error) throw error;
 }
-export async function signOut() { if (src === 'home' && home) await home.auth.signOut(); else if (sb) await sb.auth.signOut(); location.href = '../'; }
+export async function signOut() { if (src === 'home' && home) await home.auth.signOut({ scope: 'local' }); else if (sb) await sb.auth.signOut({ scope: 'local' }); location.href = '../'; }
 
 /* ---------------- data ---------------- */
 function apply(d) {

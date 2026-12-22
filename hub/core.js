@@ -46,14 +46,18 @@ const Store = {
     if (!ok || !window.supabase) return this.local();
     this.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:/[?&]code=/.test(location.search) && localStorage.getItem('hub.oauth') !== 'gigs', flowType:'pkce', storageKey:CFG.storageKey}});
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-    let session = null;
-    try { ({data:{session}} = await this.sb.auth.getSession()); } catch(e){}
+    const {session, saved} = await EnjiSession.get(this.sb);
+    this.sb.auth.onAuthStateChange((ev, s) => {
+      if (ev === 'SIGNED_OUT') location.reload();
+      // opened from the saved copy because the sign-in couldn't be renewed: carry on once it is
+      else if (ev === 'TOKEN_REFRESHED' && this.waiting && s){ this.waiting = this.offlineStart = false; setTimeout(() => this.start(s), 0); }
+    });
     if (!session){
       const last = this.lastUser();
-      if (!navigator.onLine && last && Cache.read(last.uid)){ this.uid = last.uid; this.email = last.email; return this.openCached(); }
-      return Auth.showLogin();
+      this.waiting = !!saved;
+      if ((saved || !navigator.onLine) && last && Cache.read(last.uid)){ this.uid = last.uid; this.email = last.email; return this.openCached(); }
+      return saved ? Auth.showProblem('You’re still signed in, but the connection dropped while opening. Try again in a moment.') : Auth.showLogin();
     }
-    this.sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
     await this.start(session);
   },
   lastUser(){ try { return JSON.parse(localStorage.getItem('beres.lastUser') || 'null'); } catch(e){ return null; } },
@@ -120,7 +124,7 @@ const Store = {
     else banner('');
   },
   async signIn(){ try { localStorage.setItem('hub.oauth', 'beres'); } catch(e){} await this.sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname, queryParams:{prompt:'select_account'}}}); },
-  async signOut(){ await this.sb.auth.signOut(); location.reload(); }
+  async signOut(){ await this.sb.auth.signOut({scope:'local'}); location.reload(); }
 };
 const Cache = {
   key(u){ return 'beres.cache.' + (u || Store.uid); },

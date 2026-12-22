@@ -153,7 +153,7 @@ const Gigs = {
     try { if (!/access_token|error=/.test(location.hash)) sessionStorage.setItem('hub.gigsBack', location.hash); } catch(e){}
     await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname, queryParams:em ? {prompt:'select_account', login_hint:em} : {prompt:'select_account'}}});
   },
-  async signOut(){ await this.sb?.auth.signOut(); this.email = null; this.hash = null; this.jobs = []; this.state = 'out'; render(); },
+  async signOut(){ await this.sb?.auth.signOut({scope:'local'}); this.email = null; this.hash = null; this.jobs = []; this.state = 'out'; render(); },
 
   /* ---------- helpers ---------- */
   colOf(j){ if (j.status === 'declined') return 'declined'; return (GIG_COLS.find(c => c[2].includes(j.status || '')) || GIG_COLS[0])[0]; },
