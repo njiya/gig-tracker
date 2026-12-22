@@ -2,6 +2,7 @@
 
 /* ---------- icons (Lucide-style line icons) ---------- */
 const ICONS = {
+  gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M12 8v13M12 8S10.5 3 8 3.5 6.5 8 12 8zm0 0s1.5-5 4-4.5S17.5 8 12 8z"/>',
   home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   tasks:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',
   flame:'<path d="M12 21c-4 0-7-2.8-7-6.6 0-3.3 2.4-5.4 3.8-7.8.4 1.6 1.4 2.7 2.4 3.1-.2-2.9 1.1-5.6 3.3-7.2.3 3.4 2.6 5 3.6 7.1.6 1.2.9 2.5.9 3.6 0 4.2-3 7.8-7 7.8z"/>',
@@ -333,22 +334,85 @@ function upcomingPhone(){
   return `<div class="tile tklist">${groups.map(g => `<div class="gh">${dayLabel(g.d, true)} <span>${parseD(g.d).getDate()} ${MON[parseD(g.d).getMonth()]}</span> <button class="lnk" data-act="addOn" data-d="${g.d}">${I('plus', 14, 2)}</button></div>${taskList(g.l, {noDate:true})}${g.b.map(b => billRow(b, {noDate:true})).join('')}${!g.l.length && !g.b.length ? '<div class="muted sm" style="padding:6px 4px 10px">Free day</div>' : ''}`).join('')}
     ${later.length ? `<div class="gh">Later <span>${later.length}</span></div>${taskList(later)}` : ''}</div>`;
 }
+/* ---------- special days: Indonesia's holidays + your birthdays and notes ---------- */
+// SKB 3 Menteri lists (libur nasional = 'off', cuti bersama = 'leave'). Islamic dates can still move a day.
+const ID_DAYS = {
+  2026:'01-01 New Year|01-16 Isra Mi’raj|02-16 Chinese New Year*|02-17 Chinese New Year|03-18 Nyepi*|03-19 Nyepi|03-20 Eid al-Fitr*|03-21 Eid al-Fitr|03-22 Eid al-Fitr|03-23 Eid al-Fitr*|03-24 Eid al-Fitr*|04-03 Good Friday|04-05 Easter|05-01 Labour Day|05-14 Ascension Day|05-15 Ascension Day*|05-27 Eid al-Adha|05-28 Eid al-Adha*|05-31 Vesak|06-01 Pancasila Day|06-16 Islamic New Year|08-17 Independence Day|08-25 Prophet’s Birthday|12-24 Christmas*|12-25 Christmas',
+  2027:'01-01 New Year|01-05 Isra Mi’raj|02-05 Chinese New Year*|02-06 Chinese New Year|03-08 Nyepi|03-09 Eid al-Fitr*|03-10 Eid al-Fitr|03-11 Eid al-Fitr|03-12 Eid al-Fitr*|03-15 Eid al-Fitr*|03-25 Good Friday*|03-26 Good Friday|03-28 Easter|05-01 Labour Day|05-06 Ascension Day|05-17 Eid al-Adha|05-18 Eid al-Adha*|05-19 Vesak*|05-20 Vesak|06-01 Pancasila Day|06-06 Islamic New Year|08-15 Prophet’s Birthday|08-17 Independence Day|12-24 Christmas*|12-25 Christmas|12-26 Isra Mi’raj'
+};
+const myDays = () => settings().days || [];
+const DAYKIND = {off:['flag', 'National holiday'], leave:['sun', 'Joint leave'], birthday:['gift', 'Birthday'], holiday:['sun', 'Holiday'], note:['note', 'Note']};
+function specialDays(d){
+  const out = [], y = d.slice(0, 4), md = d.slice(5);
+  for (const x of (ID_DAYS[y] || '').split('|')){ if (x.slice(0, 5) !== md) continue; const leave = x.endsWith('*'); out.push({kind:leave ? 'leave' : 'off', name:(leave ? 'Joint leave · ' : '') + x.slice(6).replace('*', ''), nat:true}); }
+  for (const x of myDays()){
+    if (!x.date) continue;
+    const hit = x.yearly ? x.date.slice(5) === md : x.date <= d && d <= (x.end || x.date);
+    if (!hit) continue;
+    let name = x.name;
+    if (x.kind === 'birthday' && x.yearly && /^\d{4}/.test(x.date) && +x.date.slice(0, 4) > 1900 && x.showAge){ name += ` turns ${+y - +x.date.slice(0, 4)}`; }
+    out.push({...x, name});
+  }
+  return out;
+}
+const isHoliday = d => specialDays(d).some(x => x.kind === 'off' || x.kind === 'leave' || x.kind === 'holiday');
+function dayNotes(d){
+  const xs = specialDays(d); if (!xs.length) return '';
+  return `<div class="sdays">${xs.map(x => `<button class="sday k-${x.kind}" ${x.nat ? 'data-act="daysSheet"' : `data-act="dayEdit" data-id="${x.id}"`} title="${esc(DAYKIND[x.kind]?.[1] || '')}">${I(DAYKIND[x.kind]?.[0] || 'note', 12, 2)}<span>${esc(x.name)}</span></button>`).join('')}</div>`;
+}
+function daysSheet(edit, k0, keep){
+  const x = edit ? myDays().find(z => z.id === edit) : null, k = k0 || x?.kind || 'birthday';
+  const mine = [...myDays()].sort((a, b) => (a.yearly ? a.date.slice(5) : a.date).localeCompare(b.yearly ? b.date.slice(5) : b.date));
+  const t = today(), next = Object.entries(ID_DAYS).flatMap(([y, v]) => v.split('|').map(e => ({d:`${y}-${e.slice(0, 5)}`, n:e.slice(6).replace('*', ''), leave:e.endsWith('*')}))).filter(e => e.d >= t).slice(0, 6);
+  openSheet(`<div class="shead"><h3>${x ? 'Edit special day' : keep ? 'Add a special day' : 'Special days'}</h3><button class="circ" data-act="close" aria-label="Close">${I('x', 16)}</button></div>
+    <div class="dform">
+      <div class="seg dkind">${['birthday', 'holiday', 'note'].map(v => `<button class="${k === v ? 'on' : ''}" data-act="dayKind" data-v="${v}">${I(DAYKIND[v][0], 14)}${DAYKIND[v][1]}</button>`).join('')}</div>
+      <input id="dName" class="inp" placeholder="${k === 'birthday' ? 'Whose birthday? e.g. Mama' : k === 'holiday' ? 'e.g. Bali trip, office closed' : 'e.g. Anniversary, payday'}" value="${esc(keep?.name ?? x?.name ?? '')}" autocomplete="off">
+      <div class="dtrow"><label>Date</label>${dateField('dDate', keep?.date || x?.date || t)}${k === 'holiday' ? `<label>to</label>${dateField('dEnd', x?.end || x?.date || t)}` : ''}</div>
+      <label class="tgl"><input type="checkbox" id="dYearly" ${x ? (x.yearly ? 'checked' : '') : k === 'birthday' ? 'checked' : ''}> Every year</label>
+      ${k === 'birthday' ? `<label class="tgl"><input type="checkbox" id="dAge" ${x?.showAge ? 'checked' : ''}> Show their age (use the birth year as the date’s year)</label>` : ''}
+      <input type="hidden" id="dKind" value="${k}"><input type="hidden" id="dId" value="${x?.id || ''}">
+      <div class="btnrow">${x ? `<button class="btn" data-act="dayDel" data-id="${x.id}">Delete</button>` : ''}<button class="btn pri" data-act="daySave">${x ? 'Save' : 'Add'}</button></div>
+    </div>
+    ${x || keep ? '' : `${mine.length ? `<div class="gh">Yours</div><div class="dlist">${mine.map(z => `<button class="dli" data-act="dayEdit" data-id="${z.id}"><span class="sday k-${z.kind}">${I(DAYKIND[z.kind][0], 12, 2)}</span><b>${esc(z.name)}</b><span class="muted">${z.yearly ? `${+z.date.slice(8)} ${MON[+z.date.slice(5, 7) - 1]} · every year` : dayLabel(z.date) + (z.end && z.end !== z.date ? ' – ' + dayLabel(z.end) : '')}</span></button>`).join('')}</div>` : ''}
+    <div class="gh">Coming up in Indonesia</div><div class="dlist">${next.map(e => `<div class="dli"><span class="sday k-${e.leave ? 'leave' : 'off'}">${I(e.leave ? 'sun' : 'flag', 12, 2)}</span><b>${esc(e.n)}</b><span class="muted">${dayLabel(e.d)} · ${e.leave ? 'joint leave' : 'national holiday'}</span></div>`).join('')}</div>`}`);
+  setTimeout(() => $('#dName')?.focus(), 50);
+}
+
 function weekBoard(){
   const t = today(), wk = S.ui.wk || 0, start = addDays(t, wk * 7), days = Array.from({length:7}, (_, i) => addDays(start, i));
   const o = open(), over = wk === 0 ? o.filter(x => x.due && x.due < t).sort(sortTasks) : [];
   const later = o.filter(x => x.due && x.due > days[6]), nodate = o.filter(x => !x.due);
   const span = `${parseD(days[0]).getDate()} ${MON[parseD(days[0]).getMonth()]} – ${parseD(days[6]).getDate()} ${MON[parseD(days[6]).getMonth()]}`;
   const billsAll = DL.due(days[6], true).filter(b => !b.autopay || b.due >= t), billOver = wk === 0 ? billsAll.filter(b => b.due < t) : [];
-  return `<div id="banner"></div><div class="ph"><div><h1>${wk === 0 ? 'This week' : wk === 1 ? 'Next week' : `In ${wk} weeks`}</h1><p>${span} · ${o.filter(x => x.due >= days[0] && x.due <= days[6]).length} tasks · drag a card to move it</p></div>
-    <div class="r"><button class="circ" data-act="wk" data-n="-1" ${wk <= 0 ? 'disabled' : ''} aria-label="Previous week">${I('chevl', 16)}</button>${wk ? '<button class="chip" data-act="wk" data-n="0">This week</button>' : ''}<button class="circ" data-act="wk" data-n="1" aria-label="Next week">${I('chev', 16)}</button>
+  const offs = days.filter(isHoliday).length;
+  return `<div id="banner"></div><div class="ph"><div><h1>${wk === 0 ? 'This week' : wk === 1 ? 'Next week' : `In ${wk} weeks`}</h1><p>${span} · ${o.filter(x => x.due >= days[0] && x.due <= days[6]).length} tasks${offs ? ` · ${offs} day${offs === 1 ? '' : 's'} off` : ''}</p></div>
+    <div class="r"><button class="chip" data-act="daysSheet">${I('gift', 14)}Special days</button><button class="circ" data-act="wk" data-n="-1" ${wk <= 0 ? 'disabled' : ''} aria-label="Previous week">${I('chevl', 16)}</button>${wk ? '<button class="chip" data-act="wk" data-n="0">This week</button>' : ''}<button class="circ" data-act="wk" data-n="1" aria-label="Next week">${I('chev', 16)}</button>
     <div class="seg"><button data-act="tasksView" data-v="list">${I('list', 15)}List</button><button class="on" data-act="tasksView" data-v="week">${I('cal', 15)}Week</button></div></div></div>
-    ${over.length || billOver.length ? `<div class="overstrip drop" data-drop="${t}"><b class="red">Overdue · ${over.length + billOver.length}</b>${over.map(kanTask).join('')}${billOver.slice(0, 3).map(kanBill).join('')}${over.length ? '<button class="lnk" data-act="moveOverdue">Move all to today</button>' : ''}</div>` : ''}
-    <div class="wb">${days.map(d => { const l = o.filter(x => x.due === d).sort(sortTasks), pd = parseD(d), bl = billsAll.filter(b => b.due === d && b.due >= t);
-      return `<div class="col drop ${d === t ? 'on' : ''}" data-drop="${d}"><div class="dh"><b>${pd.getDate()}</b><span>${d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : WD[pd.getDay()]}</span></div>
-        ${l.map(kanTask).join('')}${bl.map(kanBill).join('')}${!l.length && !bl.length ? '<div class="free">Free day</div>' : ''}
+    ${weekAttention(over, billOver)}
+    <div class="wb">${days.map(d => { const l = o.filter(x => x.due === d).sort(sortTasks), pd = parseD(d), bl = billsAll.filter(b => b.due === d && b.due >= t), off = isHoliday(d);
+      return `<div class="col drop ${d === t ? 'on' : ''} ${off ? 'off' : ''}" data-drop="${d}"><div class="dh"><b>${pd.getDate()}</b><span>${d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : WD[pd.getDay()]}</span></div>
+        ${dayNotes(d)}
+        ${l.map(kanTask).join('')}${bl.map(kanBill).join('')}${!l.length && !bl.length ? `<div class="free">${off ? 'Day off' : 'Free day'}</div>` : ''}
         <button class="addc" data-act="addOn" data-d="${d}">${I('plus', 14)}Add</button></div>`; }).join('')}</div>
     <div class="wfoot"><div class="tile drop" data-drop="later" data-act="pickList" data-id="upcoming">${I('clock', 17)}<b>Later</b><span class="muted">${later.length} task${later.length === 1 ? '' : 's'} after this week</span></div>
       <div class="tile drop" data-drop="" data-act="pickList" data-id="nodate">${I('inbox', 17)}<b>No date</b><span class="muted">Drop a card here to clear its date · ${nodate.length}</span></div></div>`;
+}
+// the top of the week: late tasks and unpaid bills, side by side
+function weekAttention(over, billOver){
+  if (!over.length && !billOver.length) return '';
+  const t = today(), ago = d => { const n = daysBetween(d, t); return n === 1 ? 'yesterday' : n < 7 ? `${n} days ago` : `since ${parseD(d).getDate()} ${MON[parseD(d).getMonth()]}`; };
+  const groups = []; for (const b of [...billOver].sort((a, c) => a.due.localeCompare(c.due))){ const g = groups.find(x => x.name === b.name); if (g){ g.n++; if (!b.varies) g.sum += +b.amount || 0; } else groups.push({...b, n:1, sum:b.varies ? 0 : +b.amount || 0}); }
+  const total = groups.reduce((a, g) => a + g.sum, 0);
+  const taskCard = over.length ? `<div class="att drop" data-drop="${t}">
+      <div class="ah"><span class="ai red">${I('clock', 15, 2)}</span><b>Late tasks</b><span class="cnt">${over.length}</span><button class="lnk" data-act="moveOverdue">${I('sun', 13, 2)}Move all to today</button></div>
+      <div class="arows">${over.slice(0, 6).map(x => { const l = listOf(x.list); return `<div class="arow" draggable="true" data-drag="${x.id}"><button class="ck" data-act="toggleTask" data-id="${x.id}" aria-label="Complete"></button><button class="t" data-act="openTask" data-id="${x.id}"><span class="tt">${esc(x.title)}</span><small>${x.list !== 'inbox' ? `<span class="d" style="background:${l.color}"></span>${esc(l.name)} · ` : ''}due ${ago(x.due)}</small></button></div>`; }).join('')}
+      ${over.length > 6 ? `<button class="more" data-act="pickList" data-id="today">+${over.length - 6} more</button>` : ''}</div></div>` : '';
+  const billCard = groups.length ? `<div class="att bills">
+      <div class="ah"><span class="ai">${I('receipt', 15, 2)}</span><b>Bills &amp; subscriptions to pay</b><span class="cnt">${billOver.length}</span>${total ? `<span class="tot">${DL.fmt(total)}</span>` : ''}</div>
+      <div class="arows">${groups.slice(0, 6).map(g => `<div class="arow"><button class="ck" data-act="dlTick" data-k="${g.key}" aria-label="Mark ${esc(g.name)} paid"></button><button class="t" data-act="dlOpen" data-k="${g.key}"><span class="tt">${esc(g.name)}</span><small><span class="pill dpt ${g.sub ? 'sub' : ''}">${DL.label(g)}</span>${g.n > 1 ? `${g.n} unpaid · oldest ` : 'due '}${ago(g.due)}</small></button><span class="amt">${g.varies && !g.sum ? 'varies' : DL.fmt(g.sum)}</span></div>`).join('')}
+      ${groups.length > 6 ? `<button class="more" data-act="pickList" data-id="bills">+${groups.length - 6} more</button>` : ''}</div></div>` : '';
+  return `<div class="attn ${taskCard && billCard ? 'two' : ''}">${taskCard}${billCard}</div>`;
 }
 
 /* ---------- Habits ---------- */
