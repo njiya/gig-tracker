@@ -32,6 +32,10 @@ header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--b
 .brand span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ibtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surf);display:grid;place-items:center;flex:none}
 .ibtn svg{width:20px;height:20px}
+.tback{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px 0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;flex:none}
+.tback:hover{background:var(--acc-soft);color:var(--acc)}
+.tback svg{width:19px;height:19px;flex:none}
+@media(max-width:599px){.tback{width:44px;padding:0}.tback span{display:none}}
 nav.tabs{display:flex;gap:4px}
 nav.tabs button{border:0;background:none;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;color:var(--muted);font-weight:600;font-size:15px;min-height:44px}
 nav.tabs button svg{width:20px;height:20px;flex:none}
@@ -386,6 +390,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14px}
 <header class="top">
  <div class="wrap">
   <div class="bar">
+   <a class="tback" href="../" title="Back to the tracker" aria-label="Back to the tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg><span>Tracker</span></a>
    <div class="seal" aria-hidden="true">27</div>
    <div class="brand"><b id="brandName">My 2027</b><span id="brandSub">Loading your plan…</span></div>
    <button class="ibtn" id="themeBtn" type="button" aria-label="Switch light or dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
@@ -589,6 +594,14 @@ async function writeDoc(k){
  store.busy[k]=false;
  if(store.queue[k]&&JSON.stringify(pick(S,DOCS[k]))!==store.last[k])writeDoc(k);
 }
+// Leaving right after a change: let it finish saving first (3 seconds at most)
+$('.tback').addEventListener('click',async e=>{
+ const saving=()=>store.db&&Object.values(store.busy).some(Boolean);
+ if(e.ctrlKey||e.metaKey||e.shiftKey||!saving())return;
+ e.preventDefault();const href=e.currentTarget.href;
+ for(let i=0;i<30&&saving();i++)await new Promise(r=>setTimeout(r,100));
+ location.href=href;
+});
 function setSync(st,code){
  const el=$('#syncState');store.mode=st;
  const txt=st==='ok'?'Saved to your account':st==='wait'?'Connecting to your account…':st==='err'?(code==='quota_exceeded'?'Storage is full, saved on this device':'Saved on this device, will retry'):'Saved on this device only';
