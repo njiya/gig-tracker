@@ -25,7 +25,7 @@ const pages = {};
   window.addEventListener('hashchange', go);
   onChange(() => { if (['home', 'ideas'].includes(route.page) && !document.activeElement?.closest('.main input,.main textarea')) render(); });
   helper.watch(on => { const h = $('#hdot'); h.classList.toggle('on', on); h.textContent = on ? 'on' : 'off'; });
-  addEventListener('resize', () => moveTape(false));
+  addEventListener('resize', () => { drawTools(); moveTape(false); });
   go();
 })();
 
@@ -37,7 +37,8 @@ function go() {
 async function render() {
   if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
   const railKey = route.page === 'v' ? 'home' : route.page === 'bank' ? 'ideas' : route.page === 'organize' ? 'broll' : route.page;
-  $$('.rail .ri').forEach(a => a.classList.toggle('on', a.dataset.r === railKey));
+  $$('.rail a.ri').forEach(a => a.classList.toggle('on', a.dataset.r === railKey));
+  const tool = !!$('#toolsList .ri.on'); if (tool && !wasTool) toolsOpen = true; wasTool = tool; toolsUp = false; drawTools();
   moveTape(true);
   navCounts();
   main.className = 'main';
@@ -45,19 +46,29 @@ async function render() {
   const out = await fn(...route.args);
   if (typeof out === 'function') cleanup = out;
 }
-/* Sidebar: a strip of washi tape slides to the page you're on */
+/* Sidebar: the makers sit together under Tools. On a computer the group folds open in place and stays the way you left it,
+   on a phone it opens as a sheet above the bar. While it is closed, the Tools row is marked for the tool you're in */
+const phone = () => matchMedia('(max-width:820px)').matches;
+let toolsOpen = localStorage.getItem('studio_tools') === '1', toolsUp = false, wasTool = false;
+function drawTools() {
+  const b = $('#toolsBtn'), on = phone() ? toolsUp : toolsOpen;
+  $('#toolsList').classList.toggle('open', on); b.setAttribute('aria-expanded', on); b.classList.toggle('on', !!$('#toolsList .ri.on') && (phone() || !toolsOpen));
+}
+$('#toolsBtn').onclick = () => { if (phone()) toolsUp = !toolsUp; else { toolsOpen = !toolsOpen; localStorage.setItem('studio_tools', toolsOpen ? '1' : '0'); } drawTools(); moveTape(true); };
+document.addEventListener('pointerdown', e => { if (toolsUp && !e.target.closest('#toolsList,#toolsBtn')) { toolsUp = false; drawTools(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && toolsUp) { toolsUp = false; drawTools(); $('#toolsBtn').focus(); } });
+/* A strip of washi tape slides to the page you're on */
 const TAPES = { home: '#C4DAFF', ideas: '#FFF3C4', edit: '#FFDDDD', broll: '#C4DAFF', thumbs: '#FFF3C4', carousel: '#FFDDDD', food: '#FFF3C4', cartoon: '#C4DAFF', assets: '#FFDDDD', brand: '#C4DAFF', accounts: '#FFF3C4', settings: '#FFF3C4' };
 let tapeReady = false;
 function moveTape(animate) {
-  const tape = $('#tape'), on = $('.rail .ri.on');
+  const tape = $('#tape'), on = $('#toolsBtn.on') || $('.rail a.ri.on');
   if (!tape) return;
-  const inList = on && on.parentElement === tape.parentElement;
+  const inList = on && tape.parentElement.contains(on);
   tape.classList.toggle('gone', !inList);
   if (!inList) return;
-  const phone = matchMedia('(max-width:820px)').matches;
-  const x = phone ? on.offsetLeft + on.offsetWidth / 2 : 0, y = phone ? 0 : on.offsetTop;
-  if (phone && animate) { const nv = on.parentElement; const l = on.offsetLeft - nv.scrollLeft; if (l < 0 || l + on.offsetWidth > nv.clientWidth) nv.scrollTo({ left: on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' }); }
-  tape.style.setProperty('--tc', TAPES[on.dataset.r] || '#C4DAFF');
+  const small = phone(), x = small ? on.offsetLeft + on.offsetWidth / 2 : 0, y = small ? 0 : on.offsetTop;
+  if (small && animate) { const nv = on.parentElement; const l = on.offsetLeft - nv.scrollLeft; if (l < 0 || l + on.offsetWidth > nv.clientWidth) nv.scrollTo({ left: on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' }); }
+  tape.style.setProperty('--tc', TAPES[($('.rail a.ri.on') || on).dataset.r] || '#C4DAFF');
   if (!animate || !tapeReady || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     tape.classList.add('still'); tape.style.transform = `translate(${x}px,${y}px)`; void tape.offsetWidth; tape.classList.remove('still');
     tapeReady = true; return;
