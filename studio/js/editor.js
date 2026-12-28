@@ -2,8 +2,9 @@
 import { $, $$, esc, toast, modal, uid, clamp, tc, download, slug, fmtDate } from './ui.js';
 import { db, mediaList, mediaURL } from './db.js';
 import { S, save, touch, stageOf, STAGES } from './store.js';
-import { layout, duration, drawFrame, clipLen, fontsReady, exportVideo, COLORS, FONTS, FONT_EXTRA, FORMATS } from './render.js';
+import { layout, duration, drawFrame, clipLen, fontsReady, exportVideo, COLORS, FONTS, FONT_MORE, FONT_EXTRA, FORMATS } from './render.js';
 import { loadFonts, assetIndex, assetMedia, assetBlob } from './assets.js';
+import { fontPick } from './fontpick.js';
 import { importFiles, pickFiles, importFromLink, progressToast } from './media.js';
 import { helper } from './helper.js';
 
@@ -211,9 +212,9 @@ export async function editorPage(main, pid) {
 
   /* ---------------- properties ---------------- */
   const swatches = (cur, key) => `<div class="sw">${COLORS.map(c => `<button style="background:${c}" class="${(cur || '').toLowerCase() === c.toLowerCase() ? 'on' : ''}" data-${key}="${c}" title="${c}"></button>`).join('')}</div>`;
-  const fontSel = (cur, key) => { const opt = f => `<option${f === cur ? ' selected' : ''}>${esc(f)}</option>`; const extra = FONT_EXTRA.filter(f => !FONTS.includes(f));
-    const missing = cur && !FONTS.includes(cur) && !extra.includes(cur) ? `<option selected>${esc(cur)}</option>` : '';
-    return `<select class="in" data-${key}>${extra.length || missing ? `<optgroup label="Brand">${FONTS.map(opt).join('')}</optgroup><optgroup label="Your fonts">${extra.map(opt).join('')}${missing}</optgroup>` : FONTS.map(opt).join('')}</select>`; };
+  const fontSel = (cur, key) => { const opt = f => `<option${f === cur ? ' selected' : ''}>${esc(f)}</option>`; const extra = FONT_EXTRA.filter(f => !FONTS.includes(f) && !FONT_MORE.includes(f));
+    const missing = cur && !FONTS.includes(cur) && !FONT_MORE.includes(cur) && !extra.includes(cur) ? `<option selected>${esc(cur)}</option>` : '';
+    return `<select class="in" data-${key}><optgroup label="Brand">${FONTS.map(opt).join('')}</optgroup><optgroup label="More fonts">${FONT_MORE.map(opt).join('')}</optgroup>${extra.length || missing ? `<optgroup label="Your fonts">${extra.map(opt).join('')}${missing}</optgroup>` : ''}</select>`; };
   function selected() { if (!sel) return null; return (doc[sel.type] || []).find(x => x.id === sel.id) || null; }
   function drawProps() {
     const P = $('#props'), x = selected();
@@ -230,6 +231,7 @@ export async function editorPage(main, pid) {
         <div class="field"><label>Height on screen</label><input type="range" min="10" max="90" value="${Math.round(cs.y * 100)}" data-cs="y"></div>
         <label class="check"><input type="checkbox" data-clow ${cs.case === 'lower' ? 'checked' : ''}><span>Lowercase captions</span></label>
         <p class="small muted" style="margin:0">Select a clip, text or caption on the timeline to change it.</p>`;
+      fontPick($('[data-cf]', P), { words: () => doc.caps[0]?.text || 'what i do after 5' });
       return;
     }
     if (sel.type === 'clips' || sel.type === 'audio' || sel.type === 'overlays') {
@@ -255,6 +257,7 @@ export async function editorPage(main, pid) {
         <div class="field"><label>Height on screen</label><input type="range" min="5" max="95" value="${Math.round((s.y ?? .5) * 100)}" data-ts="y"></div>
         <div class="field"><label>Length (seconds)</label><input class="in" type="number" min=".3" step=".1" value="${x.dur.toFixed(1)}" data-dur></div>
         <button class="btn sm danger" data-act="del"><i class="fa-solid fa-trash"></i>Delete text</button>`;
+      fontPick($('[data-tf]', P), { words: () => x.text });
       return;
     }
     if (sel.type === 'caps') {
