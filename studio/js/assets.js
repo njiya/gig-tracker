@@ -24,7 +24,7 @@ function groupFor(folder, kind) {
 const WORDS = /^(thin|hairline|extra|ultra|light|regular|book|normal|roman|medium|semi|demi|bold|black|heavy|italic|oblique|extralight|ultralight|semibold|demibold|extrabold|ultrabold|variable|vf)$/i;
 /** "PlayfairDisplay-SemiBoldItalic.ttf" -> {family:'Playfair Display', weight:600, style:'italic'} */
 /* Fonts that can't be shipped with Studio (their licences don't allow it): used when they are installed on this computer or added as a file */
-const KNOWN = [['Lemon Milk', /lemon[ _/-]*milk/i, ['LEMON MILK Medium', 'LEMONMILK-Medium', 'LEMON MILK', 'LEMONMILK-Regular', 'Lemon/Milk', 'LemonMilk']], ['Bootzy TM', /bootzy/i, ['Bootzy TM', 'BootzyTM', 'BootzyTM-Regular', 'Bootzy']], ['Exmouth', /exmouth/i, ['Exmouth', 'Exmouth Regular']]];
+const KNOWN = [['Lemon Milk', /lemon[ _/-]*milk/i, ['LEMON MILK Medium', 'LEMONMILK-Medium', 'LEMON MILK', 'LEMONMILK-Regular', 'Lemon/Milk', 'LemonMilk']], ['Bootzy TM', /bootzy/i, ['Bootzy TM', 'BootzyTM', 'BootzyTM-Regular', 'Bootzy']], ['Exmouth', /exmouth/i, ['Exmouth', 'Exmouth Regular']], ['Blurry', /^blurry\b/i, ['Blurry', 'Blurry Regular', 'Blurry-Regular']]];
 export function fontInfo(name) {
   const variable = /\[[^\]]*wght[^\]]*\]|variable|[-_ ]vf\b/i.test(name);
   const base = name.replace(/\.[^.]+$/, '').replace(/\[[^\]]*\]/g, '').replace(/([a-z])([A-Z])/g, '$1 $2');

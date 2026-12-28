@@ -1,6 +1,15 @@
 // A font list that shows every font in its own lettering. It sits on top of a normal <select>, which keeps the value and
 // sends the change event, so a page only has to call fontPick on it and `select.show()` after changing it from code.
 import { $, $$, esc, clamp } from './ui.js';
+import { BRAND_FONTS, FONTS, FONT_MORE, FONT_EXTRA } from './render.js';
+
+/** Every font that can be used on this device, in the groups of the brand guide */
+const groups = () => { const brand = BRAND_FONTS.filter(x => !x.own || FONT_EXTRA.includes(x.f)), of = u => brand.filter(x => x.use === u).map(x => x.f);
+  return [['For titles', of('Title')], ['For accents', of('Accent')], ['For captions', of('Caption')], ['For fun', of('Fun')], ['More fonts', FONT_MORE], ['Your fonts', FONT_EXTRA.filter(f => !FONT_MORE.includes(f) && !BRAND_FONTS.some(x => x.f === f))]]; };
+export const canUse = f => FONTS.includes(f) || FONT_MORE.includes(f) || FONT_EXTRA.includes(f);
+/** The options of a font list. first: the words for "no choice". cur: the font chosen now, kept in the list when this device doesn't have it */
+export const fontOptions = (first, cur) => { const opt = f => `<option${f === cur ? ' selected' : ''}>${esc(f)}</option>`, g = groups(); if (cur && !canUse(cur)) g[5][1].push(cur);
+  return (first ? `<option value="">${first}</option>` : '') + g.filter(x => x[1].length).map(([l, a]) => `<optgroup label="${l}">${a.map(opt).join('')}</optgroup>`).join(''); };
 
 let shut = null; // closes the list that is open now
 const face = f => f ? ` style="font-family:'${esc(f.replace(/['\\]/g, ''))}',var(--sans)"` : '';

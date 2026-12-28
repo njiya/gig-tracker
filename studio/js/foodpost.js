@@ -1,9 +1,9 @@
 // Food posts: a place photo, a cut-out of the food and a few words become one 3:4 post. Photos stay on this device.
 import { $, $$, esc, toast, modal, confirmBox, download, slug, debounce, clamp } from './ui.js';
 import { db } from './db.js';
-import { fontsReady, FONTS, FONT_MORE, FONT_EXTRA } from './render.js';
+import { fontsReady, FONT_EXTRA } from './render.js';
 import { loadFonts, myFonts, addFontFiles, dropFont, fontInfo } from './assets.js';
-import { fontPick } from './fontpick.js';
+import { fontPick, fontOptions, canUse } from './fontpick.js';
 import { pickFiles } from './media.js';
 import { cutFood } from './cutout.js';
 import { W, H, TEMPLATES, STICKERS, stickerName, sticker, stickersOf, setHouse, ownFont, drawSticker, tplOf, canvas, drawPost, boxOf, hit, makeCut, blurred, samplePics } from './food-draw.js';
@@ -30,9 +30,8 @@ export async function foodPage(main) {
   const pic = { bg: null, cut: null };
   const saved = await db.get('kv', KEY).catch(() => null);
   if (saved) try { st = { ...st, ...upgrade(saved.st) }; if (saved.food) food = await openPhoto(saved.food); if (saved.mask) mask = await openPhoto(saved.mask); if (saved.bg) bg = await openPhoto(saved.bg, 2000); } catch (e) { console.error(e); }
-  const own = () => FONT_EXTRA.filter(f => !FONTS.includes(f) && !FONT_MORE.includes(f)), opts = (l, a) => a.length ? `<optgroup label="${l}">${a.map(f => `<option>${esc(f)}</option>`).join('')}</optgroup>` : '';
-  for (const k in st.fonts) if (![...FONTS, ...FONT_MORE, ...own()].includes(st.fonts[k])) delete st.fonts[k];
-  const fontOpts = () => `<option value="">Template font</option>${opts('Brand', FONTS)}${opts('More fonts', FONT_MORE)}${opts('Your fonts', own())}`, fontSel = (k, l) => `<select class="in" data-f="${k}" aria-label="${l} font">${fontOpts()}</select>`;
+  for (const k in st.fonts) if (!canUse(st.fonts[k])) delete st.fonts[k];
+  const fontOpts = () => fontOptions('Template font'), fontSel = (k, l) => `<select class="in" data-f="${k}" aria-label="${l} font">${fontOpts()}</select>`;
   const house = () => setHouse(FONT_EXTRA.includes('Lemon Milk') ? 'Lemon Milk' : 'League Spartan'); house();
   /* the thing with this key (a sticker's id or a layer's name), and the size it started with */
   const it = k => st.S.find(q => q.id === k) || st.L[k], stk = k => st.S.find(q => q.id === k), base = k => k === 'bg' ? 1 : stk(k)?.b || tplOf(st.tpl)[k].s;
@@ -56,7 +55,7 @@ export async function foodPage(main) {
       <div class="field"><label for="fH">Small line</label><input id="fH" data-k="line" placeholder="${SAMPLE.line}">${fontSel('line', 'Small line')}</div>
       <p class="small muted" style="margin:0">Leave a line empty and it stays off the post.</p>
       <div class="fp-fo"><button class="btn sm" id="fAdd"><i class="fa-solid fa-plus"></i>Add a font file</button><span id="fMy"></span></div>
-      <p class="small muted" style="margin:0"><a href="https://www.fontspace.com/lemon-milk-font-f44669" target="_blank" rel="noopener">Lemon Milk</a>, <a href="https://www.youworkforthem.com/font/T23679/bootzy-tm" target="_blank" rel="noopener">Bootzy TM</a> and <a href="https://www.fontspace.com/exmouth-font-f45235" target="_blank" rel="noopener">Exmouth</a> join the lists by themselves once they are installed on this computer.</p>
+      <p class="small muted" style="margin:0"><a href="https://www.fontspace.com/lemon-milk-font-f44669" target="_blank" rel="noopener">Lemon Milk</a>, <a href="https://www.youworkforthem.com/font/T23679/bootzy-tm" target="_blank" rel="noopener">Bootzy TM</a>, Blurry and <a href="https://www.fontspace.com/exmouth-font-f45235" target="_blank" rel="noopener">Exmouth</a> join the lists by themselves once they are installed on this computer.</p>
       <div class="field"><label>Colour of the words</label><div class="sw" id="fW">${WORDS.map(c => `<button style="background:${c}" data-c="${c}" aria-label="Words colour ${c}"></button>`).join('')}</div></div>
       <div class="field"><label for="fD">Darken the place</label><input type="range" id="fD" min="0" max="70"></div></section>
   </div></div>`;
@@ -166,7 +165,7 @@ export async function foodPage(main) {
   $('#fPl').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { mark(); st.plain = b.dataset.c; sync(); plain(st.plain); } };
   $('#fPx').oninput = e => { markOnce(); $$('#fPl button').forEach(b => b.classList.remove('on')); plain(e.target.value); };
   /* fonts of your own */
-  const fontsNew = async () => { house(); $$('[data-f]', main).forEach(i => { i.innerHTML = fontOpts(); }); const have = [...FONTS, ...FONT_MORE, ...own()]; st.fonts = Object.fromEntries(Object.entries(st.fonts).filter(q => have.includes(q[1])));
+  const fontsNew = async () => { house(); $$('[data-f]', main).forEach(i => { i.innerHTML = fontOpts(); }); st.fonts = Object.fromEntries(Object.entries(st.fonts).filter(q => canUse(q[1])));
     const mine = [...new Set((await myFonts()).map(f => fontInfo(f.name).family))]; if (!alive) return; $('#fMy').innerHTML = mine.map(f => `<span class="chip">${esc(f)}<button data-x="${esc(f)}" title="Remove ${esc(f)}" aria-label="Remove ${esc(f)}"><i class="fa-solid fa-xmark"></i></button></span>`).join(''); sync(); thumbsSoon(); };
   $('#fAdd').onclick = async () => { try { const n = await addFontFiles(await pickFiles('.ttf,.otf,.woff,.woff2')); await fontsNew(); if (n.length) toast(`${n.join(', ')} added. It's in your font lists now`, 4000); } catch (e) { toast(e.message, 5000); } };
   $('#fMy').onclick = async e => { const b = e.target.closest('[data-x]'); if (b) { await dropFont(b.dataset.x); await fontsNew(); keepSt(); } };

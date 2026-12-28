@@ -99,12 +99,14 @@ const meas = canvas(1, 1).getContext('2d');
 let house = 'League Spartan'; export const setHouse = f => { house = f; };
 /** The font a piece of words has when none is chosen */
 export const ownFont = (kind, t) => kind === 'title' ? (t.name.caps ? house : t.title.font || SERIF) : kind === 'line' ? HAND : t.name.caps ? house : SANS;
+// All capitals can't be read in these, so they keep the words the way they were typed
+const SCRIPT = /^(Homemade Apple|Pinyon Script|Exmouth)$/;
 const HEAVY = /^(League Spartan|Instrument Sans|Inter|Inter Tight)$/;
 /** Works out the lines, the font size and the size of the box of a piece of words */
 function setWords(kind, st) {
   const t = tplOf(st.tpl), T = t[kind], L = st.L[kind], raw = (st[kind] || '').trim(); if (!raw) return null;
-  const title = kind === 'title', text = title || T.caps ? raw.toUpperCase() : raw, one = !title || (!/\n/.test(raw) && raw.length <= (T.one || 0));
-  const lines = one ? [text.replace(/\s+/g, ' ')] : bal(text), font = st.fonts[kind] || ownFont(kind, t), wt = font === 'Lemon Milk' ? 500 : HEAVY.test(font) ? (title || T.caps ? 700 : 600) : 400, sp = /^(League Spartan|Lemon Milk)$/.test(font) ? -.03 : 0;
+  const title = kind === 'title', font = st.fonts[kind] || ownFont(kind, t), text = (title || T.caps) && !SCRIPT.test(font) ? raw.toUpperCase() : raw, one = !title || (!/\n/.test(raw) && raw.length <= (T.one || 0));
+  const lines = one ? [text.replace(/\s+/g, ' ')] : bal(text), wt = font === 'Lemon Milk' ? 500 : HEAVY.test(font) ? (title || T.caps ? 700 : 600) : 400, sp = /^(League Spartan|Lemon Milk)$/.test(font) ? -.03 : 0;
   const at = px => `${wt} ${px}px "${font}"`; meas.font = at(100); meas.letterSpacing = sp * 100 + 'px';
   const max = (title ? T.max : T.max || (kind === 'line' ? 40 : 38)) * L.s / T.s, wide = Math.max(...lines.map(l => meas.measureText(l).width));
   const px = Math.min(title && lines.length > 1 ? max * .78 : max, L.s / wide * 100), lh = title ? .9 : 1.5;
