@@ -1,6 +1,6 @@
 // Studio: router, pipeline board, video workspace, ideas, idea bank, brand, helper settings.
 import { $, $$, esc, toast, modal, confirmBox, platIcon, fmtDate, PLAT, uid, cap } from './ui.js';
-import { S, DEMO, user, boot, signIn, signOut, save, onChange, STAGES, stageOf, setStage, isPosted, progressOf, checksFor, newProject, touch, DEFAULT_CHECKS } from './store.js';
+import { S, DEMO, user, boot, addIdeaPack, signIn, signOut, save, onChange, STAGES, stageOf, setStage, isPosted, progressOf, checksFor, newProject, touch, DEFAULT_CHECKS } from './store.js';
 import { helper } from './helper.js';
 import { mediaList } from './db.js';
 
@@ -18,6 +18,7 @@ const pages = {};
     document.documentElement.classList.remove('booting'); $('#gErr').textContent = e.message || String(e);
     $('#gIn').onclick = () => signIn().catch(er => $('#gErr').textContent = er.message); return;
   }
+  try { await addIdeaPack(); } catch (e) { console.error(e); }
   document.documentElement.classList.add('ready');
   document.documentElement.classList.remove('booting');
   window.addEventListener('hashchange', go);
@@ -179,13 +180,13 @@ function searchBox() {
     const hit = t => (t || '').toLowerCase().includes(q);
     const rows = !q ? [] : [
       ...S.projects.filter(p => hit(p.title) || hit(p.script) || hit(p.caption)).map(p => `<a class="li" href="#/v/${p.id}"><i class="fa-solid fa-film muted"></i><div class="grow"><b>${esc(p.title)}</b><span class="small muted">${STAGES.find(x => x.id === stageOf(p))?.label || 'Posted'}</span></div></a>`),
-      ...S.ideas.filter(i => hit(i.idea)).map(i => `<a class="li" href="#/ideas"><i class="fa-solid fa-lightbulb muted"></i><div class="grow"><b>${esc(i.idea)}</b><span class="small muted">Idea</span></div></a>`),
+      ...S.ideas.filter(i => hit(i.idea)).map(i => `<a class="li" href="#/ideas" data-idea="${i.id}"><i class="fa-solid fa-lightbulb muted"></i><div class="grow"><b>${esc(i.idea)}</b><span class="small muted">Idea</span></div></a>`),
       ...S.ideaBank.filter(b => hit(b.title) || hit(b.note) || hit(b.url)).map(b => `<a class="li" href="#/bank"><i class="${platIcon(b.platform)} muted"></i><div class="grow"><b>${esc(b.title || b.url)}</b><span class="small muted">Idea Bank</span></div></a>`),
     ].slice(0, 30);
     $('#sr', s).innerHTML = rows.join('') || (q ? '<p class="muted small" style="margin:8px 0">Nothing found</p>' : '');
   };
   $('#sq', s).oninput = run;
-  s.onclick = e => { if (e.target.closest('a')) s.close(); };
+  s.onclick = e => { const l = e.target.closest('a'); if (!l) return; if (l.dataset.idea) { ideaSel = l.dataset.idea; ideaOpen = true; ideaTopic = 'all'; ideaQ = ''; if (route.page === 'ideas') setTimeout(render); } s.close(); };
 }
 
 /* ================= VIDEO WORKSPACE ================= */
@@ -365,6 +366,19 @@ const BANK_FILL = ['linear-gradient(180deg,#f3d9c6,#e8b9a0)', 'linear-gradient(1
 const bankFill = b => BANK_FILL[[...(b.id || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % BANK_FILL.length];
 const bankFrame = b => `<div class="bf" style="background:${bankFill(b)}">${b.thumbnail ? `<img src="${esc(b.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<span class="bp"><i class="${platIcon(b.platform)}"></i></span></div>`;
 
+/* Notebook topics: short names on the tabs, full ones on the page */
+const TOPICS = [
+  { id: 'mine', tab: 'Mine', name: 'My ideas', icon: 'fa-pen', c: '#ECECEF' },
+  { id: 'daily', tab: 'Daily', name: 'Day in my life', icon: 'fa-sun', c: '#C4DAFF' },
+  { id: 'food', tab: 'Food', name: 'Food and cafes', icon: 'fa-mug-saucer', c: '#FFF3C4' },
+  { id: 'style', tab: 'Style', name: 'Office fits and style', icon: 'fa-shirt', c: '#FFDDDD' },
+  { id: 'trips', tab: 'Trips', name: 'Weekend escapes', icon: 'fa-plane', c: '#D5EBDC' },
+  { id: 'more', tab: 'More', name: 'Books, music and creator life', icon: 'fa-star', c: '#E3D9F7' },
+];
+const topicOf = i => TOPICS.some(t => t.id === i.topic) ? i.topic : 'mine';
+let ideaTopic = localStorage.getItem('studio_topic') || 'all';
+let ideaOpen = false;   // the sticky note is showing
+
 function ideasPage(tab) {
   const open = S.ideas.filter(i => !i.posted && !i.videoId);
   main.innerHTML = head('Ideas', tab === 'ideas' ? 'Write it down now, shape it later, then send it to the storyboard' : 'Videos you saved to learn from',
@@ -372,7 +386,6 @@ function ideasPage(tab) {
     (tab === 'ideas' ? `<button class="btn p" id="iNew"><i class="fa-solid fa-plus"></i>New idea<kbd>N</kbd></button>` : `<button class="btn p" id="bNew"><i class="fa-solid fa-plus"></i>Save a link<kbd>N</kbd></button>`)) +
     `<div id="iBody"></div>`;
   $$('[data-tab]').forEach(b => b.onclick = () => nav('#/' + b.dataset.tab));
-  const month = new Date().toLocaleString('en-GB', { month: 'long' });
 
   const line = i => {
     const v = i.videoId && findP(i.videoId), done = !!(v || i.posted);
@@ -380,11 +393,12 @@ function ideasPage(tab) {
       ${done ? `<span class="chip sm">${v ? 'On the storyboard' : 'Posted'}</span>` : `<span class="pi">${platIcons(i.platform)}</span>${i.form ? `<span class="chip sm">${esc(formLabel(i.form))}</span>` : ''}<button class="btn sm go" data-iv="${i.id}"><i class="fa-solid fa-film"></i>Make video</button>`}</div>`;
   };
   const detail = i => {
-    if (!i) return `<div class="idp empty-p"><i class="fa-regular fa-hand-pointer"></i><span>Pick an idea from the notebook to shape it</span></div>`;
+    if (!i) return '';
+    const tp = TOPICS.find(t => t.id === topicOf(i));
     const v = i.videoId && findP(i.videoId);
     const inspo = (i.inspo || []).map(id => S.ideaBank.find(b => b.id === id)).filter(Boolean);
     const t = ideaTime(i);
-    return `<div class="idp"><div class="lab">Idea${t ? ` · added ${agoShort(t) === 'today' ? 'today' : agoShort(t) + ' ago'}` : ''}</div>
+    return `<div class="note" style="--c:${tp.c}" role="dialog" aria-label="Idea"><button class="cl" data-close title="Close (Esc)" aria-label="Close"><i class="fa-solid fa-xmark"></i></button><div class="idp"><div class="lab">${esc(i.sub || tp.name)}${t ? ` · added ${agoShort(t) === 'today' ? 'today' : agoShort(t) + ' ago'}` : ''}</div>
       <h2>${esc(i.idea)}</h2>
       <div class="chips">${['tiktok', 'instagram', 'youtube'].filter(k => (i.platform || '').includes(k)).map(k => `<span class="chip sm"><i class="${platIcon(k)}"></i>${PLAT[k]?.label || cap(k)}</span>`).join('')}${i.form ? `<span class="chip sm">${esc(formLabel(i.form))}</span>` : ''}${!i.platform && !i.form ? `<button class="chip sm" data-ie="${i.id}"><i class="fa-solid fa-plus"></i>Platform and format</button>` : ''}</div>
       <div class="sec"><div class="lab">Hook ideas</div><div class="hooks">${(i.hooks || []).map((h, k) => `<div class="hook"><span>“${esc(h)}”</span><button class="btn sm ghost icon" data-hx="${k}" title="Remove"><i class="fa-solid fa-xmark"></i></button></div>`).join('')}
@@ -393,21 +407,31 @@ function ideasPage(tab) {
       <div class="sec"><div class="lab">From your idea bank</div><div class="ins">${inspo.map(b => `<div class="insp">${bankFrame(b)}<span>${esc(b.title || hostOf(b.url))}</span><button class="btn sm ghost icon" data-ux="${b.id}" title="Unlink"><i class="fa-solid fa-xmark"></i></button></div>`).join('')}
         <button class="ins-add" id="linkInspo"><i class="fa-solid fa-plus"></i>Link inspo</button></div></div>
       <div class="idbar">${v ? `<a class="btn p" href="#/v/${v.id}"><i class="fa-solid fa-film"></i>Open video</a>` : `<button class="btn p" data-iv="${i.id}"><i class="fa-solid fa-film"></i>Make video</button>`}<button class="btn" data-ie="${i.id}">Edit</button>
-        <button class="btn ghost icon" data-id="${i.id}" title="Delete" style="margin-left:auto"><i class="fa-solid fa-trash"></i></button></div></div>`;
+        <button class="btn ghost icon" data-id="${i.id}" title="Delete" style="margin-left:auto"><i class="fa-solid fa-trash"></i></button></div></div></div>`;
+  };
+  // ideas under one topic: enji's own first, then each heading from the ready-made list
+  const grouped = list => {
+    const subs = [...new Set(list.map(i => i.sub || ''))].sort((x, y) => !!x - !!y);
+    return subs.map(s => (s && subs.length > 1 ? `<div class="nsub">${esc(s)}</div>` : '') + list.filter(i => (i.sub || '') === s).map(line).join('')).join('');
   };
 
   const draw = () => {
     const q = ideaQ.toLowerCase();
     if (tab === 'ideas') {
       const list = S.ideas.filter(i => !q || [i.idea, i.notes, ...(i.hooks || [])].join(' ').toLowerCase().includes(q));
-      const act = list.filter(i => !i.posted && !i.videoId), done = list.filter(i => i.posted || i.videoId);
-      if (!S.ideas.find(i => i.id === ideaSel)) ideaSel = (act[0] || {}).id || '';
-      $('#iBody').innerHTML = `<div class="idw"><div class="nb"><div class="nb-t"><b>${month}</b><span>rough ideas, no pressure</span><label class="nb-q"><i class="fa-solid fa-magnifying-glass"></i><input id="iq" placeholder="Search" value="${esc(ideaQ)}"></label></div>
+      const live = i => !i.posted && !i.videoId, sorted = l => [...l.filter(live), ...l.filter(i => !live(i))];
+      const inTopic = id => list.filter(i => topicOf(i) === id), tp = TOPICS.find(t => t.id === ideaTopic);
+      const shown = tp ? inTopic(tp.id) : list, left = shown.filter(live).length;
+      if (!S.ideas.find(i => i.id === ideaSel)) { ideaSel = ''; ideaOpen = false; }
+      const tabBtn = (id, name, icon, c, title, n) => `<button role="tab" aria-selected="${id === (tp ? tp.id : 'all')}" class="tb${id === (tp ? tp.id : 'all') ? ' on' : ''}${id === 'all' ? ' al' : ''}" style="--c:${c}" data-tp="${id}" title="${esc(title)}, ${n} idea${n === 1 ? '' : 's'}"><i class="fa-solid ${icon}"></i><span>${name}</span><em>${n}</em></button>`;
+      const body = tp ? grouped(sorted(shown)) : TOPICS.map(t => { const l = inTopic(t.id); return l.length ? `<button class="sep" data-tp="${t.id}" style="--c:${t.c}" title="Open this tab"><b><i class="fa-solid ${t.icon}"></i>${esc(t.name)}</b><u></u><span>${l.filter(live).length}</span></button>${grouped(sorted(l))}` : ''; }).join('');
+      $('#iBody').innerHTML = `<div class="idw${ideaOpen ? ' has' : ''}"><div class="nb"><div class="nb-t"><b>${tp ? esc(tp.name) : 'All ideas'}</b><span>${left} idea${left === 1 ? '' : 's'}${tp && tp.id === 'mine' ? ', no pressure' : ', pick one tonight'}</span><label class="nb-q"><i class="fa-solid fa-magnifying-glass"></i><input id="iq" placeholder="Search" value="${esc(ideaQ)}"></label></div>
         <label class="nl add"><span class="ck"><i class="fa-solid fa-pen"></i></span><input id="nlIn" placeholder="next idea…" autocomplete="off"></label>
-        ${act.map(line).join('')}${done.map(line).join('')}
-        ${!list.length && q ? `<div class="nl"><span class="tx muted">Nothing matches “${esc(ideaQ)}”</span></div>` : ''}
+        ${body}
+        ${!shown.length && q ? `<div class="nl pad"><span class="tx muted">Nothing here matches “${esc(ideaQ)}”</span></div>` : ''}
         <div class="nl pad"></div></div>
-        <div id="idp">${detail(S.ideas.find(i => i.id === ideaSel))}</div></div>`;
+        <div class="tabs" role="tablist" aria-label="Topics">${tabBtn('all', 'All', 'fa-layer-group', '#2E3440', 'All ideas', S.ideas.filter(live).length)}${TOPICS.map(t => tabBtn(t.id, t.tab, t.icon, t.c, t.name, S.ideas.filter(i => topicOf(i) === t.id && live(i)).length)).join('')}</div>
+        <div id="idp">${ideaOpen ? detail(cur()) : ''}</div></div>`;
       bindDetail();
     } else {
       const list = S.ideaBank.filter(b => !q || [b.title, b.note, b.url, b.category].join(' ').toLowerCase().includes(q));
@@ -423,19 +447,22 @@ function ideasPage(tab) {
       if (e.key !== 'Enter') return;
       const t = nl.value.trim(); if (!t) return;
       const it = { id: 'i_' + Date.now(), idea: t, platform: '', form: '', status: '', posted: false, created: Date.now() };
-      S.ideas.unshift(it); ideaSel = it.id; localStorage.setItem('studio_idea', ideaSel); save(); draw(); $('#nlIn').focus();
+      if (ideaTopic !== 'all' && ideaTopic !== 'mine') it.topic = ideaTopic;
+      S.ideas.unshift(it); save(); draw(); $('#nlIn').focus();
     };
   };
   const cur = () => S.ideas.find(i => i.id === ideaSel);
   function bindDetail() {
-    const i = cur(); if (!i) return;
+    const i = ideaOpen && cur(); if (!i) return;
     const hi = $('#hookIn'), no = $('#iNotes');
     hi.onkeydown = e => { if (e.key === 'Enter' && hi.value.trim()) { (i.hooks = i.hooks || []).push(hi.value.trim()); save(); redrawDetail(); $('#hookIn').focus(); } };
     let nt; no.oninput = () => { clearTimeout(nt); nt = setTimeout(() => { i.notes = no.value; save(); }, 400); };
     no.onblur = () => { clearTimeout(nt); if ((i.notes || '') !== no.value) { i.notes = no.value; save(); } };
   }
-  const redrawDetail = () => { $('#idp').innerHTML = detail(cur()); bindDetail(); };
-  const select = id => { ideaSel = id; localStorage.setItem('studio_idea', id); $$('.nl[data-sel]').forEach(n => n.classList.toggle('on', n.dataset.sel === id)); redrawDetail(); if (innerWidth <= 1100) $('#idp').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const redrawDetail = () => { $('#idp').innerHTML = ideaOpen ? detail(cur()) : ''; $('.idw').classList.toggle('has', ideaOpen); bindDetail(); };
+  const closeNote = () => { if (document.activeElement?.closest('.note')) document.activeElement.blur(); const id = ideaSel; ideaOpen = false; ideaSel = ''; $$('.nl.on').forEach(n => n.classList.remove('on')); redrawDetail(); $(`.nl[data-sel="${id}"]`)?.focus({ preventScroll: true }); };
+  const select = id => { ideaSel = id; localStorage.setItem('studio_idea', id); $$('.nl[data-sel]').forEach(n => n.classList.toggle('on', n.dataset.sel === id)); const was = ideaOpen; ideaOpen = true; redrawDetail(); if (!was) $('.note').classList.add('pop'); };
+  const openTopic = id => { ideaTopic = id; localStorage.setItem('studio_topic', id); ideaOpen = false; ideaSel = ''; draw(); $(`.tabs [data-tp="${id}"]`).focus({ preventScroll: true }); if ($('.idw').getBoundingClientRect().top < 0) $('.idw').scrollIntoView({ block: 'start' }); };
   function pickInspoFor(i) {
     if (!S.ideaBank.length) return toast('Save a link to your idea bank first');
     const s = modal({ title: 'Link inspo', wide: true, body: `<div class="swipe sm">${S.ideaBank.map(b => `<button class="sw-it pick${(i.inspo || []).includes(b.id) ? ' on' : ''}" data-pk="${b.id}">${bankFrame(b)}<b>${esc(b.title || hostOf(b.url))}</b></button>`).join('')}</div>`, foot: `<button class="btn p" data-x>Done</button>` });
@@ -445,7 +472,9 @@ function ideasPage(tab) {
   const nb = $('#iNew') || $('#bNew'); nb.onclick = () => tab === 'ideas' ? ($('#nlIn') ? $('#nlIn').focus() : ideaForm()) : bankForm();
   main.onclick = async e => {
     let b;
-    if ((b = e.target.closest('[data-iv]'))) {
+    if ((b = e.target.closest('[data-tp]'))) openTopic(b.dataset.tp);
+    else if (e.target.closest('[data-close]')) closeNote();
+    else if ((b = e.target.closest('[data-iv]'))) {
       const i = S.ideas.find(x => x.id === b.dataset.iv);
       const p = newProject({ title: i.idea, platform: platOf(i.platform || ''), ideaId: i.id, hook: (i.hooks || [])[0] || '', desc: i.notes || '', inspo: [...(i.inspo || [])] });
       i.videoId = p.id; i.status = 'ideating'; save(); nav('#/v/' + p.id);
@@ -454,7 +483,7 @@ function ideasPage(tab) {
     else if ((b = e.target.closest('[data-hx]'))) { const i = cur(); i.hooks.splice(+b.dataset.hx, 1); save(); redrawDetail(); }
     else if ((b = e.target.closest('[data-ux]'))) { const i = cur(); i.inspo = (i.inspo || []).filter(x => x !== b.dataset.ux); save(); redrawDetail(); }
     else if (e.target.closest('#linkInspo')) pickInspoFor(cur());
-    else if ((b = e.target.closest('button[data-id]'))) { if (await confirmBox('Delete this idea?')) { S.ideas = S.ideas.filter(x => x.id !== b.dataset.id); ideaSel = ''; save(); draw(); } }
+    else if ((b = e.target.closest('button[data-id]'))) { if (await confirmBox('Delete this idea?')) { S.ideas = S.ideas.filter(x => x.id !== b.dataset.id); ideaSel = ''; ideaOpen = false; save(); draw(); } }
     else if ((b = e.target.closest('[data-be]'))) bankForm(S.ideaBank.find(x => x.id === b.dataset.be));
     else if ((b = e.target.closest('[data-bd]'))) { if (await confirmBox('Remove this inspo?')) { S.ideaBank = S.ideaBank.filter(x => x.id !== b.dataset.bd); save(); draw(); } }
     else if ((b = e.target.closest('[data-bv]'))) { const x = S.ideaBank.find(y => y.id === b.dataset.bv); const p = newProject({ title: x.title || 'New video', inspo: [x.id] }); nav('#/v/' + p.id); }
@@ -462,7 +491,7 @@ function ideasPage(tab) {
     else if ((b = e.target.closest('.nl[data-sel]')) && !e.target.closest('button,input,a')) select(b.dataset.sel);
   };
   main.onkeydown = e => { const l = e.target.closest('.nl[data-sel]'); if (l && e.key === 'Enter' && e.target === l) select(l.dataset.sel); };
-  const key = e => { if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey) return; if (e.key === 'n' || e.key === 'N') { e.preventDefault(); nb.click(); } };
+  const key = e => { if (e.key === 'Escape' && ideaOpen && tab === 'ideas' && !$('#modal').classList.contains('on')) return closeNote(); if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey) return; if (e.key === 'n' || e.key === 'N') { e.preventDefault(); nb.click(); } };
   document.addEventListener('keydown', key);
   return () => { document.removeEventListener('keydown', key); main.onclick = null; main.onkeydown = null; };
 }
@@ -471,13 +500,15 @@ function ideaForm(it) {
   const plats = [['tiktok', 'TikTok'], ['instagram', 'Instagram'], ['youtube', 'YouTube']];
   const has = v => (i.platform || '').toLowerCase().includes(v);
   const s = modal({ title: it ? 'Edit idea' : 'New idea', body: `<div class="field"><label>Idea</label><input id="fi" value="${esc(i.idea)}" placeholder="What's the idea?"></div>
+    <div class="field"><label>Topic</label><div class="chips" id="ft">${TOPICS.map(t => `<button type="button" class="chip${t.id === (it ? topicOf(it) : ideaTopic === 'all' ? 'mine' : ideaTopic) ? ' on' : ''}" data-v="${t.id}"><i class="fa-solid ${t.icon}"></i>${t.tab}</button>`).join('')}</div></div>
     <div class="field"><label>Platform</label><div class="chips" id="fp">${plats.map(([v, l]) => `<button type="button" class="chip${has(v) ? ' on' : ''}" data-v="${v}"><i class="${platIcon(v)}"></i>${l}</button>`).join('')}</div></div>
     <div class="field"><label>Format</label><div class="chips" id="ff">${[['short videos', 'Short video'], ['carousel', 'Carousel'], ['youtube video', 'YouTube video'], ['story', 'Story']].map(([v, l]) => `<button type="button" class="chip${(i.form || '').includes(v) ? ' on' : ''}" data-v="${v}">${l}</button>`).join('')}</div></div>`,
     foot: `<span class="small muted grow">Ctrl+Enter saves</span><button class="btn" data-x>Cancel</button><button class="btn p" id="fs">Save</button>` });
-  s.addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) c.classList.toggle('on'); });
+  s.addEventListener('click', e => { const c = e.target.closest('.chip'); if (c && c.closest('#ft')) $$('#ft .chip', s).forEach(x => x.classList.toggle('on', x === c)); else if (c) c.classList.toggle('on'); });
   const doSave = () => {
     const t = $('#fi', s).value.trim(); if (!t) return $('#fi', s).focus();
-    const data = { idea: t, platform: $$('#fp .chip.on', s).map(c => c.dataset.v).join(', '), form: $$('#ff .chip.on', s).map(c => c.dataset.v).join(', ') };
+    const topic = $('#ft .chip.on', s).dataset.v;
+    const data = { idea: t, topic, ...(it && topic !== topicOf(it) ? { sub: '' } : {}), platform: $$('#fp .chip.on', s).map(c => c.dataset.v).join(', '), form: $$('#ff .chip.on', s).map(c => c.dataset.v).join(', ') };
     if (it) Object.assign(it, data); else { const n = { id: 'i_' + Date.now(), status: '', posted: false, created: Date.now(), ...data }; S.ideas.unshift(n); ideaSel = n.id; localStorage.setItem('studio_idea', n.id); }
     save(); s.close(); render();
   };

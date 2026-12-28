@@ -4,7 +4,7 @@ Every video from idea to posted: <https://njiya.github.io/gig-tracker/studio/>
 
 - **Home**: the pipeline board (Ideate, Script, Shoot, Edit, Publish). Drag cards between stages.
 - **Video page**: hook and notes, script and shot list, shoot checklist, edit, caption and posting links.
-- **Ideas / Idea Bank**: the same ideas and saved inspo as the tracker.
+- **Ideas / Idea Bank**: a notebook with one tab per topic (`TOPICS` in `js/app.js`; an idea without a `topic` sits under Mine). Picking an idea opens a sticky note. `js/idea-pack.js` holds the ready-made ideas, added to the account once (`studio.ideaPack`).
 - **Editor**: media bin, 9:16 preview, timeline (text, captions, video, overlay, audio), split, trim,
   undo, auto-captions with Whisper, export to MP4 in the browser (WebCodecs via Mediabunny).
 - **B-roll**: clips and photos stored on this computer (IndexedDB), with tags.
