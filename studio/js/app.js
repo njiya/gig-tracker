@@ -2,11 +2,12 @@
 import { $, $$, esc, toast, modal, confirmBox, platIcon, fmtDate, PLAT, uid, cap } from './ui.js';
 import { S, DEMO, user, boot, addIdeaPack, signIn, signOut, save, onChange, STAGES, stageOf, setStage, isPosted, progressOf, checksFor, newProject, touch, DEFAULT_CHECKS } from './store.js';
 import { helper } from './helper.js';
+import { overviewPage, topicOfVideo } from './overview.js';
 import { mediaList } from './db.js';
 import { BRAND_FONTS, FONT_EXTRA } from './render.js';
 
 const main = $('#main');
-let route = { page: 'home', args: [] };
+let route = { page: 'overview', args: [] };
 let cleanup = null;
 const pages = {};
 
@@ -23,15 +24,15 @@ const pages = {};
   document.documentElement.classList.add('ready');
   document.documentElement.classList.remove('booting');
   window.addEventListener('hashchange', go);
-  onChange(() => { if (['home', 'ideas'].includes(route.page) && !document.activeElement?.closest('.main input,.main textarea')) render(); });
+  onChange(() => { if (['overview', 'home', 'ideas'].includes(route.page) && !document.activeElement?.closest('.main input,.main textarea')) render(); });
   helper.watch(on => { const h = $('#hdot'); h.classList.toggle('on', on); h.textContent = on ? 'on' : 'off'; });
   addEventListener('resize', () => { drawTools(); moveTape(false); });
   go();
 })();
 
 function go() {
-  const h = (location.hash || '#/home').slice(2).split('/').map(decodeURIComponent);
-  route = { page: h[0] || 'home', args: h.slice(1) };
+  const h = (location.hash || '#/overview').slice(2).split('/').map(decodeURIComponent);
+  route = { page: h[0] || 'overview', args: h.slice(1) };
   render();
 }
 async function render() {
@@ -58,7 +59,7 @@ $('#toolsBtn').onclick = () => { if (phone()) toolsUp = !toolsUp; else { toolsOp
 document.addEventListener('pointerdown', e => { if (toolsUp && !e.target.closest('#toolsList,#toolsBtn')) { toolsUp = false; drawTools(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && toolsUp) { toolsUp = false; drawTools(); $('#toolsBtn').focus(); } });
 /* A strip of washi tape slides to the page you're on */
-const TAPES = { home: '#C4DAFF', ideas: '#FFF3C4', edit: '#FFDDDD', broll: '#C4DAFF', thumbs: '#FFF3C4', carousel: '#FFDDDD', food: '#FFF3C4', cartoon: '#C4DAFF', assets: '#FFDDDD', brand: '#C4DAFF', accounts: '#FFF3C4', settings: '#FFF3C4' };
+const TAPES = { overview: '#FFF3C4', home: '#C4DAFF', ideas: '#FFF3C4', edit: '#FFDDDD', broll: '#C4DAFF', thumbs: '#FFF3C4', carousel: '#FFDDDD', food: '#FFF3C4', cartoon: '#C4DAFF', assets: '#FFDDDD', brand: '#C4DAFF', accounts: '#FFF3C4', settings: '#FFF3C4' };
 let tapeReady = false;
 function moveTape(animate) {
   const tape = $('#tape'), on = $('#toolsBtn.on') || $('.rail a.ri.on');
@@ -109,6 +110,9 @@ function head(title, sub, acts = '', serif = false) {
   return `<div class="head"><div><h1${serif ? ' class="serif"' : ''}>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="acts">${acts}</div></div>`;
 }
 const findP = id => S.projects.find(p => p.id === id);
+
+/* ================= OVERVIEW ================= */
+pages.overview = () => overviewPage(main, { frameHTML, TOPICS, search: searchBox });
 
 /* ================= HOME: pipeline board ================= */
 let homeFocus = localStorage.getItem('studio_focus') || '';
@@ -265,6 +269,7 @@ const WS = {
       <div class="field"><label>Notes</label><textarea data-f="desc" placeholder="What is this video about, who is it for">${esc(p.desc || '')}</textarea></div>
       <div class="field"><label>Platform</label>${chipRow('platform', PLAT_OPTS.map(([v, l]) => [v, l, platIcon(v)]), p.platform)}</div>
       <div class="field"><label>Format</label>${chipRow('form', [['short video', 'Short video'], ['spin-off', 'Spin-off'], ['youtube video', 'YouTube video'], ['carousel', 'Carousel'], ['story', 'Story']], p.form)}</div>
+      <div class="field"><label>Topic</label>${chipRow('topic', TOPICS.filter(t => t.id !== 'mine').map(t => [t.id, t.tab, 'fa-solid ' + t.icon]), topicOfVideo(p, TOPICS))}</div>
       <div class="sec"><div class="row" style="justify-content:space-between"><h4>Inspo from the Idea Bank</h4><button class="btn sm" id="pickInspo"><i class="fa-solid fa-bookmark"></i>Add inspo</button></div>
         ${inspo.length ? `<div class="list card">${inspo.map(b => `<div class="li"><i class="${platIcon(b.platform)} muted"></i><div class="grow"><b>${esc(b.title || b.url)}</b><span class="small muted">${esc(b.note || hostOf(b.url))}</span></div><a class="btn sm ghost icon" href="${esc(b.url)}" target="_blank" rel="noopener" title="Open"><i class="fa-solid fa-arrow-up-right-from-square"></i></a><button class="btn sm ghost icon" data-unpin="${b.id}" title="Remove"><i class="fa-solid fa-xmark"></i></button></div>`).join('')}</div>` : '<p class="small muted" style="margin:0">Pin reference videos here so they are one click away while you script and shoot.</p>'}
       </div></div>
@@ -364,7 +369,10 @@ function pickInspo(p) {
 }
 
 /* ================= IDEAS + IDEA BANK ================= */
-pages.ideas = () => ideasPage('ideas');
+pages.ideas = topic => {
+  if (TOPICS.some(t => t.id === topic)) { ideaTopic = topic; ideaOpen = false; localStorage.setItem('studio_topic', topic); route.args = []; history.replaceState(null, '', '#/ideas'); }   // came from a topic on the overview
+  return ideasPage('ideas');
+};
 pages.bank = () => ideasPage('bank');
 let ideaQ = '';
 let ideaSel = localStorage.getItem('studio_idea') || '';

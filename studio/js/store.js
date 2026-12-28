@@ -46,6 +46,7 @@ export function stageOf(p) {
 export function setStage(p, stage) {
   p.stage = stage;
   p.status = stage === 'posted' ? 'posted' : (STAGES.find(s => s.id === stage) || {}).status || p.status;
+  if (stage !== 'posted') delete p.postedAt; else if (!p.postedAt) p.postedAt = Date.now();
   touch(p);
 }
 export const isPosted = p => stageOf(p) === 'posted';
@@ -210,7 +211,7 @@ window.addEventListener('beforeunload', e => { if (dirty) { pushNow(); e.prevent
 function loadDemo() {
   try { const d = JSON.parse(localStorage.getItem('studio_demo')); if (d && /[?&]demo=keep/.test(location.search)) { apply(d); return; } } catch (e) {}
   user.name = 'Enji'; user.email = 'demo';
-  const day = n => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(19, 0, 0, 0); return d.toISOString().slice(0, 16); };
+  const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T19:00`; };
   const P = (title, stage, extra = {}) => ({ id: uid('p'), title, stage, platform: 'instagram & tiktok', form: 'short video', status: '', desc: '', hook: '', script: '', shots: [], checks: {}, caption: '', hashtags: '', links: {}, posted: {}, created: Date.now(), updatedAt: Date.now(), ...extra });
   const shots = [['0–1s', 'Title card over the mirror', 'day in my life · ep. 02', true, true], ['06.30', 'Alarm, curtains open', 'bangun (barely)', true, true], ['07.40', 'Commute POV', 'macet as usual', true, false], ['09.00', 'Keyboard and coffee', 'lock in', false, false], ['17.00', 'Walking out, sky', 'jam 5. bebas.', true, false], ['19.30', 'Heading home', 'pulang', false, false]]
     .map(([t, shot, cap, broll, done]) => ({ id: uid('s'), t, shot, cap, broll, done }));
