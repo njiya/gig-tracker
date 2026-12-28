@@ -3,9 +3,10 @@ import { $, $$, esc, toast, modal, confirmBox, download, slug, debounce, clamp }
 import { db } from './db.js';
 import { fontsReady, FONTS, FONT_MORE, FONT_EXTRA } from './render.js';
 import { loadFonts, myFonts, addFontFiles, dropFont, fontInfo } from './assets.js';
+import { fontPick } from './fontpick.js';
 import { pickFiles } from './media.js';
 import { cutFood } from './cutout.js';
-import { W, H, TEMPLATES, STICKERS, stickerName, sticker, stickersOf, setHouse, drawSticker, tplOf, canvas, drawPost, boxOf, hit, makeCut, blurred, samplePics } from './food-draw.js';
+import { W, H, TEMPLATES, STICKERS, stickerName, sticker, stickersOf, setHouse, ownFont, drawSticker, tplOf, canvas, drawPost, boxOf, hit, makeCut, blurred, samplePics } from './food-draw.js';
 
 const KEY = 'food_draft', COLORS = ['#FFF3C4', '#C4DAFF', '#FFDDDD', '#FFFFFF', '#2E3440', '#F25A3C', '#F98513', '#E9D767', '#9EA517', '#BBE0CE', '#0A8F98', '#F8A28D', '#FFDDC2'], WORDS = ['#FBFFA0', '#FFFFFF', '#FFF3C4', '#C4DAFF', '#FFDDDD', '#2E3440'], PLAIN = ['#5B1720', '#2E3440', '#27406B', '#3F5B45', '#C4DAFF', '#FFF3C4'];
 const LAYERS = [['bg', 'Place'], ['food', 'Food'], ['title', 'Title'], ['name', 'Food name'], ['line', 'Small line']];
@@ -80,7 +81,7 @@ export async function foodPage(main) {
     $('#fSt').hidden = !k; $('#fSt [data-a=front]').textContent = k?.front ? 'Put behind' : 'Bring to front'; $('#fCl').textContent = k ? `Colour of this ${stickerName(k.shape).toLowerCase()}` : 'Colour of all stickers';
     $$('#fPl button').forEach(b => b.classList.toggle('on', b.dataset.c === st.plain)); $('#fPl').hidden = !!bg;
     $$('#fC button').forEach(b => b.classList.toggle('on', b.dataset.c === col)); $$('#fW button').forEach(b => b.classList.toggle('on', b.dataset.c === st.words));
-    if (col) $('#fCx').value = col; $('#fD').value = st.dim; $$('[data-f]', main).forEach(i => { i.value = st.fonts[i.dataset.f] || ''; }); $('#fEdge').checked = st.edge;
+    if (col) $('#fCx').value = col; $('#fD').value = st.dim; $$('[data-f]', main).forEach(i => { i.value = st.fonts[i.dataset.f] || ''; i.show(); }); $('#fEdge').checked = st.edge;
     $$('[data-k]', main).forEach(i => { if (i !== document.activeElement) i.value = st[i.dataset.k]; });
     $('#fUn').disabled = !undo.length; $('#fDl').disabled = !real() || !!cutting; $('#fCut').hidden = !mask;
     for (const [k, c, l, h] of [['bg', bg, 'The place', 'Cafe, street, table'], ['food', food, 'The food', 'All of the plate in frame']]) { const b = $(`[data-p=${k}]`, main); b.classList.toggle('has', !!c);
@@ -149,7 +150,7 @@ export async function foodPage(main) {
   $('.fp-stage', main).addEventListener('pointerdown', e => { if (e.target === e.currentTarget) { held = false; sync(); } });
   $('.fp-tp', main).onclick = e => { const b = e.target.closest('[data-t]'); if (!b || b.dataset.t === st.tpl) return; mark(); const t = tplOf(b.dataset.t), keep = st.L.bg; Object.assign(st, { tpl: t.id, L: { ...place(t), bg: keep }, S: [...stickersOf(t), ...st.S.filter(k => k.mine)], words: t.words, dim: t.dim }); if (!it(sel)) { sel = 'food'; held = false; } sync(); keepSt(); };
   $$('[data-k]', main).forEach(i => { i.oninput = () => { markOnce(); st[i.dataset.k] = i.value; draw(); thumbsSoon(); keepSt(); }; i.onfocus = () => { if (boxOf(i.dataset.k, shown(), pics())) pickLayer(i.dataset.k); }; });
-  $$('[data-f]', main).forEach(i => { i.onchange = () => { mark(); if (i.value) st.fonts[i.dataset.f] = i.value; else delete st.fonts[i.dataset.f]; draw(); thumbsSoon(); keepSt(); }; });
+  $$('[data-f]', main).forEach(i => { const k = i.dataset.f; fontPick(i, { words: () => st[k] || SAMPLE[k], base: () => ownFont(k, tplOf(st.tpl)) }); i.onchange = () => { mark(); if (i.value) st.fonts[i.dataset.f] = i.value; else delete st.fonts[i.dataset.f]; draw(); thumbsSoon(); keepSt(); }; });
   /* stickers */
   const paintSt = col => { const k = held && stk(sel); (k ? [k] : st.S).forEach(q => { q.color = col; }); };
   $('#fC').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { mark(); paintSt(b.dataset.c); sync(); keepSt(); } };

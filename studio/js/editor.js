@@ -4,6 +4,7 @@ import { db, mediaList, mediaURL } from './db.js';
 import { S, save, touch, stageOf, STAGES } from './store.js';
 import { layout, duration, drawFrame, clipLen, fontsReady, exportVideo, COLORS, FONTS, FONT_MORE, FONT_EXTRA, FORMATS } from './render.js';
 import { loadFonts, assetIndex, assetMedia, assetBlob } from './assets.js';
+import { fontPick } from './fontpick.js';
 import { importFiles, pickFiles, importFromLink, progressToast } from './media.js';
 import { helper } from './helper.js';
 
@@ -230,6 +231,7 @@ export async function editorPage(main, pid) {
         <div class="field"><label>Height on screen</label><input type="range" min="10" max="90" value="${Math.round(cs.y * 100)}" data-cs="y"></div>
         <label class="check"><input type="checkbox" data-clow ${cs.case === 'lower' ? 'checked' : ''}><span>Lowercase captions</span></label>
         <p class="small muted" style="margin:0">Select a clip, text or caption on the timeline to change it.</p>`;
+      fontPick($('[data-cf]', P), { words: () => doc.caps[0]?.text || 'what i do after 5' });
       return;
     }
     if (sel.type === 'clips' || sel.type === 'audio' || sel.type === 'overlays') {
@@ -255,6 +257,7 @@ export async function editorPage(main, pid) {
         <div class="field"><label>Height on screen</label><input type="range" min="5" max="95" value="${Math.round((s.y ?? .5) * 100)}" data-ts="y"></div>
         <div class="field"><label>Length (seconds)</label><input class="in" type="number" min=".3" step=".1" value="${x.dur.toFixed(1)}" data-dur></div>
         <button class="btn sm danger" data-act="del"><i class="fa-solid fa-trash"></i>Delete text</button>`;
+      fontPick($('[data-tf]', P), { words: () => x.text });
       return;
     }
     if (sel.type === 'caps') {

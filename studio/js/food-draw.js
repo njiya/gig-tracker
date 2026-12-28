@@ -98,7 +98,7 @@ const meas = canvas(1, 1).getContext('2d');
 /** The font of the first eight templates: Lemon Milk when this computer has it, else a free one that looks close */
 let house = 'League Spartan'; export const setHouse = f => { house = f; };
 /** The font a piece of words has when none is chosen */
-const ownFont = (kind, t) => kind === 'title' ? (t.name.caps ? house : t.title.font || SERIF) : kind === 'line' ? HAND : t.name.caps ? house : SANS;
+export const ownFont = (kind, t) => kind === 'title' ? (t.name.caps ? house : t.title.font || SERIF) : kind === 'line' ? HAND : t.name.caps ? house : SANS;
 const HEAVY = /^(League Spartan|Instrument Sans|Inter|Inter Tight)$/;
 /** Works out the lines, the font size and the size of the box of a piece of words */
 function setWords(kind, st) {

@@ -4,6 +4,7 @@ import { mediaList, mediaURL } from './db.js';
 import { S, save, touch } from './store.js';
 import { fontsReady, FONTS, FONT_MORE, FONT_EXTRA } from './render.js';
 import { loadFonts, assetIndex, assetBlob } from './assets.js';
+import { fontPick } from './fontpick.js';
 import { importFiles, pickFiles } from './media.js';
 
 const SIZES = { reel: ['Reel cover 9:16', 1080, 1920], post: ['Feed 4:5', 1080, 1350], yt: ['YouTube 16:9', 1280, 720] };
@@ -115,13 +116,13 @@ export async function thumbsPage(main, pid) {
     }
   }
   await draw();
-  const tp = $('#tp');
+  const tp = $('#tp'), tf = fontPick($('[data-k=font]', tp), { words: () => st.title, base: () => st.tpl === 'hook' ? 'Instrument Sans' : 'Instrument Serif' });
   tp.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; st[k] = k === 'at' ? +e.target.value / 100 : k === 'dim' || k === 'elSize' ? +e.target.value : e.target.value; draw(); });
   tp.addEventListener('change', e => { const k = e.target.dataset.k; if (k === 'mid' || k === 'font' || k === 'el') { st[k] = e.target.value; draw(); } });
   tp.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.size) { st.size = b.dataset.size; $$('[data-size]', tp).forEach(x => x.classList.toggle('on', x === b)); }
-    else if (b.dataset.tpl) { st.tpl = b.dataset.tpl; $$('[data-tpl]', tp).forEach(x => x.classList.toggle('on', x === b)); }
+    else if (b.dataset.tpl) { st.tpl = b.dataset.tpl; $$('[data-tpl]', tp).forEach(x => x.classList.toggle('on', x === b)); tf.show(); }
     else if (b.dataset.pos) { st.elPos = b.dataset.pos; $$('[data-pos]', tp).forEach(x => x.classList.toggle('on', x === b)); }
     else if (b.dataset.bg) { st.bg = b.dataset.bg; $$('[data-bg]', tp).forEach(x => x.classList.toggle('on', x === b)); }
     else return; draw();
