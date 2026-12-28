@@ -62,8 +62,7 @@ export function overviewPage(main, { frameHTML, TOPICS, search }) {
       <div class="acts"><button class="btn" id="hSearch"><i class="fa-solid fa-magnifying-glass"></i>Search<kbd>/</kbd></button><button class="btn p" id="ovNew"><i class="fa-solid fa-plus"></i>New video<kbd>N</kbd></button></div></div>
     <section class="ov-week" id="ovWeek" aria-label="Posting week"></section>
     <div class="ov-low"><section class="card ov-todo" id="ovTodo" aria-label="To-do list"></section>
-      <section class="card ov-cal" id="ovCal" aria-label="Calendar"></section>
-      <section class="card ov-mix" id="ovMix" aria-label="Topics"></section></div></div>`;
+      <section class="card ov-side" aria-label="Calendar and topics"><div id="ovCal"></div><div class="ov-mix" id="ovMix"></div></section></div></div>`;
   const h = now.getHours();
   $('.ov .hi').textContent = `good ${h < 4 ? 'night' : h < 11 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}, enji`;
 
@@ -143,7 +142,7 @@ export function overviewPage(main, { frameHTML, TOPICS, search }) {
       .sort((a, b) => (postDate(a) || 8e15) - (postDate(b) || 8e15) || at(b) - at(a) || (b.updatedAt || 0) - (a.updatedAt || 0));
   }
   function drawTodo() {
-    const all = groups(), show = more ? all : all.slice(0, 2);
+    const all = groups(), n = matchMedia('(min-width:1561px)').matches ? 3 : 2, show = more ? all : all.slice(0, n);
     const grp = p => {
       const ts = tasksOf(p), left = ts.filter(t => !t.done), seen = ts.filter(t => !t.done || ticked.has(p.id + t.k)), cut = seen.slice(0, 4), d = postDate(p), nx = nextStage(p);
       return `<div class="tdg" data-g="${esc(p.id)}"><a class="tdh" href="#/v/${esc(p.id)}">${frameHTML(p)}<span><b>${esc(p.title || 'Untitled')}</b><small>${STAGES.find(s => s.id === stageOf(p)).label}${d ? ` · ${ymd(d) < today ? 'was ' : ''}${ymd(d) === today ? 'today' : long(d, { weekday: 'short', day: 'numeric', month: 'short' })}` : ''}</small></span></a>
@@ -151,7 +150,7 @@ export function overviewPage(main, { frameHTML, TOPICS, search }) {
         ${seen.length > cut.length ? `<a class="quiet" href="#/v/${esc(p.id)}">${seen.length - cut.length} more</a>` : ''}
         ${left.length ? '' : `<button class="btn sm" data-mv="${esc(p.id)}">${nx.id === 'posted' ? 'Mark posted' : 'Move to ' + nx.label}<i class="fa-solid fa-arrow-right"></i></button>`}</div>`;
     };
-    $('#ovTodo').innerHTML = `<div class="h2r"><h2>To-do list</h2>${all.length > 2 ? `<button class="lk" id="tdMore">${more ? 'Show less' : `${all.length - 2} more video${all.length === 3 ? '' : 's'}`}</button>` : ''}</div>
+    $('#ovTodo').innerHTML = `<div class="h2r"><h2>To-do list</h2>${all.length > n ? `<button class="lk" id="tdMore">${more ? 'Show less' : `${all.length - n} more video${all.length === n + 1 ? '' : 's'}`}</button>` : ''}</div>
       ${show.length ? `<div class="tdgs">${show.map(grp).join('')}</div>` : '<p class="muted small" style="margin:0">Checklists of the videos you are making show up here.</p>'}
       <div class="tdo">${own().map(t => `<div class="tdr"><label class="check${t.done ? ' done' : ''}"><input type="checkbox" data-own="${esc(t.id)}" ${t.done ? 'checked' : ''}><span>${esc(t.t)}</span></label><button class="rm" data-ox="${esc(t.id)}" aria-label="Remove ${esc(t.t)}"><i class="fa-solid fa-xmark"></i></button></div>`).join('')}
         <label class="tda"><i class="fa-solid fa-plus"></i><input id="tdIn" placeholder="Add your own task" autocomplete="off" aria-label="Add your own task"></label></div>`;
@@ -185,10 +184,9 @@ export function overviewPage(main, { frameHTML, TOPICS, search }) {
   const counts = () => mixSet().reduce((c, p) => { const t = topicOfVideo(p, TOPICS); c[t] = (c[t] || 0) + 1; return c; }, {});
   function drawMix() {
     const n = mixSet().length, c = counts(), ts = TOPICS.filter(t => t.id !== 'mine');
-    $('#ovMix').innerHTML = `<div class="h2r"><h2>${n === 1 ? 'What this post is about' : n ? `What these ${n} posts are about` : 'What your posts are about'}</h2></div>
+    $('#ovMix').innerHTML = `<h3>${n === 1 ? 'What this post is about' : n ? `What these ${n} posts are about` : 'What your posts are about'}</h3>
       <div class="mixb">${n ? ts.filter(t => c[t.id]).map(t => `<i style="--c:${t.c};flex:${c[t.id]}" title="${t.tab}: ${c[t.id]}"></i>`).join('') : ''}</div>
-      <div class="mixl">${ts.map(t => `<button data-tp="${t.id}" class="${c[t.id] ? '' : 'z'}" title="Ideas for ${t.tab}"><i style="background:${t.c}"></i><span>${t.tab}</span><b>${c[t.id] || 0}</b></button>`).join('')}</div>
-      <p class="small muted">${n ? 'Planned posts and the latest ones that went out. Pick a topic to see its ideas.' : 'Plan or post a video and its topic shows up here.'}</p>`;
+      <div class="mixl">${ts.map(t => `<button data-tp="${t.id}" class="${c[t.id] ? '' : 'z'}" title="Ideas for ${t.tab}"><i style="background:${t.c}"></i>${t.tab}<b>${c[t.id] || 0}</b></button>`).join('')}</div>`;
   }
   const drawAll = () => { drawSay(); drawWeek(); drawTodo(); drawCal(); drawMix(); };
   drawAll();
