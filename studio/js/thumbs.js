@@ -2,9 +2,9 @@
 import { $, $$, esc, toast, download, slug } from './ui.js';
 import { mediaList, mediaURL } from './db.js';
 import { S, save, touch } from './store.js';
-import { fontsReady, FONTS, FONT_MORE, FONT_EXTRA } from './render.js';
+import { fontsReady } from './render.js';
 import { loadFonts, assetIndex, assetBlob } from './assets.js';
-import { fontPick } from './fontpick.js';
+import { fontPick, fontOptions, canUse } from './fontpick.js';
 import { importFiles, pickFiles } from './media.js';
 
 const SIZES = { reel: ['Reel cover 9:16', 1080, 1920], post: ['Feed 4:5', 1080, 1350], yt: ['YouTube 16:9', 1280, 720] };
@@ -19,8 +19,7 @@ export async function thumbsPage(main, pid) {
   let media = (await mediaList()).filter(m => m.kind !== 'audio' && !m.asset);
   await loadFonts().catch(() => {});
   const els = (await assetIndex()).items.filter(i => i.kind === 'element' && !i.video);
-  const fontList = [...new Set([...FONTS, ...FONT_MORE, ...FONT_EXTRA])];
-  if (st.font && !fontList.includes(st.font)) st.font = '';
+  if (st.font && !canUse(st.font)) st.font = '';
   if (st.el && !els.find(i => i.id === st.el)) st.el = '';
   main.innerHTML = `<div class="head"><div>${p ? `<a class="quiet" href="#/v/${p.id}/publish"><i class="fa-solid fa-arrow-left"></i> ${esc(p.title)}</a>` : ''}<h1>Thumbnails</h1><div class="sub">Covers for Reels, TikTok and YouTube in your brand style</div></div>
     <div class="acts"><button class="btn" id="tDl"><i class="fa-solid fa-download"></i>Download PNG</button>${p ? '<button class="btn p" id="tSave"><i class="fa-solid fa-check"></i>Use as cover</button>' : ''}</div></div>
@@ -31,7 +30,7 @@ export async function thumbsPage(main, pid) {
       <div class="field"><label>Title</label><input data-k="title" value="${esc(st.title)}"></div>
       <div class="field"><label>Small line</label><input data-k="sub" value="${esc(st.sub)}"></div>
       <div class="field"><label>Episode</label><input data-k="ep" value="${esc(st.ep)}" placeholder="ep. 02"></div>
-      <div class="field"><label>Title font</label><select class="in" data-k="font"><option value="">Layout default</option>${fontList.map(f => `<option${f === st.font ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></div>
+      <div class="field"><label>Title font</label><select class="in" data-k="font">${fontOptions('Layout default', st.font)}</select></div>
       <div class="field"><label>Background picture</label><div class="row" style="gap:6px"><select class="in" data-k="mid"><option value="">Brand colour</option>${media.map(m => `<option value="${m.id}"${m.id === st.mid ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select><button class="btn icon" id="tImp" title="Add a picture or clip"><i class="fa-solid fa-plus"></i></button></div></div>
       <div class="field" id="atF"><label>Frame from the clip</label><input type="range" min="0" max="100" value="${Math.round(st.at * 100)}" data-k="at"></div>
       <div class="field"><label>Darken the picture</label><input type="range" min="0" max="70" value="${st.dim}" data-k="dim"></div>
@@ -76,7 +75,7 @@ export async function thumbsPage(main, pid) {
     const onPic = pic && !split;
     const main = onPic || light ? '#FFFFFF' : ink;
     const T = (text, font, size, color, x, y, align = 'center', maxW = W * .84, lh = 1) => {
-      ctx.font = `${font.includes('Sans') ? 600 : 400} ${size}px "${font}"`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+      ctx.font = `${font === 'Instrument Sans' ? 600 : 400} ${size}px "${font}"`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
       if (onPic) { ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = size * .15; }
       const words = String(text).split(/\s+/); const lines = []; let line = '';
       for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }

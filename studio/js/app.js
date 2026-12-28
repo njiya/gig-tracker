@@ -3,6 +3,7 @@ import { $, $$, esc, toast, modal, confirmBox, platIcon, fmtDate, PLAT, uid, cap
 import { S, DEMO, user, boot, addIdeaPack, signIn, signOut, save, onChange, STAGES, stageOf, setStage, isPosted, progressOf, checksFor, newProject, touch, DEFAULT_CHECKS } from './store.js';
 import { helper } from './helper.js';
 import { mediaList } from './db.js';
+import { BRAND_FONTS, FONT_EXTRA } from './render.js';
 
 const main = $('#main');
 let route = { page: 'home', args: [] };
@@ -546,8 +547,12 @@ pages.brand = () => {
     const sw = $('#br-swatches', host);
     if (sw) sw.innerHTML = BRAND.colors.map(c => `<button type="button" data-hex="${c[1]}" title="Copy ${c[1]}"><div class="chip" style="background:${c[1]};${c[0] === 'Ink' ? 'color:#fff' : ''}">${c[2]}</div><div class="meta"><b>${esc(c[0])}</b>${c[1]}<br>${esc(c[3])}</div></button>`).join('');
     const fonts = $('#br-fonts', host), ft = $('#br-ftxt', host);
-    const df = () => { if (fonts) fonts.innerHTML = BRAND.fonts.map(f => `<div class="br-font"><div class="pv" style="font-family:'${f[0]}',sans-serif">${esc(ft?.value || 'day in my life')}</div><div class="in"><b><span>${esc(f[0])}</span><span class="tag">${f[1]}</span></b></div></div>`).join(''); };
+    // The fonts: big on a photo, small on white, and what each one is for. Licensed ones ask for their file when this device doesn't have them
+    const df = () => { if (fonts) fonts.innerHTML = BRAND_FONTS.map((x, i) => { const gone = x.own && !FONT_EXTRA.includes(x.f), ff = `style="font-family:'${x.f}',var(--sans)"`;
+      return `<div class="br-font${x.pick ? ' pick' : ''}${gone ? ' gone' : ''}">${gone ? `<div class="pv no"><span>Not on this device yet</span><button class="btn sm" data-addf><i class="fa-solid fa-plus"></i>Add the font file</button></div>` : `<div class="pv" ${ff}><span>${esc(ft?.value || 'day in my life')}</span><small>17.00 jam 5. bebas.</small></div><div class="ln" ${ff}>ep. 01 · jakarta 9–5</div>`}
+        <div class="nfo"><b><span>${i + 1}. ${esc(x.f)}</span><span class="tag">${x.use}</span></b><p>${esc(x.note)}</p>${x.fit ? '<strong>Good fit for your palette</strong>' : ''}</div></div>`; }).join(''); };
     df(); if (ft) ft.oninput = df;
+    import('./assets.js').then(async m => { await m.loadFonts(); df(); if (fonts) fonts.onclick = async e => { if (!e.target.closest('[data-addf]')) return; try { const { pickFiles } = await import('./media.js'); const n = await m.addFontFiles(await pickFiles('.ttf,.otf,.woff,.woff2')); df(); if (n.length) toast(`${n.join(', ')} added. It's in your font lists too`, 4000); } catch (er) { toast(er.message, 5000); } }; }).catch(e => console.warn('fonts', e));
     host.onclick = e => { const b = e.target.closest('[data-hex]'); if (b) navigator.clipboard.writeText(b.dataset.hex).then(() => toast('Copied ' + b.dataset.hex)); };
   }
   const f = $('#brF'); if (f) f.onchange = async e => {
@@ -560,7 +565,6 @@ pages.brand = () => {
 };
 export const BRAND = {
   colors: [['Periwinkle', '#C4DAFF', 'Main', 'Title cards, covers, profile photo'], ['Butter yellow', '#FFF3C4', 'Accent', 'Episode numbers, key captions'], ['Pastel pink', '#FFDDDD', 'Pop', 'Stickers and small highlights'], ['White', '#FFFFFF', 'Base', 'Captions on video'], ['Ink', '#2E3440', 'Text', 'Text on light backgrounds']],
-  fonts: [['Instrument Serif', 'Title'], ['Instrument Sans', 'Captions'], ['Homemade Apple', 'Handwritten'], ['Inter', 'Interface']],
 };
 
 /* ================= lazy pages ================= */

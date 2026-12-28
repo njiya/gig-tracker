@@ -3,11 +3,26 @@
 import { mediaBlob } from './db.js';
 
 export const MB_URL = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/+esm';
-export const FONTS = ['Instrument Sans', 'Instrument Serif', 'Homemade Apple', 'Inter'];
+/** The fonts of the brand guide, by what they are for. own: licensed, so only there when it is installed on this device or added as a file.
+ *  pick: the suggested set. fit: goes well with the brand colours */
+export const BRAND_FONTS = [
+  { f: 'Instrument Serif', use: 'Title', note: 'Elegant thin serif, closest to the "Awesome Serif" in your bootzy reference.', fit: 1, pick: 1 },
+  { f: 'Bootzy TM', use: 'Title', note: 'Bold, tight and punchy. The "bootzy TM" title from your reference.', fit: 1, own: 1 },
+  { f: 'Bricolage Grotesque', use: 'Title', note: 'Chunky modern sans with character. Works big and small.' },
+  { f: 'Blurry', use: 'Title', note: 'Rounded, bubbly bold. Friendly and playful.', own: 1 },
+  { f: 'Homemade Apple', use: 'Accent', note: 'Messy handwriting, like a note to yourself.', fit: 1, pick: 1 },
+  { f: 'Pinyon Script', use: 'Accent', note: 'Formal calligraphy. Pretty, but hard to read when small.' },
+  { f: 'Instrument Serif Italic', use: 'Accent', note: 'Soft italic. A calmer accent than handwriting.' },
+  { f: 'Instrument Sans', use: 'Caption', note: 'Clean and very readable. Best for small captions.', fit: 1, pick: 1 },
+  { f: 'DM Mono', use: 'Caption', note: 'Typewriter feel. Great for timestamps only.' },
+  { f: 'Pixelify Sans', use: 'Fun', note: 'Pixel game style. For a nostalgic or techy series.' },
+  { f: 'VT323', use: 'Fun', note: 'Old computer terminal. Fun for one-off jokes.' },
+];
+export const FONTS = BRAND_FONTS.filter(x => !x.own).map(x => x.f);
 /** Your own fonts from the Assets folder (filled by assets.js) */
 export const FONT_EXTRA = [];
 /** More free fonts, for posts, thumbnails and videos (loaded from Google Fonts in index.html) */
-export const FONT_MORE = ['League Spartan', 'Inter Tight'];
+export const FONT_MORE = ['Inter', 'Inter Tight', 'League Spartan'];
 export const COLORS = ['#FFFFFF', '#F6FFAD', '#FFF3C4', '#C4DAFF', '#FFDDDD', '#2E3440'];
 export const FORMATS = { '9:16': [1080, 1920], '4:5': [1080, 1350], '1:1': [1080, 1080], '16:9': [1920, 1080] };
 
@@ -56,7 +71,7 @@ export function drawText(ctx, W, H, text, st) {
   ctx.font = `${weight} ${size}px "${font}"`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const lines = wrap(ctx, text, W * .84);
-  const lh = size * (font === 'Homemade Apple' ? 1.5 : 1.12);
+  const lh = size * (font === 'Homemade Apple' ? 1.5 : font === 'Pinyon Script' ? 1.3 : 1.12);
   let y = H * (st.y ?? .5) - (lines.length - 1) * lh / 2;
   for (const ln of lines) {
     if (st.bg) {

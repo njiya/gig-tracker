@@ -2,9 +2,9 @@
 import { $, $$, esc, toast, modal, uid, clamp, tc, download, slug, fmtDate } from './ui.js';
 import { db, mediaList, mediaURL } from './db.js';
 import { S, save, touch, stageOf, STAGES } from './store.js';
-import { layout, duration, drawFrame, clipLen, fontsReady, exportVideo, COLORS, FONTS, FONT_MORE, FONT_EXTRA, FORMATS } from './render.js';
+import { layout, duration, drawFrame, clipLen, fontsReady, exportVideo, COLORS, FORMATS } from './render.js';
 import { loadFonts, assetIndex, assetMedia, assetBlob } from './assets.js';
-import { fontPick } from './fontpick.js';
+import { fontPick, fontOptions } from './fontpick.js';
 import { importFiles, pickFiles, importFromLink, progressToast } from './media.js';
 import { helper } from './helper.js';
 
@@ -212,9 +212,7 @@ export async function editorPage(main, pid) {
 
   /* ---------------- properties ---------------- */
   const swatches = (cur, key) => `<div class="sw">${COLORS.map(c => `<button style="background:${c}" class="${(cur || '').toLowerCase() === c.toLowerCase() ? 'on' : ''}" data-${key}="${c}" title="${c}"></button>`).join('')}</div>`;
-  const fontSel = (cur, key) => { const opt = f => `<option${f === cur ? ' selected' : ''}>${esc(f)}</option>`; const extra = FONT_EXTRA.filter(f => !FONTS.includes(f) && !FONT_MORE.includes(f));
-    const missing = cur && !FONTS.includes(cur) && !FONT_MORE.includes(cur) && !extra.includes(cur) ? `<option selected>${esc(cur)}</option>` : '';
-    return `<select class="in" data-${key}><optgroup label="Brand">${FONTS.map(opt).join('')}</optgroup><optgroup label="More fonts">${FONT_MORE.map(opt).join('')}</optgroup>${extra.length || missing ? `<optgroup label="Your fonts">${extra.map(opt).join('')}${missing}</optgroup>` : ''}</select>`; };
+  const fontSel = (cur, key) => `<select class="in" data-${key}>${fontOptions('', cur || 'Instrument Sans')}</select>`;
   function selected() { if (!sel) return null; return (doc[sel.type] || []).find(x => x.id === sel.id) || null; }
   function drawProps() {
     const P = $('#props'), x = selected();
