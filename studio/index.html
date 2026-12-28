@@ -32,17 +32,21 @@
 
 <div id="app" class="app">
   <nav class="rail" id="rail">
-    <a class="brandmark" href="#/home" title="Studio"><span class="logo">S</span><span class="bm"><b>Studio</b><small>@enjiafterfive</small></span></a>
+    <a class="brandmark" href="#/overview" title="Studio"><span class="logo">S</span><span class="bm"><b>Studio</b><small>@enjiafterfive</small></span></a>
     <div class="nav" id="navList">
       <span class="tape" id="tape" aria-hidden="true"><i></i></span>
+      <a class="ri" data-r="overview" href="#/overview"><i class="fa-solid fa-house"></i><span class="lb">Overview</span></a>
       <a class="ri" data-r="home" href="#/home"><i class="fa-solid fa-table-columns"></i><span class="lb">Pipeline</span><span class="c" data-c="home"></span></a>
       <a class="ri" data-r="ideas" href="#/ideas"><i class="fa-solid fa-lightbulb"></i><span class="lb">Ideas</span><span class="c" data-c="ideas"></span></a>
       <a class="ri" data-r="edit" href="#/edit"><i class="fa-solid fa-film"></i><span class="lb">Editor</span><span class="c" data-c="edit"></span></a>
-      <a class="ri" data-r="broll" href="#/broll"><i class="fa-solid fa-photo-film"></i><span class="lb">B-roll</span><span class="c" data-c="broll"></span></a>
-      <a class="ri" data-r="carousel" href="#/carousel"><i class="fa-solid fa-clone"></i><span class="lb">Carousels</span><span class="c" data-c="carousel"></span></a>
-      <a class="ri" data-r="food" href="#/food"><i class="fa-solid fa-bowl-food"></i><span class="lb"><span class="lf">Food posts</span><span class="ls">Food</span></span><span class="c" data-c="food"></span></a>
-      <a class="ri" data-r="cartoon" href="#/cartoon"><i class="fa-solid fa-feather-pointed"></i><span class="lb">Cartoons</span><span class="c" data-c="cartoon"></span></a>
-      <a class="ri" data-r="thumbs" href="#/thumbs"><i class="fa-solid fa-image"></i><span class="lb"><span class="lf">Thumbnails</span><span class="ls">Thumbs</span></span><span class="c" data-c="thumbs"></span></a>
+      <button class="ri tb" id="toolsBtn" type="button" aria-expanded="false" aria-controls="toolsList"><i class="fa-solid fa-screwdriver-wrench"></i><span class="lb">Tools</span><i class="fa-solid fa-chevron-down ch"></i></button>
+      <div class="tg" id="toolsList" role="group" aria-label="Tools">
+        <a class="ri" data-r="carousel" href="#/carousel"><i class="fa-solid fa-clone"></i><span class="lb">Carousels</span><span class="c" data-c="carousel"></span></a>
+        <a class="ri" data-r="food" href="#/food"><i class="fa-solid fa-bowl-food"></i><span class="lb"><span class="lf">Food posts</span><span class="ls">Food</span></span><span class="c" data-c="food"></span></a>
+        <a class="ri" data-r="cartoon" href="#/cartoon"><i class="fa-solid fa-feather-pointed"></i><span class="lb">Cartoons</span><span class="c" data-c="cartoon"></span></a>
+        <a class="ri" data-r="thumbs" href="#/thumbs"><i class="fa-solid fa-image"></i><span class="lb"><span class="lf">Thumbnails</span><span class="ls">Thumbs</span></span><span class="c" data-c="thumbs"></span></a>
+        <a class="ri" data-r="broll" href="#/broll"><i class="fa-solid fa-photo-film"></i><span class="lb">B-roll</span><span class="c" data-c="broll"></span></a>
+      </div>
       <a class="ri" data-r="assets" href="#/assets"><i class="fa-solid fa-shapes"></i><span class="lb">Assets</span><span class="c" data-c="assets"></span></a>
       <a class="ri" data-r="brand" href="#/brand"><i class="fa-solid fa-palette"></i><span class="lb">Brand</span><span class="c" data-c="brand"></span></a>
       <a class="ri" data-r="accounts" href="#/accounts"><i class="fa-solid fa-address-card"></i><span class="lb">Accounts</span><span class="c" data-c="accounts"></span></a>
