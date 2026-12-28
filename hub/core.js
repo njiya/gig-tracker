@@ -321,8 +321,9 @@ function reopenTask(t){ const n = {...t, done:false, doneAt:null}; n.remindAt = 
 /* ---------- quick add sheet ---------- */
 function quickSheet(preset = {}){
   S.qa = {list:preset.list || (S.ui.tab === 'list' && lists().some(l => l.id === S.ui.list) ? S.ui.list : 'inbox'), due:preset.due ?? null, prio:0, manualDue:preset.due !== undefined};
-  openSheet(`<div class="shead"><h3>New task</h3><button class="circ" data-act="close" aria-label="Close">${I('x', 16)}</button></div>
-    <input class="qa" id="qaIn" placeholder="e.g. Bayar listrik besok jam 9 #rumah !1" autocomplete="off" enterkeyhint="done">
+  S.nw = {task:'', ...S.nw, kind:'task', preset};
+  openSheet(`${New.head('task')}
+    <input class="qa" id="qaIn" value="${esc(S.nw.task)}" placeholder="e.g. Bayar listrik besok jam 9 #rumah !1" autocomplete="off" enterkeyhint="done">
     <div class="parsed" id="qaParsed"></div>
     <div class="qopts">
       <button class="chip sm" data-act="qaDue" data-d="${today()}">${I('sun', 14)}Today</button><button class="chip sm" data-act="qaDue" data-d="${addDays(today(), 1)}">Tomorrow</button>
@@ -332,7 +333,7 @@ function quickSheet(preset = {}){
     <div class="qopts"><select class="chip sm" id="qaList">${lists().map(l => `<option value="${l.id}" ${l.id === S.qa.list ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
       <button class="chip sm" data-act="qaPrio">Priority</button></div>
     <div class="note" style="margin:2px 2px 10px">Type naturally: <i>today, besok, lusa, senin, next week, 25 Nov, jam 9, 7pm, every monday, setiap hari, #tag, @list, !1</i></div>
-    <div class="btnrow"><button class="btn" data-act="qaMore">More details…</button><button class="btn pri" data-act="qaAdd">Add</button></div>`);
+    <div class="btnrow"><button class="btn" data-act="qaMore">More details…</button><button class="btn pri" data-act="qaAdd">Add</button></div>`, 'new');
   const inp = $('#qaIn'); inp.focus();
   inp.addEventListener('input', qaPreview); inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); qaAdd(true); } });
   $('#qaDate').addEventListener('change', e => { S.qa.due = e.target.value || null; S.qa.manualDue = true; qaPreview(); });
@@ -736,12 +737,13 @@ const WIDGET_BODY = "\n// ---------- shared with the app ----------\nconst uid =
 // Same Supabase project and sign-in as Dompet, so Beres can read Dompet's rows (dompet_docs) directly.
 // Nothing is copied into Beres: paying here writes the payment into Dompet, exactly as Dompet's own tick does.
 const DL = {
-  settings:null, months:{}, ok:false, busy:false, ch:null,
+  settings:null, months:{}, ok:false, busy:null, ch:null,
   mShift(m, n){ const [y, mo] = m.split('-').map(Number), d = new Date(y, mo - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; },
   mIdx: m => +m.slice(0, 4) * 12 + (+m.slice(5, 7) - 1),
-  async load(){
-    if (Store.mode !== 'cloud' || !Store.sb || this.busy) return;
-    this.busy = true;
+  // one load at a time; asking again while it runs waits for the same one
+  load(){ return this.busy ||= this.fetchAll().finally(() => { this.busy = null; }); },
+  async fetchAll(){
+    if (Store.mode !== 'cloud' || !Store.sb) return;
     try {
       const cur = today().slice(0, 7), ids = ['settings', ...[-3, -2, -1, 0, 1].map(i => 'm-' + this.mShift(cur, i))];
       const {data, error} = await Store.sb.from('dompet_docs').select('id,data').in('id', ids);
@@ -756,7 +758,7 @@ const DL = {
           if (r.id === 'settings') this.settings = r.data; else if (r.id.startsWith('m-')) this.months[r.id.slice(2)] = r.data?.items || {};
           render();
         }).subscribe();
-    } catch(e){} finally { this.busy = false; }
+    } catch(e){}
   },
   all(){ const out = []; for (const m in this.months) for (const id in this.months[m]){ const t = this.months[m][id]; if (t && !t.del) out.push(t); } return out; },
   fmt(n){ const c = this.settings?.currency || 'IDR'; try { return new Intl.NumberFormat(c === 'IDR' ? 'id-ID' : undefined, {style:'currency', currency:c, maximumFractionDigits:c === 'IDR' ? 0 : 2, minimumFractionDigits:0}).format(n); } catch(e){ return c + ' ' + Math.round(n).toLocaleString(); } },
@@ -842,8 +844,10 @@ const DL = {
   },
   async write(t){
     const m = t.date.slice(0, 7);
-    const {error} = await Store.sb.rpc('dompet_put_items', {p_doc:'m-' + m, p_items:{[t.id]:t}});
-    if (error) throw error;
+    if (!Demo.on){
+      const {error} = await Store.sb.rpc('dompet_put_items', {p_doc:'m-' + m, p_items:{[t.id]:t}});
+      if (error) throw error;
+    }
     (this.months[m] ||= {})[t.id] = t;
   },
   async pay(o, amount, date = today(), walletId){

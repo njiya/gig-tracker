@@ -67,8 +67,8 @@ function toast(msg, action){
   el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), action ? 5000 : 2200);
 }
 function banner(msg){ const b = $('#banner'); if (b) b.innerHTML = msg ? `<div class="banner">${esc(msg)}</div>` : ''; }
-function openSheet(html, kind){ $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#back').classList.toggle('drawer', kind === 'drawer'); $('#back').classList.add('open'); }
-function closeSheet(){ $('#back').classList.remove('open', 'drawer'); $('#sheet').innerHTML = ''; S.edit = null; }
+function openSheet(html, kind){ $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#back').classList.toggle('drawer', kind === 'drawer'); $('#back').classList.toggle('newwin', kind === 'new'); $('#back').classList.add('open'); }
+function closeSheet(){ $('#back').classList.remove('open', 'drawer', 'newwin'); $('#sheet').innerHTML = ''; S.edit = null; S.nw = null; }
 function confirmSheet(title, text, ok, fn){ S.confirmFn = fn; openSheet(`<div class="shead"><h3>${esc(title)}</h3></div><p class="muted" style="margin:0 2px 8px">${esc(text)}</p><div class="btnrow"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="confirmOk">${esc(ok)}</button></div>`); }
 function greeting(){ const h = new Date().getHours(); return h < 11 ? 'Good morning' : h < 15 ? 'Good afternoon' : h < 19 ? 'Good evening' : 'Good night'; }
 function celebrate(_emojis, n = 14){
