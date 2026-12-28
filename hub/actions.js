@@ -52,10 +52,18 @@ const ACT = {
 
   /* tasks */
   newTask: () => {
-    if (S.ui.tab === 'gigs' && Gigs.email) return Gigs.sheet();
+    if (S.ui.tab === 'gigs') return New.gig();
     const id = S.ui.list, isList = id && !SMART()[id];
     quickSheet(S.ui.tab === 'tasks' && isList ? {list:id} : S.ui.tab === 'tasks' && (id === 'nodate' || id === 'inbox') ? {} : {due:today()});
   },
+  nwKind: el => New.go(el.dataset.k),
+  nmType: el => New.type(el.dataset.t),
+  nmCat: el => New.pick(el.dataset.id),
+  nmAll: () => New.all(),
+  nmAdd: () => New.addMoney(),
+  nmRetry: () => New.retry(),
+  ngAdd: () => New.addGig(),
+  ngMore: () => { const {id, ...typed} = New.readGig(); S.nw = null; Gigs.sheet(null, typed); },
   addOn: el => quickSheet({due:el.dataset.d}),
   qaDue: el => { S.qa.due = el.dataset.d || null; S.qa.manualDue = true; qaPreview(); $('#qaIn').focus(); },
   qaPrio: () => { S.qa.prio = ((S.qa.prio || 0) + 1) % 4; qaPreview(); },

@@ -143,6 +143,7 @@ const mo = new MutationObserver(ms => {
   finally { mo.takeRecords(); busy = false; }
 });
 function start(){ scan(document.body); mo.observe(document.body, {childList:true, subtree:true, characterData:true}); }
-if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+// Home only borrows the icon set (window.DI_SET_ONLY), its own emoji stay as they are
+if (window.DI_SET_ONLY); else if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 window.DI = {svg, nameOf, scan, P};
 })();

@@ -45,7 +45,8 @@ const Gigs = {
     }
     this.session = session;
   },
-  async boot(){
+  boot(){ return this.booting = this.start(); },
+  async start(){
     if (Store.mode === 'cloud' && Store.sb && (await this.bootHome()) !== 'legacy') return;
     return this.bootLegacy();
   },
@@ -144,6 +145,22 @@ const Gigs = {
     if (!this.hash) return toast('Connect Side Gigs to save');
     const {error} = await this.sb.from('gig_data_v2').upsert({pass_hash:this.hash, data:this.jobs, updated_at:new Date().toISOString()});
     if (error) toast('Couldn’t save · ' + error.message);
+  },
+  // add one gig. All gigs live in one row, so start from its newest copy: a gig added on the phone a moment ago stays.
+  async add(j){
+    if (this.booting) await this.booting;
+    let jobs = this.jobs;
+    if (this.home && !Demo.on){
+      const {data, error} = await Store.sb.from('tracker_docs').select('data').eq('id', 'gigs').maybeSingle();
+      if (error) throw error;
+      const d = typeof data?.data === 'string' ? JSON.parse(data.data) : data?.data;
+      if (Array.isArray(d)) jobs = d;
+    }
+    j = {...j, id:j.id || 'j_' + uid(), added:j.added || new Date().toISOString(), statusAt:j.statusAt || new Date().toISOString(), attachments:[]};
+    jobs = [j, ...jobs.filter(x => x.id !== j.id)];
+    if (this.home && !Demo.on){ const {error} = await this.put('gigs', jobs); if (error) throw error; this.jobs = jobs; this.cacheSave(); }
+    else { this.jobs = jobs; await this.save(); }
+    return j;
   },
   // the tracker's old Google sign-in: only needed once, to bring gigs over (or while the SQL isn't run)
   async signIn(){
@@ -259,8 +276,8 @@ const Gigs = {
   },
 
   /* ---------- add / edit sheet ---------- */
-  sheet(id){
-    const j = id ? clone(this.jobs.find(x => x.id === id) || {}) : {id:'', job:'', platform:'', pay:'', payment:'', status:'', deadline:'', url:'', notes:''};
+  sheet(id, typed){
+    const j = id ? clone(this.jobs.find(x => x.id === id) || {}) : {id:'', job:'', platform:'', pay:'', payment:'', status:'', deadline:'', url:'', notes:'', ...typed};
     S.gig = j;
     openSheet(`<div class="shead"><h3>${id ? 'Edit gig' : 'New gig'}</h3><button class="circ" data-act="close" aria-label="Close">${I('x', 16)}</button></div>
       <div class="field"><label>Gig</label><input id="gJob" value="${esc(j.job)}" placeholder="What’s the job?" autocomplete="off"></div>
