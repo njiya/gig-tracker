@@ -87,6 +87,7 @@ function setUser(u) {
   user.name = m.full_name || m.name || ((u && u.email) || '').split('@')[0];
   user.email = (u && u.email) || ''; user.pic = m.avatar_url || m.picture || '';
 }
+let loaded = false;   // true once the saved data really came from the account (not a copy kept for offline)
 let src = 'old';   // 'home' = tracker_docs in Home's account, 'old' = the tracker's cs_data
 /** Resolves with true when signed in (or demo), false when the sign-in card is needed. */
 export async function boot() {
@@ -101,7 +102,7 @@ export async function boot() {
       if (error) throw error;
       if (data || moved()) {
         src = 'home'; setUser(hs.user);
-        apply(data ? data.data : null); lastRemote = JSON.stringify(data ? data.data : null);
+        apply(data ? data.data : null); loaded = true; lastRemote = JSON.stringify(data ? data.data : null);
         window.addEventListener('focus', () => refresh());
         return true;
       }
@@ -155,7 +156,7 @@ async function load() {
   try {
     const { data, error } = await sb.from('cs_data').select('data').eq('pass_hash', passHash).maybeSingle();
     if (error) throw error;
-    raw = data ? data.data : null;
+    raw = data ? data.data : null; loaded = true;
     lastRemote = JSON.stringify(raw);
   } catch (e) {
     console.error(e);
@@ -178,6 +179,19 @@ const pushNow = async () => {
   } catch (e) { console.error(e); document.documentElement.dataset.sync = 'off'; }
 };
 const pushSoon = debounce(() => { saving = pushNow().finally(() => saving = null); }, 700);
+/** Puts the ready-made ideas in the notebook, once. Deleted ones stay deleted. Never on top of an offline copy,
+ *  because saving that could overwrite newer work in the account. */
+export async function addIdeaPack() {
+  if (S.studio.ideaPack || !(loaded || DEMO)) return;
+  const { PACK } = await import('./idea-pack.js');
+  if (S.studio.ideaPack) return;
+  const have = new Set(S.ideas.map(i => i.id)); let n = 0;
+  for (const [topic, sub, list] of PACK) for (const idea of list) {
+    const id = 'i_pack' + (++n);
+    if (!have.has(id)) S.ideas.push({ id, idea, topic, sub, platform: '', form: '', status: '', posted: false });
+  }
+  S.studio.ideaPack = 1; save();
+}
 export function save() { dirty = true; pushSoon(); emit(); }
 /** Pick up changes made on another device or in the tracker (only when nothing is waiting to save). */
 async function refresh() {
