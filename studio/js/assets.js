@@ -23,6 +23,8 @@ function groupFor(folder, kind) {
 }
 const WORDS = /^(thin|hairline|extra|ultra|light|regular|book|normal|roman|medium|semi|demi|bold|black|heavy|italic|oblique|extralight|ultralight|semibold|demibold|extrabold|ultrabold|variable|vf)$/i;
 /** "PlayfairDisplay-SemiBoldItalic.ttf" -> {family:'Playfair Display', weight:600, style:'italic'} */
+/* Fonts that can't be shipped with Studio (their licences don't allow it): used when they are installed on this computer or added as a file */
+const KNOWN = [['Lemon Milk', /lemon[ _/-]*milk/i, ['LEMON MILK Medium', 'LEMONMILK-Medium', 'LEMON MILK', 'LEMONMILK-Regular', 'Lemon/Milk', 'LemonMilk']], ['Bootzy TM', /bootzy/i, ['Bootzy TM', 'BootzyTM', 'BootzyTM-Regular', 'Bootzy']], ['Exmouth', /exmouth/i, ['Exmouth', 'Exmouth Regular']]];
 export function fontInfo(name) {
   const variable = /\[[^\]]*wght[^\]]*\]|variable|[-_ ]vf\b/i.test(name);
   const base = name.replace(/\.[^.]+$/, '').replace(/\[[^\]]*\]/g, '').replace(/([a-z])([A-Z])/g, '$1 $2');
@@ -31,7 +33,8 @@ export function fontInfo(name) {
   const s = tail.join(' ');
   const weight = variable ? '100 900' : /thin|hairline/.test(s) ? 100 : /(extra|ultra) ?light/.test(s) ? 200 : /light/.test(s) ? 300 : /medium/.test(s) ? 500
     : /(semi|demi) ?bold/.test(s) ? 600 : /(extra|ultra) ?bold/.test(s) ? 800 : /black|heavy/.test(s) ? 900 : /bold/.test(s) ? 700 : 400;
-  return { family: tok.join(' ').trim() || name, weight, style: /italic|oblique/.test(s) ? 'italic' : 'normal' };
+  const fam = tok.join(' ').trim() || name, known = KNOWN.find(k => k[1].test(name));
+  return { family: known ? known[0] : fam, weight, style: /italic|oblique/.test(s) ? 'italic' : 'normal' };
 }
 const mimeOf = n => ({ ttf: 'font/ttf', otf: 'font/otf', woff: 'font/woff', woff2: 'font/woff2', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', opus: 'audio/ogg', aac: 'audio/aac', flac: 'audio/flac',
   png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', jpg: 'image/jpeg', jpeg: 'image/jpeg', webm: 'video/webm', mp4: 'video/mp4', mov: 'video/quicktime' })[(n.split('.').pop() || '').toLowerCase()] || '';
@@ -103,6 +106,20 @@ export async function scanAssets({ onProgress, ask = true } = {}) {
 
 /* ------------------------------ fonts ------------------------------ */
 const loaded = new Map(); // id+mod -> {ff, family}
+let looked = false; // installed fonts are looked up once per visit
+const addFace = async (key, family, src, d) => { const ff = new FontFace(family, src, d); await ff.load(); document.fonts.add(ff); loaded.set(key, { ff, family }); };
+/** Font files added straight from a post: [{ name, blob }], kept on this device */
+export const myFonts = async () => (await db.get('kv', 'my_fonts')) || [];
+export async function addFontFiles(files) {
+  const list = await myFonts(), names = [];
+  for (const f of files) {
+    if (!/\.(ttf|otf|woff2?)$/i.test(f.name)) throw new Error(/\.zip$/i.test(f.name) ? 'Unzip the download first, then add the .ttf or .otf files inside' : 'Fonts are .ttf, .otf or .woff files');
+    const fam = fontInfo(f.name).family; try { await new FontFace(fam, await f.arrayBuffer()).load(); } catch (e) { throw new Error(`${f.name} could not be read as a font`); }
+    const i = list.findIndex(q => q.name === f.name); if (i >= 0) list.splice(i, 1); list.push({ name: f.name, blob: new Blob([await f.arrayBuffer()]), at: Date.now() }); names.push(fam);
+  }
+  await db.put('kv', list, 'my_fonts'); await loadFonts(); return [...new Set(names)];
+}
+export async function dropFont(family) { await db.put('kv', (await myFonts()).filter(f => fontInfo(f.name).family !== family), 'my_fonts'); await loadFonts(); }
 export async function loadFonts() {
   const idx = await assetIndex();
   const want = new Set();
@@ -116,6 +133,12 @@ export async function loadFonts() {
       await ff.load(); document.fonts.add(ff); loaded.set(key, { ff, family: fi.family });
     } catch (e) { console.warn('font', it.name, e); }
   }
+  for (const f of await myFonts()) {
+    const key = 'my:' + f.name + '|' + f.at; want.add(key); if (loaded.has(key)) continue;
+    const fi = fontInfo(f.name); try { await addFace(key, fi.family, await f.blob.arrayBuffer(), { weight: String(fi.weight), style: fi.style }); } catch (e) { console.warn('font', f.name, e); }
+  }
+  if (!looked) { looked = true; await Promise.all(KNOWN.map(([fam, , names]) => addFace('pc:' + fam, fam, names.map(n => `local("${n}")`).join(','), {}).catch(() => {}))); }
+  for (const k of loaded.keys()) if (k.startsWith('pc:')) want.add(k);
   for (const [k, v] of loaded) if (!want.has(k)) { document.fonts.delete(v.ff); loaded.delete(k); }
   FONT_EXTRA.splice(0, FONT_EXTRA.length, ...[...new Set([...loaded.values()].map(v => v.family))].sort());
   return FONT_EXTRA;

@@ -2,7 +2,7 @@
 import { $, $$, esc, toast, download, slug } from './ui.js';
 import { mediaList, mediaURL } from './db.js';
 import { S, save, touch } from './store.js';
-import { fontsReady, FONTS, FONT_EXTRA } from './render.js';
+import { fontsReady, FONTS, FONT_MORE, FONT_EXTRA } from './render.js';
 import { loadFonts, assetIndex, assetBlob } from './assets.js';
 import { importFiles, pickFiles } from './media.js';
 
@@ -18,7 +18,7 @@ export async function thumbsPage(main, pid) {
   let media = (await mediaList()).filter(m => m.kind !== 'audio' && !m.asset);
   await loadFonts().catch(() => {});
   const els = (await assetIndex()).items.filter(i => i.kind === 'element' && !i.video);
-  const fontList = [...FONTS, ...FONT_EXTRA.filter(f => !FONTS.includes(f))];
+  const fontList = [...new Set([...FONTS, ...FONT_MORE, ...FONT_EXTRA])];
   if (st.font && !fontList.includes(st.font)) st.font = '';
   if (st.el && !els.find(i => i.id === st.el)) st.el = '';
   main.innerHTML = `<div class="head"><div>${p ? `<a class="quiet" href="#/v/${p.id}/publish"><i class="fa-solid fa-arrow-left"></i> ${esc(p.title)}</a>` : ''}<h1>Thumbnails</h1><div class="sub">Covers for Reels, TikTok and YouTube in your brand style</div></div>

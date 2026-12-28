@@ -9,7 +9,7 @@ Every video from idea to posted: <https://njiya.github.io/gig-tracker/studio/>
   undo, auto-captions with Whisper, export to MP4 in the browser (WebCodecs via Mediabunny).
 - **B-roll**: clips and photos stored on this computer (IndexedDB), with tags.
 - **Thumbs**: covers in the brand style for Reels, feed posts and YouTube.
-- **Food posts**: a place photo, a cut-out of the food and a few words become a 3:4 post (`js/foodpost.js`, templates in
+- **Food posts**: a place photo, a cut-out of the food and a few words become a 3:4 post with stickers (`js/foodpost.js`, templates in
   `js/food-draw.js`). The cut-out runs in the browser (`js/cutout.js`, model in `vendor/cutout/`); photos are never uploaded.
 - **Brand**: the imported brand guide.
 

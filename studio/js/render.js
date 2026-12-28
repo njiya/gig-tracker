@@ -6,6 +6,8 @@ export const MB_URL = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/+esm';
 export const FONTS = ['Instrument Sans', 'Instrument Serif', 'Homemade Apple', 'Inter'];
 /** Your own fonts from the Assets folder (filled by assets.js) */
 export const FONT_EXTRA = [];
+/** More free fonts, for posts, thumbnails and videos (loaded from Google Fonts in index.html) */
+export const FONT_MORE = ['League Spartan', 'Inter Tight'];
 export const COLORS = ['#FFFFFF', '#F6FFAD', '#FFF3C4', '#C4DAFF', '#FFDDDD', '#2E3440'];
 export const FORMATS = { '9:16': [1080, 1920], '4:5': [1080, 1350], '1:1': [1080, 1080], '16:9': [1920, 1080] };
 
@@ -25,7 +27,7 @@ export function duration(doc) {
   return Math.max(d, 0.1);
 }
 export function fontsReady() {
-  return Promise.all([...FONTS, ...FONT_EXTRA].flatMap(f => [document.fonts.load(`400 64px "${f}"`), document.fonts.load(`600 64px "${f}"`)])).catch(() => {});
+  return Promise.all([...FONTS, ...FONT_MORE, ...FONT_EXTRA].flatMap(f => [400, 600, 700].map(w => document.fonts.load(`${w} 64px "${f}"`).catch(() => {}))));
 }
 
 function cover(ctx, src, sw, sh, W, H, scale = 1, cx = .5, cy = .5) {

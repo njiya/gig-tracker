@@ -950,7 +950,16 @@ button.er .grow{flex:1;min-width:0}
 .fp-r h3{margin:0;font-size:15px;font-weight:500;display:flex;align-items:center;gap:10px}
 .fp-r h3 .n{width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font:500 12px/22px var(--mono);text-align:center}
 .fp-r textarea{resize:vertical;min-height:0}
-.fp-tp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fp-tp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px}
+.fp-sk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.fp-sk button{border:0;background:var(--bg);border-radius:8px;padding:8px 2px 6px;font:inherit;font-size:11px;color:var(--t2);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;transition:background-color .16s var(--ease)}
+.fp-sk button:hover{background:var(--ac-soft)}
+.fp-sk canvas{width:34px;height:34px}
+.fp-st{display:flex;gap:6px;align-items:center}.fp-st[hidden]{display:none}
+.fp-fo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fp-fo>span{display:contents}.fp-fo .chip{display:inline-flex;align-items:center;gap:6px;cursor:default}.fp-fo .chip button{border:0;background:none;padding:2px;color:var(--t3);cursor:pointer;font-size:11px}.fp-fo .chip button:hover{color:var(--t1)}
+.fp-r .field .in[data-f]{margin-top:2px;font-size:13px}
+.fp-r p a{color:var(--hand)}
+.sw .none{background:#fff;color:var(--t3);font-size:12px}
 .fp-tp button{border:0;background:none;padding:0;font:inherit;font-size:12.5px;color:var(--t2);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
 .fp-tp canvas{width:100%;height:auto;aspect-ratio:3/4;border-radius:6px;box-shadow:0 0 0 1px var(--line);transition:transform .2s var(--ease)}
 .fp-tp button:hover canvas{transform:translateY(-2px)}
@@ -983,4 +992,5 @@ button.er .grow{flex:1;min-width:0}
   .fp-bar{gap:8px 12px;flex-wrap:nowrap;justify-content:flex-start}
   .fp-bar .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}.fp-bar .chip{flex:none}
   .fp-bar label{display:none}
+  .fp-bar .fp-st{order:-1}
 }
