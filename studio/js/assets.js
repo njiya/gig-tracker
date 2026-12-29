@@ -237,8 +237,8 @@ export async function assetsPage(main) {
     <div class="acts">${cfg ? `${cfg.src === 'drive' ? `<a class="btn" href="${drive.link(cfg.id)}" target="_blank" rel="noopener"><i class="fa-brands fa-google-drive"></i>Open in Drive</a>` : ''}<button class="btn p" id="aSync"><i class="fa-solid fa-rotate"></i>Sync now</button>` : ''}</div></div>`;
   const tips = `<div class="kit-tips"><div class="lab">How to add files</div>
       <div><b><i class="fa-solid fa-font"></i>Fonts</b><span>.ttf, .otf or .woff2 in <code>Fonts</code>. Name files like <code>Family-Bold.ttf</code> and Studio groups the weights.</span></div>
-      <div><b><i class="fa-solid fa-volume-high"></i>Sounds</b><span>.mp3, .wav or .m4a in <code>Sounds</code>. Subfolders such as <code>Sounds/Whoosh</code> become groups.</span></div>
-      <div><b><i class="fa-solid fa-shapes"></i>Elements</b><span>PNG, SVG or WebP with a see-through background, or a WebM with transparency, in <code>Elements</code>.</span></div>
+      <div><b><i class="fa-solid fa-volume-high"></i>Sounds</b><span>.mp3, .wav or .m4a in <code>Sounds</code>. Subfolders such as <code>Sounds/Whoosh</code> get their own section.</span></div>
+      <div><b><i class="fa-solid fa-shapes"></i>Elements</b><span>PNG, SVG or WebP with a see-through background, or a WebM with transparency, in <code>Elements</code>. Each subfolder gets its own section.</span></div>
       <p>Studio keeps a copy of each file on this device, so edits still work offline. Use files you have the licence for.</p></div>`;
   const choose = `<div class="kit-pick">
       <div class="kit-opt"><div class="src-ic"><i class="fa-brands fa-google-drive"></i></div><h3>Google Drive</h3>
@@ -248,22 +248,30 @@ export async function assetsPage(main) {
         <p>Works in Chrome and Edge. Tip: pick a folder inside Google Drive for desktop to get both.</p>
         <button class="btn" id="useLocal"${local.supported() ? '' : ' disabled title="Needs Chrome or Edge on a computer"'}><i class="fa-solid fa-folder-open"></i>Choose folder</button></div></div>
       <div class="kit-tree demo"><div class="lab">Studio sets up this folder for you</div><div class="tr-r root"><i class="fa-solid fa-folder"></i>Studio Assets</div><div class="tr-r"><i class="fa-regular fa-folder"></i>Fonts</div><div class="tr-r"><i class="fa-regular fa-folder"></i>Sounds</div><div class="tr-r"><i class="fa-regular fa-folder"></i>Elements</div></div>`;
+  // files sit under the folder they are in; loose ones come last
+  const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+  const folders = list => { const m = new Map(); [...list].sort((a, b) => natural(a.name, b.name)).forEach(x => { const g = x.group || ''; if (!m.has(g)) m.set(g, []); m.get(g).push(x); }); return [...m].sort(([a], [b]) => !a - !b || natural(a, b)); };
+  const secs = { sfx: folders(sfx), element: folders(els) };
+  const folded = new Set(JSON.parse(localStorage.getItem('studio_folded') || '[]'));
+  const fid = (kind, i) => `kit-${kind}-${i}`, fname = g => g || 'Not in a folder';
+  const treeRow = (id, label, n, sub = '') => `<button class="tr-r${sub}" data-jump="${id}"><i class="fa-regular fa-folder"></i><b>${esc(label)}</b><span>${n}</span></button>`;
+  const treeSubs = kind => secs[kind].some(([g]) => g) ? secs[kind].map(([g, l], i) => treeRow(fid(kind, i), fname(g), l.length, ' sub')).join('') : '';
+  const byFolder = (kind, draw) => secs[kind].some(([g]) => g) ? secs[kind].map(([g, l], i) => { const open = !folded.has(kind + ':' + g); return `<div class="fd${open ? '' : ' shut'}" id="${fid(kind, i)}"><button class="fd-h" data-fold="${esc(kind + ':' + g)}" aria-expanded="${open}"><i class="fa-solid fa-folder${open ? '-open' : ''}"></i><b>${esc(fname(g))}</b><span>${l.length}</span><i class="fa-solid fa-chevron-down ch"></i></button><div class="fd-b">${draw(l)}</div></div>`; }).join('') : draw(secs[kind][0][1]);
   const side = cfg ? `<aside class="kit-side"><div class="kit-src">
       <div class="row" style="gap:12px"><div class="src-ic sm"><i class="${cfg.src === 'drive' ? 'fa-brands fa-google-drive' : 'fa-solid fa-folder'}"></i></div><div style="min-width:0"><b>${cfg.src === 'drive' ? 'Google Drive' : 'This computer'}</b><div class="small muted">Synced ${ago(idx.scanned)}</div></div></div>
       <div class="kit-tree"><div class="tr-r root"><i class="fa-solid fa-folder"></i>${esc(cfg.name || 'Assets')}</div>
-        <a class="tr-r" href="#kit-fonts"><i class="fa-regular fa-folder"></i>Fonts<span>${fonts.length}</span></a>
-        <a class="tr-r" href="#kit-sounds"><i class="fa-regular fa-folder"></i>Sounds<span>${sfx.length}</span></a>
-        <a class="tr-r" href="#kit-elements"><i class="fa-regular fa-folder"></i>Elements<span>${els.length}</span></a></div>
+        ${treeRow('kit-fonts', 'Fonts', fonts.length)}
+        ${treeRow('kit-sounds', 'Sounds', sfx.length)}${treeSubs('sfx')}
+        ${treeRow('kit-elements', 'Elements', els.length)}${treeSubs('element')}</div>
       ${cfg.src === 'local' && !lh ? `<button class="btn" id="relink">Choose the folder on this computer</button>` : cfg.src === 'local' && !canLocal ? `<button class="btn" id="allow"><i class="fa-solid fa-lock-open"></i>Allow access</button>` : ''}
       <button class="btn sm ghost" id="aChange" style="align-self:flex-start">Change folder</button></div>${tips}</aside>` : '';
-  const grpBy = (list, f) => { const m = new Map(); list.forEach(x => { const g = f(x) || ''; if (!m.has(g)) m.set(g, []); m.get(g).push(x); }); return [...m].sort((a, b) => a[0].localeCompare(b[0])); };
   const secH = (id, title, n, extra = '') => `<div class="kit-h" id="${id}"><b>${title}</b><span>${n}</span>${extra}</div>`;
   const fontSec = `<section class="kit-sec">${secH('kit-fonts', 'Fonts', fams.length, fams.length ? `<label class="spec-in"><i class="fa-solid fa-pen"></i><input id="specIn" value="${esc(sample)}" aria-label="Preview text"></label>` : '')}
     ${fams.length ? `<div class="spec-grid">${fams.map((f, i) => { const ws = fonts.filter(x => (x.font || fontInfo(x.name)).family === f).map(x => (x.font || fontInfo(x.name)).weight); return `<div class="spec" style="--tape:${['#C4DAFF', '#FFF3C4', '#FFDDDD'][i % 3]}"><div class="spec-pv" style="font-family:'${esc(f)}'">${esc(sample)}</div><div class="spec-m"><b>${esc(f)}</b><span class="mono">${ws.map(w => String(w).replace(' ', '–')).join(' · ')}</span></div></div>`; }).join('')}</div>` : '<div class="kit-empty">Nothing yet. Put .ttf, .otf or .woff2 files in the Fonts folder, then Sync now.</div>'}</section>`;
   const sndSec = `<section class="kit-sec">${secH('kit-sounds', 'Sound effects', sfx.length)}
-    ${sfx.length ? `<div class="snd-grid">${grpBy(sfx, x => x.group).flatMap(([, list]) => list).map(x => `<div class="snd"><button class="snd-p" data-play="${esc(x.id)}" aria-label="Play ${esc(x.name)}"><i class="fa-solid fa-play"></i></button><div style="min-width:0"><b>${esc(x.name.replace(/\.[^.]+$/, ''))}</b><span class="mono">${[x.group ? esc(x.group) : '', x.dur ? (x.dur < 60 ? x.dur.toFixed(1) + 's' : tc(x.dur, true)) : ''].filter(Boolean).join(' · ')}</span></div></div>`).join('')}</div>` : '<div class="kit-empty">Nothing yet. Put .mp3, .wav or .m4a files in the Sounds folder.</div>'}</section>`;
+    ${sfx.length ? byFolder('sfx', list => `<div class="snd-grid">${list.map(x => `<div class="snd"><button class="snd-p" data-play="${esc(x.id)}" aria-label="Play ${esc(x.name)}"><i class="fa-solid fa-play"></i></button><div style="min-width:0"><b>${esc(x.name.replace(/\.[^.]+$/, ''))}</b><span class="mono">${x.dur ? (x.dur < 60 ? x.dur.toFixed(1) + 's' : tc(x.dur, true)) : ''}</span></div></div>`).join('')}</div>`) : '<div class="kit-empty">Nothing yet. Put .mp3, .wav or .m4a files in the Sounds folder.</div>'}</section>`;
   const elSec = `<section class="kit-sec">${secH('kit-elements', 'Elements', els.length)}
-    ${els.length ? `<div class="sheet-st">${els.map((x, i) => `<div class="stk" title="${esc(x.name)}" style="--tilt:${[-4, 3, -2, 5, -3, 2][i % 6]}deg"><div class="stk-i">${x.thumb ? `<img src="${x.thumb}" alt="">` : '<i class="fa-solid fa-shapes"></i>'}${x.video ? '<span class="d">video</span>' : ''}</div><span>${esc(x.name.replace(/\.[^.]+$/, ''))}</span></div>`).join('')}</div>` : '<div class="kit-empty">Nothing yet. Put PNG, SVG or WebM files in the Elements folder.</div>'}</section>`;
+    ${els.length ? byFolder('element', list => `<div class="sheet-st">${list.map((x, i) => `<div class="stk" title="${esc(x.name)}" style="--tilt:${[-4, 3, -2, 5, -3, 2][i % 6]}deg"><div class="stk-i">${x.thumb ? `<img src="${x.thumb}" alt="">` : '<i class="fa-solid fa-shapes"></i>'}${x.video ? '<span class="d">video</span>' : ''}</div><span>${esc(x.name.replace(/\.[^.]+$/, ''))}</span></div>`).join('')}</div>`) : '<div class="kit-empty">Nothing yet. Put PNG, SVG or WebM files in the Elements folder.</div>'}</section>`;
   main.innerHTML = head + (cfg ? `<div class="kit">${`<div class="kit-main">${fontSec}${sndSec}${elSec}</div>`}${side}</div>` : `<div class="kit"><div class="kit-main">${choose}</div><aside class="kit-side">${tips}</aside></div>`);
   const si = $('#specIn');
   if (si) si.oninput = () => { const v = si.value || 'day in my life'; localStorage.setItem('studio_spec', v); $$('.spec-pv').forEach(e => e.textContent = v); };
@@ -287,9 +295,15 @@ export async function assetsPage(main) {
       S.studio.assets = { src: 'local', name: h.name }; save(); await sync();
     } catch (e) { if (e.name !== 'AbortError') toast(e.message, 5000); }
   };
+  const fold = (el, open) => {
+    const h = el.querySelector('.fd-h'), k = h.dataset.fold; el.classList.toggle('shut', !open); h.setAttribute('aria-expanded', open); h.firstElementChild.className = `fa-solid fa-folder${open ? '-open' : ''}`;
+    folded[open ? 'delete' : 'add'](k); localStorage.setItem('studio_folded', JSON.stringify([...folded]));
+  };
   main.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'useDrive') useDrive();
+    if (b.dataset.fold !== undefined) fold(b.closest('.fd'), b.getAttribute('aria-expanded') !== 'true');
+    else if (b.dataset.jump) { const el = document.getElementById(b.dataset.jump); if (!el) return; if (el.classList.contains('shut')) fold(el, true); el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
+    else if (b.id === 'useDrive') useDrive();
     else if (b.id === 'useLocal' || b.id === 'relink') useLocal();
     else if (b.id === 'aSync') sync();
     else if (b.id === 'allow') { if (await local.allow(lh, false)) sync(); }
