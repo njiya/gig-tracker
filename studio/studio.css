@@ -713,7 +713,7 @@ button.chip.sm{cursor:pointer;background:#fff;border-color:var(--line2)}
 .kit{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
 .kit-main{display:flex;flex-direction:column;gap:40px;min-width:0}
 .kit-sec{display:flex;flex-direction:column;gap:16px;scroll-margin-top:24px}
-.kit-h{display:flex;align-items:baseline;gap:8px}
+.kit-h{display:flex;align-items:baseline;gap:8px;scroll-margin-top:24px}
 .kit-h b{font:400 26px/1.1 var(--serif)}
 .kit-h>span{font:500 12px var(--mono);color:var(--t3)}
 .kit-g{font-size:12px;color:var(--t3);margin:4px 0 -8px}
@@ -752,7 +752,17 @@ button.chip.sm{cursor:pointer;background:#fff;border-color:var(--line2)}
 .tr-r i{width:16px;text-align:center;color:var(--t3)}
 .tr-r.root{padding-left:8px;color:var(--t1);font-weight:500}
 .tr-r span{margin-left:auto;font:500 12px var(--mono);color:var(--t3)}
-a.tr-r:hover{background:#fff;color:var(--t1)}
+button.tr-r{border:0;background:none;width:100%;font-family:inherit;text-align:left;cursor:pointer}button.tr-r:hover{background:#fff;color:var(--t1)}
+.tr-r b{font-weight:inherit;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr-r.sub{padding-left:54px}
+.kit-tree{max-height:420px;overflow-y:auto}.tr-r{flex:none}
+/* one section per folder */
+.fd{display:flex;flex-direction:column;scroll-margin-top:16px}
+.fd-h{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 4px;border:0;background:none;text-align:left;cursor:pointer;border-radius:8px}
+.fd-h i{color:var(--t3);font-size:14px;width:18px;transition:color .16s var(--ease)}.fd-h b{font-weight:500;font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fd-h span{font:500 12px var(--mono);color:var(--t3)}
+.fd-h .ch{margin-left:auto;font-size:11px;text-align:center;transition:transform .2s var(--ease)}.fd.shut .ch{transform:rotate(-90deg)}
+.fd-h:hover i{color:var(--t1)}.fd-h:focus-visible,.tr-r:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.fd-b{padding-top:4px}.fd.shut .fd-b{display:none}.fd.shut{border-bottom:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.fd-h .ch{transition:none}}
 .kit-tips{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px;font-size:12.5px;color:var(--t2)}
 .kit-tips .lab{font-size:13px;font-weight:500;color:var(--t1)}
 .kit-tips b{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--t1);margin-bottom:2px}
